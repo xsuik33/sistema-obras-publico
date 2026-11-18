@@ -1,0 +1,21 @@
+% Fichas de casos de uso con el diseño del equipo: fila ID/ACTOR/Nombre y secciones con encabezado gris.
+\newcommand{\cuencabezado}[1]{\multicolumn{6}{|c|}{\cellcolor{gray!25}\textbf{#1}} \\ \hline}
+\newcommand{\cucontenido}[1]{\multicolumn{6}{|p{\dimexpr\linewidth-2\tabcolsep-2\arrayrulewidth\relax}|}{#1} \\ \hline}
+\renewcommand{\casouso}[9]{%
+\needspace{8\baselineskip}\vspace{0.4em}%
+{\small\renewcommand{\arraystretch}{1.25}\arrayrulecolor{black}\setlength{\arrayrulewidth}{0.4pt}%
+\begin{xltabular}{\linewidth}{|p{1.3cm}|p{1.5cm}|p{1.6cm}|p{3.4cm}|p{1.6cm}|X|}
+\hline
+\textbf{ID} & #1 & \textbf{ACTOR} & #2 & \textbf{Nombre} & #3 \\ \hline
+\cuencabezado{DESCRIPCIÓN}
+\cucontenido{#4}
+\cuencabezado{FLUJO PRINCIPAL}
+\cucontenido{\cuitems{enumerate}{#5}}
+\cuencabezado{FLUJO ALTERNATIVO}
+\cucontenido{\cuitems{itemize}{#6}}
+\cuencabezado{PRECONDICIONES}
+\cucontenido{\cuitems{itemize}{#7}}
+\cuencabezado{POSTCONDICIONES}
+\cucontenido{\cuitems{itemize}{#8}}
+\end{xltabular}}%
+\vspace{0.6cm}}
