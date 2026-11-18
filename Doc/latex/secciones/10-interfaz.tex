@@ -1,0 +1,217 @@
+\chapter{Interfaz de usuario}\label{cap:interfaz}
+
+% Paleta «Concreto y señalización» (mismos valores que obras/templates/base.html)
+\definecolor{pFondo}{HTML}{F3F2EF}
+\definecolor{pTarjeta}{HTML}{FFFFFF}
+\definecolor{pHundido}{HTML}{EFEDE9}
+\definecolor{pTexto}{HTML}{1E2124}
+\definecolor{pSuave}{HTML}{5B5F64}
+\definecolor{pBorde}{HTML}{E1DFDA}
+\definecolor{pAcento}{HTML}{0E6170}
+\definecolor{pAcentoSuave}{HTML}{E2EFF0}
+\definecolor{pResalte}{HTML}{D99A00}
+\definecolor{pResalteSuave}{HTML}{FBF0CF}
+\definecolor{pInfo}{HTML}{2F5F9E}
+\definecolor{pOk}{HTML}{127A3E}
+\definecolor{pAviso}{HTML}{8A5A00}
+\definecolor{pError}{HTML}{B42318}
+\definecolor{pOscFondo}{HTML}{131415}
+\definecolor{pOscTarjeta}{HTML}{1B1D1F}
+\definecolor{pOscTexto}{HTML}{ECEBE8}
+\definecolor{pOscAcento}{HTML}{4FB3BF}
+\definecolor{pOscResalte}{HTML}{F0B429}
+
+\newcommand{\muestra}[1]{\tikz\fill[#1,draw=black!25,rounded corners=1.5pt] (0,0) rectangle (0.9,0.42);}
+
+\tikzset{
+  pantalla/.style={draw=pBorde,fill=pFondo,rounded corners=3pt,line width=0.6pt},
+  barra/.style={fill=pTexto},
+  tarjeta/.style={fill=pTarjeta,draw=pBorde,rounded corners=2.5pt,line width=0.4pt},
+  boton/.style={fill=pAcento,rounded corners=2pt,text=white,font=\sffamily\tiny\bfseries,inner sep=2.5pt},
+  boton2/.style={fill=pTarjeta,draw=pBorde,rounded corners=2pt,text=pTexto,font=\sffamily\tiny,inner sep=2.5pt},
+  txt/.style={font=\sffamily\tiny,text=pTexto,anchor=west,inner sep=0pt},
+  txts/.style={font=\sffamily\tiny,text=pSuave,anchor=west,inner sep=0pt},
+  tit/.style={font=\sffamily\scriptsize\bfseries,text=pTexto,anchor=west,inner sep=0pt},
+  campo/.style={fill=pTarjeta,draw=pBorde,rounded corners=1.5pt},
+  chip/.style={rounded corners=4pt,font=\sffamily\tiny,inner sep=1.6pt},
+}
+% Barra superior común a todas las pantallas: \barrasup{ancho}{alto total}{pestaña activa 1-4}
+\newcommand{\barrasup}[3]{%
+  \fill[barra,rounded corners=3pt] (0,#2) rectangle (#1,#2-0.6);
+  \fill[barra] (0,#2-0.35) rectangle (#1,#2-0.6);
+  \fill[pAcento,rounded corners=1.5pt] (0.25,#2-0.45) rectangle (0.55,#2-0.15);
+  \node[font=\sffamily\tiny\bfseries,text=white,anchor=west] at (0.62,#2-0.3) {Sistema de Obras};
+  \foreach \t [count=\i] in {Obras,Pendientes,Validaciones,Usuarios}{
+    \ifnum\i=#3 \fill[white,opacity=.12,rounded corners=1.5pt] (3.15+1.45*\i-1.45,#2-0.47) rectangle (3.15+1.45*\i-0.2,#2-0.13);\fi
+    \node[font=\sffamily\tiny,text=white,anchor=west] at (3.25+1.45*\i-1.45,#2-0.3) {\t};}
+  \fill[pResalte] (#1-0.45,#2-0.3) circle (0.14);
+  \node[font=\sffamily\tiny,text=white,anchor=east] at (#1-0.7,#2-0.3) {Supervisor};
+}
+
+Este capítulo describe cómo se ve el sistema en el primer incremento, es decir, en las pantallas de los casos de uso CU-13, CU-01, CU-03 y CU-06, CU-09 y CU-10, y CU-04 y CU-07. La interfaz es una aplicación web que se adapta a computadora y a teléfono, con un modo claro y uno oscuro que el usuario elige desde el menú o que sigue la configuración de su equipo. Todas las pantallas comparten la misma estructura: una barra superior oscura con el nombre del sistema, las secciones a las que el rol del usuario tiene acceso y su nombre, y debajo un área de trabajo de fondo gris claro donde el contenido se agrupa en tarjetas blancas. Las figuras de este capítulo son maquetas que reproducen esa distribución y los colores reales del sitio; los datos que aparecen en ellas son de ejemplo.
+
+\section{Paleta de colores}
+
+La paleta se llama «Concreto y señalización» porque toma sus colores de una obra pública: los grises del concreto para fondos y textos, un verde petróleo como color de la marca y de las acciones principales, y el amarillo de la señalización vial para llamar la atención sobre lo que está pendiente. Los estados de los registros usan colores propios (azul para información, verde para lo aprobado, ámbar para lo que está en revisión y rojo para lo rechazado), de modo que un reporte o una nota se reconoce por su color antes de leer su estatus. Todos los pares de texto y fondo cumplen el contraste mínimo de 4.5 a 1 que pide la norma WCAG 2.1 nivel AA. La \cref{tab:paleta} reúne los valores; en el código están definidos como variables CSS en \cod{obras/templates/base.html}, así que cambiar un color en un solo lugar lo cambia en todo el sistema.
+
+\begin{table}[h]
+\centering\small
+\caption{Paleta de colores del sistema}\label{tab:paleta}
+\renewcommand{\arraystretch}{1.35}
+\begin{tabularx}{\linewidth}{@{}c>{\ttfamily\small}l>{\ttfamily\small}lX@{}}
+\toprule
+\sffamily\bfseries Color & \normalfont\sffamily\bfseries Variable & \normalfont\sffamily\bfseries Claro / oscuro & \sffamily\bfseries Uso\\\midrule
+\muestra{pAcento} & -{}-acento & \#0E6170 / \#4FB3BF & Marca, botones principales, enlaces y pestaña activa.\\
+\muestra{pResalte} & -{}-resalte & \#D99A00 / \#F0B429 & Contador de pendientes y avisos que requieren atención.\\
+\muestra{pTexto} & -{}-texto & \#1E2124 / \#ECEBE8 & Texto principal y barra superior.\\
+\muestra{pSuave} & -{}-suave & \#5B5F64 / \#A6A8AB & Texto secundario, etiquetas y fechas.\\
+\muestra{pFondo} & -{}-fondo & \#F3F2EF / \#131415 & Fondo general de la página.\\
+\muestra{pTarjeta} & -{}-tarjeta & \#FFFFFF / \#1B1D1F & Fondo de tarjetas, tablas y formularios.\\
+\muestra{pBorde} & -{}-borde & \#E1DFDA / \#2C2F32 & Bordes y separadores.\\
+\muestra{pInfo} & -{}-info & \#2F5F9E / \#8AB4F8 & Estado informativo (borrador, pendiente).\\
+\muestra{pOk} & -{}-ok & \#127A3E / \#4CC38A & Estado aprobado o firmado.\\
+\muestra{pAviso} & -{}-aviso & \#8A5A00 / \#E3B341 & Estado en revisión y atraso.\\
+\muestra{pError} & -{}-error & \#B42318 / \#FF7B72 & Estado rechazado y errores de captura.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+La tipografía es IBM Plex Sans para todo el texto de la interfaz e IBM Plex Mono para folios, claves de concepto e importes, porque sus cifras tienen el mismo ancho y las columnas numéricas quedan alineadas. Las esquinas de las tarjetas son redondeadas (12 píxeles) y llevan una sombra muy ligera; no hay degradados ni imágenes decorativas, para que la atención quede en los datos de la obra.
+
+\section{Pantallas del primer incremento}
+
+La primera pantalla es el inicio de sesión (\cref{fig:ui-login}): una tarjeta centrada con el logotipo, el correo y la contraseña. Las cuentas solo las crea el administrador desde la sección Usuarios (CU-13), donde se ve la lista de personas con su correo y si su cuenta está activa, y desde ahí se asigna a cada persona un rol dentro de cada obra. Al entrar, el usuario llega a la lista de sus obras, con un buscador y una tarjeta por obra que muestra su clave, su estado y su avance.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \draw[pantalla] (0,0) rectangle (7,4.6);
+  \node[tarjeta,minimum width=3.6cm,minimum height=3.5cm] (t) at (3.5,2.3) {};
+  \fill[pAcento,rounded corners=2pt] (3.25,3.55) rectangle (3.75,3.85);
+  \node[tit,anchor=center] at (3.5,3.3) {Sistema de Obras};
+  \node[txts,anchor=center] at (3.5,3.02) {Inicia sesión para continuar};
+  \node[txt] at (1.95,2.7) {Correo};
+  \draw[campo] (1.95,2.25) rectangle (5.05,2.55);
+  \node[txts] at (2.05,2.4) {supervisor@obra.gob.mx};
+  \node[txt] at (1.95,2.0) {Contraseña};
+  \draw[campo] (1.95,1.55) rectangle (5.05,1.85);
+  \node[txts] at (2.05,1.7) {\textbullet\textbullet\textbullet\textbullet\textbullet\textbullet\textbullet\textbullet};
+  \fill[pAcento,rounded corners=2pt] (1.95,0.9) rectangle (5.05,1.25);
+  \node[font=\sffamily\tiny\bfseries,text=white] at (3.5,1.075) {Entrar};
+\end{tikzpicture}
+\caption{Inicio de sesión}\label{fig:ui-login}
+\end{figure}
+
+Al abrir una obra aparece su expediente (\cref{fig:ui-obra}). Arriba están el nombre de la obra, sus fechas y los roles del usuario en ella; después, una fila de indicadores con el avance físico programado contra el real, y una cuadrícula de accesos a los módulos del incremento: catálogo de conceptos, reportes diarios, reportes mensuales, bitácora y programa de obra, cada uno con el número de registros que contiene. Más abajo, en dos columnas, se listan los registros más recientes de cada módulo con su estatus en un distintivo de color.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \draw[pantalla] (0,0) rectangle (14,8.4);
+  \barrasup{14}{8.4}{1}
+  \node[font=\sffamily\small\bfseries,text=pTexto,anchor=west] at (0.4,7.35) {Puente Norte};
+  \node[txts] at (0.4,6.95) {LP-2026-014 \textperiodcentered{} 01 jun 2026 – 30 nov 2026 \textperiodcentered{} Mis roles: Supervisor};
+  \node[boton2,anchor=east] at (13.6,7.2) {Gestionar equipo};
+  \node[boton2,anchor=east] at (11.75,7.2) {Editar obra};
+  % indicadores
+  \foreach \x/\e/\d/\c in {0.4/Avance real/41.2 \%/pAcento,4.85/Avance programado/45.0 \%/pTexto,9.3/Diferencia/\textminus3.8 pts/pAviso}{
+    \draw[tarjeta] (\x,5.4) rectangle (\x+4.3,6.55);
+    \node[txts] at (\x+0.2,6.3) {\e};
+    \node[font=\sffamily\normalsize\bfseries,text=\c,anchor=west] at (\x+0.2,5.85) {\d};}
+  \fill[pAcento] (0.6,5.52) rectangle (2.35,5.6); \fill[pHundido] (2.35,5.52) rectangle (4.5,5.6);
+  % módulos
+  \foreach \i/\n/\l in {0/48/Conceptos,1/23/Reportes diarios,2/2/Reportes mensuales,3/17/Notas de bitácora,4/12/Programa}{
+    \draw[tarjeta] (0.4+2.68*\i,4.25) rectangle (0.4+2.68*\i+2.5,5.15);
+    \fill[pAcentoSuave,rounded corners=2pt] (0.55+2.68*\i,4.45) rectangle (1.05+2.68*\i,4.95);
+    \fill[pAcento] (0.8+2.68*\i,4.7) circle (0.08);
+    \node[font=\sffamily\footnotesize\bfseries,text=pTexto,anchor=west] at (1.15+2.68*\i,4.85) {\n};
+    \node[txts] at (1.15+2.68*\i,4.5) {\l};}
+  % columnas
+  \draw[tarjeta] (0.4,0.3) rectangle (6.9,4.0);
+  \node[tit] at (0.6,3.7) {Reportes diarios recientes};
+  \node[font=\sffamily\tiny,text=pAcento,anchor=east] at (6.7,3.7) {Ver todos →};
+  \foreach \j/\f/\s/\cf/\ct in {0/18 nov 2026/Aprobado/pOk/pOk,1/17 nov 2026/En revisión/pAviso/pAviso,2/16 nov 2026/Rechazado/pError/pError,3/15 nov 2026/Aprobado/pOk/pOk}{
+    \node[font=\sffamily\tiny\bfseries,text=pAcento,anchor=west] at (0.6,3.25-0.75*\j) {\f};
+    \node[txts] at (0.6,3.0-0.75*\j) {J. Pérez \textperiodcentered{} avance 41.20 \%};
+    \node[chip,fill=\cf!15,text=\ct,anchor=east] at (6.7,3.13-0.75*\j) {\s};
+    \ifnum\j<3 \draw[pBorde] (0.6,2.8-0.75*\j) -- (6.7,2.8-0.75*\j);\fi}
+  \draw[tarjeta] (7.1,0.3) rectangle (13.6,4.0);
+  \node[tit] at (7.3,3.7) {Bitácora reciente};
+  \node[font=\sffamily\tiny,text=pAcento,anchor=east] at (13.4,3.7) {Ver bitácora →};
+  \foreach \j/\f/\s/\cf/\ct in {0/Nota 017 \textperiodcentered{} Avance/Firmada/pOk/pOk,1/Nota 016 \textperiodcentered{} Instrucción/Pendiente/pInfo/pInfo,2/Nota 015 \textperiodcentered{} Atraso/Firmada/pOk/pOk,3/Nota 014 \textperiodcentered{} Avance/Rechazada/pError/pError}{
+    \node[font=\sffamily\tiny\bfseries,text=pAcento,anchor=west] at (7.3,3.25-0.75*\j) {\f};
+    \node[txts] at (7.3,3.0-0.75*\j) {M. López \textperiodcentered{} 1\the\numexpr8-\j\relax{} nov 2026};
+    \node[chip,fill=\cf!15,text=\ct,anchor=east] at (13.4,3.13-0.75*\j) {\s};
+    \ifnum\j<3 \draw[pBorde] (7.3,2.8-0.75*\j) -- (13.4,2.8-0.75*\j);\fi}
+\end{tikzpicture}
+\caption{Expediente de una obra con los módulos del primer incremento}\label{fig:ui-obra}
+\end{figure}
+
+Los formularios siguen un mismo patrón, que la \cref{fig:ui-reporte} muestra con el reporte diario (CU-03). Solo el Supervisor lo elabora: elige la fecha, que no puede ser futura ni repetir un día que ya tiene reporte (el aviso aparece en cuanto se elige la fecha, debajo del campo y en rojo), captura el avance real, el clima, el personal y la descripción de los trabajos, y relaciona las notas de bitácora del día desde un menú desplegable. Puede guardar un borrador o enviarlo a revisión; al enviarlo el Residente recibe un aviso por correo y lo encuentra en su sección Pendientes, cuyo contador amarillo en la barra superior indica cuántos registros esperan su decisión. Al validar (CU-06) el Residente aprueba o rechaza, y si rechaza el motivo es obligatorio. Las pantallas del reporte mensual (CU-04 y CU-07), la nota de bitácora y su firma (CU-09 y CU-10) y el catálogo de conceptos (CU-01) usan la misma tarjeta de formulario, con los botones de acción siempre abajo a la derecha.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \draw[pantalla] (0,0) rectangle (14,7.6);
+  \barrasup{14}{7.6}{1}
+  \node[font=\sffamily\tiny,text=pAcento,anchor=west] at (0.4,6.65) {Puente Norte \textrightarrow{} Reportes diarios};
+  \node[font=\sffamily\small\bfseries,text=pTexto,anchor=west] at (0.4,6.3) {Nuevo reporte diario};
+  \draw[tarjeta] (0.4,0.3) rectangle (13.6,5.95);
+  % fila 1
+  \node[txt] at (0.7,5.6) {Fecha del reporte};
+  \draw[campo,draw=pError,line width=0.6pt] (0.7,5.05) rectangle (4.4,5.4); \node[txt] at (0.8,5.22) {19/11/2026};
+  \node[font=\sffamily\tiny,text=pError,anchor=west] at (0.7,4.85) {No se puede registrar un día que aún no llega.};
+  \node[txt] at (4.8,5.6) {Avance físico real (\%)};
+  \draw[campo] (4.8,5.05) rectangle (8.5,5.4); \node[txt] at (4.9,5.22) {41.20};
+  \node[txt] at (8.9,5.6) {Clima};
+  \draw[campo] (8.9,5.05) rectangle (13.3,5.4); \node[txt] at (9.0,5.22) {Soleado}; \node[txts,anchor=east] at (13.2,5.22) {$\triangledown$};
+  % fila 2
+  \node[txt] at (0.7,4.4) {Descripción de los trabajos};
+  \draw[campo] (0.7,2.95) rectangle (8.5,4.2);
+  \node[txts] at (0.8,4.0) {Colado de losa del tramo 3 y habilitado de acero en pilas 4 y 5.};
+  \node[txt] at (8.9,4.4) {Personal en obra};
+  \draw[campo] (8.9,3.85) rectangle (13.3,4.2); \node[txt] at (9.0,4.02) {34};
+  \node[txt] at (8.9,3.55) {Maquinaria};
+  \draw[campo] (8.9,2.95) rectangle (13.3,3.3); \node[txt] at (9.0,3.12) {2 grúas, 1 olla de concreto};
+  % notas desplegable
+  \node[txt] at (0.7,2.6) {Notas de bitácora relacionadas};
+  \draw[campo] (0.7,2.05) rectangle (8.5,2.4); \node[txt] at (0.8,2.22) {2 notas seleccionadas}; \node[txts,anchor=east] at (8.4,2.22) {$\triangledown$};
+  \draw[campo,fill=pTarjeta] (0.7,0.95) rectangle (8.5,2.0);
+  \fill[pAcentoSuave] (0.72,1.67) rectangle (8.48,1.98);
+  \foreach \j/\t/\m in {0/Nota 017 \textperiodcentered{} Avance del colado/pAcento,1/Nota 016 \textperiodcentered{} Instrucción de supervisión/pAcento,2/Nota 015 \textperiodcentered{} Atraso por lluvia/white}{
+    \draw[pAcento,rounded corners=0.5pt,line width=0.4pt,fill=\m] (0.85,1.75-0.33*\j) rectangle (1.0,1.9-0.33*\j);
+    \node[txt] at (1.12,1.82-0.33*\j) {\t};}
+  % aviso y botones
+  \fill[pResalteSuave,rounded corners=2pt] (8.9,1.55) rectangle (13.3,2.4);
+  \fill[pResalte] (8.9,1.55) rectangle (8.97,2.4);
+  \node[font=\sffamily\tiny\bfseries,text=pAviso,anchor=west] at (9.1,2.2) {Atraso respecto al programa};
+  \node[font=\sffamily\tiny,text=pAviso,anchor=west] at (9.1,1.85) {El avance está 3.8 puntos debajo de lo programado.};
+  \node[boton,anchor=east] (env) at (13.3,0.65) {Enviar a revisión};
+  \node[boton2,anchor=east] at ([xshift=-6pt]env.west) {Guardar borrador};
+\end{tikzpicture}
+\caption{Formulario del reporte diario con validación inmediata de la fecha}\label{fig:ui-reporte}
+\end{figure}
+
+En el modo oscuro (\cref{fig:ui-oscuro}) la estructura no cambia; los fondos pasan a grises casi negros, el texto a un blanco cálido, y el verde petróleo y el amarillo se aclaran para conservar el contraste. La elección se guarda en el navegador de cada usuario. En pantallas angostas, como la de un teléfono que el Supervisor lleva a la obra, las columnas se apilan en una sola, los indicadores ocupan todo el ancho y las secciones de la barra superior se agrupan en un menú.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \fill[pOscFondo,rounded corners=3pt] (0,0) rectangle (7,3.4);
+  \fill[pOscTarjeta,rounded corners=3pt] (0,3.4) rectangle (7,2.85); \fill[pOscTarjeta] (0,2.85) rectangle (7,3.1);
+  \fill[pOscAcento,rounded corners=1.5pt] (0.2,2.98) rectangle (0.45,3.25);
+  \node[font=\sffamily\tiny\bfseries,text=pOscTexto,anchor=west] at (0.52,3.12) {Sistema de Obras};
+  \fill[pOscResalte] (6.7,3.12) circle (0.12);
+  \foreach \x/\e/\d in {0.25/Avance real/41.2 \%,3.6/Pendientes/3}{
+    \fill[pOscTarjeta,rounded corners=2.5pt] (\x,1.75) rectangle (\x+3.15,2.6);
+    \node[font=\sffamily\tiny,text=pOscTexto!70,anchor=west] at (\x+0.15,2.4) {\e};
+    \node[font=\sffamily\small\bfseries,text=pOscAcento,anchor=west] at (\x+0.15,2.0) {\d};}
+  \fill[pOscTarjeta,rounded corners=2.5pt] (0.25,0.25) rectangle (6.75,1.5);
+  \node[font=\sffamily\tiny\bfseries,text=pOscTexto,anchor=west] at (0.4,1.25) {Reportes diarios recientes};
+  \node[font=\sffamily\tiny,text=pOscAcento,anchor=west] at (0.4,0.85) {18 nov 2026};
+  \node[chip,fill=pOscResalte!20,text=pOscResalte,anchor=east] at (6.6,0.95) {En revisión};
+  \fill[pOscAcento,rounded corners=2pt] (4.9,0.3) rectangle (6.6,0.55);
+  \node[font=\sffamily\tiny\bfseries,text=pOscFondo] at (5.75,0.425) {Nuevo reporte};
+\end{tikzpicture}
+\caption{La misma interfaz en modo oscuro}\label{fig:ui-oscuro}
+\end{figure}

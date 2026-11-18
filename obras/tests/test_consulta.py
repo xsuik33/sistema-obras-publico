@@ -121,10 +121,10 @@ class ExpedienteTests(BaseConsulta):
         self.assertEqual(self.expediente(self.supervisor).context["x"]["diarios"]["datos"]["n"], 2)
 
     def test_seccion_que_falla_no_tumba_el_expediente(self):
-        with mock.patch.dict(consulta.SECCIONES, {"estimaciones": mock.Mock(side_effect=RuntimeError("caída"))}):
+        with mock.patch.dict(consulta.SECCIONES, {"bitacora": mock.Mock(side_effect=RuntimeError("caída"))}):
             r = self.expediente(self.directivo)
         self.assertEqual(r.status_code, 200)
-        self.assertContains(r, "No se pudieron cargar las estimaciones")
+        self.assertContains(r, "No se pudo cargar la bitácora")
         self.assertContains(r, "Reintentar")
 
     def test_sin_datos_y_sin_acceso(self):
