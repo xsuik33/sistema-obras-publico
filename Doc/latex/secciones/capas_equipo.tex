@@ -1,0 +1,41 @@
+% Diagrama de capas con flujo de petición y respuesta (rediseño del diagrama del equipo con la tecnología real)
+\begin{tikzpicture}[x=1cm,y=1cm,
+  capa/.style={fill=black!8,draw=black!15,rounded corners=4pt,minimum width=11.6cm,anchor=north west},
+  caja/.style={fill=green!35!black!20!white,draw=green!45!black,line width=0.6pt,rounded corners=3pt,font=\sffamily\footnotesize,align=center,minimum height=1.05cm},
+  sub/.style={font=\sffamily\scriptsize,text=black!70},
+  nom/.style={font=\sffamily\footnotesize,anchor=west,align=left},
+  baja/.style={-{Triangle[length=3.5mm,width=6mm]},line width=3.2mm,draw=orange!85!black},
+  sube/.style={-{Triangle[length=3.5mm,width=6mm]},line width=3.2mm,draw=blue!60!black!80!white}]
+  % presentación
+  \node[capa,minimum height=3.1cm] (p) at (0,0) {};
+  \node[nom] at (0.2,-1.4) {Capa de presentación\\[-1pt]{\scriptsize\itshape\color{black!60}Plantillas HTML de Django}};
+  \foreach \x/\y/\t/\s in {4.85/-0.4/Supervisor/Elabora reportes,7.3/-0.4/Superintendente/Catálogo,9.75/-0.4/Administrador/Cuentas y roles,6.05/-1.7/Residente/Valida y firma,8.55/-1.7/Directivo/Consulta}
+    \node[caja,text width=2.15cm,anchor=north] at (\x,\y) {\t\\[-2pt]{\tiny\color{black!70} \s}};
+  % permisos
+  \node[caja,minimum width=6.6cm,anchor=north] at (7.3,-3.35) {Permisos\\[-2pt]{\tiny\color{black!70} Rol por obra y sesión (\texttt{permisos.py})}};
+  % negocio
+  \node[capa,minimum height=2.2cm] (n) at (0,-4.75) {};
+  \node[nom] at (0.2,-5.85) {Capa de negocio\\[-1pt]{\scriptsize\itshape\color{black!60}Python · Django}};
+  \node[caja,text width=3.0cm,anchor=north] at (5.6,-5.1) {Reglas de obra\\[-2pt]{\tiny\color{black!70} Atrasos, validaciones, firmas}};
+  \node[caja,text width=3.0cm,anchor=north] at (9.0,-5.1) {Reportes y PDF\\[-2pt]{\tiny\color{black!70} Folio, estatus, correo}};
+  % persistencia
+  \node[capa,minimum height=2.0cm] (s) at (0,-7.25) {};
+  \node[nom] at (0.2,-8.25) {Capa de persistencia\\[-1pt]{\scriptsize\itshape\color{black!60}ORM de Django · psycopg}};
+  \foreach \x/\t/\s in {4.85/Modelos/models.py,7.3/Consultas SQL/Disparadores,9.75/Archivos/PDF con ReportLab}
+    \node[caja,text width=2.15cm,anchor=north] at (\x,-7.55) {\t\\[-2pt]{\tiny\color{black!70} \s}};
+  % base de datos
+  \node[capa,minimum height=3.0cm] (b) at (0,-9.55) {};
+  \node[nom] at (0.2,-11.05) {Capa de base de datos\\[-1pt]{\scriptsize\itshape\color{black!60}PostgreSQL en Supabase}};
+  \fill[yellow!55!orange!45!white,draw=yellow!40!black,line width=0.6pt] (5.0,-10.2) -- (5.0,-11.9) arc[start angle=180,end angle=360,x radius=2.2,y radius=0.35] -- (9.4,-10.2);
+  \fill[yellow!35!white,draw=yellow!40!black,line width=0.6pt] (7.2,-10.2) ellipse (2.2 and 0.35);
+  \node[font=\sffamily\small,align=center] at (7.2,-10.85) {Base de datos};
+  \node[sub,align=center] at (7.2,-11.4) {Obras, contratos, reportes,\\usuarios, roles, bitácora};
+  % flechas
+  \node[draw=orange!85!black,fill=orange!20,rounded corners=2pt,font=\sffamily\small] at (12.35,0.35) {Request};
+  \draw[baja] (12.1,-0.2) -- (12.1,-2.9);  \draw[sube] (12.6,-2.9) -- (12.6,-0.2);
+  \draw[baja] (12.1,-3.35) -- (12.1,-4.35); \draw[sube] (12.6,-4.35) -- (12.6,-3.35);
+  \draw[baja] (12.1,-4.95) -- (12.1,-6.85); \draw[sube] (12.6,-6.85) -- (12.6,-4.95);
+  \draw[baja] (12.1,-7.45) -- (12.1,-9.15); \draw[sube] (12.6,-9.15) -- (12.6,-7.45);
+  \draw[sube] (12.6,-12.4) -- (12.6,-9.75);
+  \node[draw=blue!60!black,fill=blue!12,rounded corners=2pt,font=\sffamily\small] at (12.35,-12.85) {Response};
+\end{tikzpicture}

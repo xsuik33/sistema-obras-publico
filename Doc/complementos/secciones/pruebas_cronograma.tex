@@ -1,0 +1,67 @@
+\chapter{Pruebas del incremento}\label{cap:pruebas}
+
+El incremento se comprueba con pruebas automáticas escritas con el marco de pruebas de Django. Cada prueba crea una base de datos PostgreSQL temporal, le carga el mismo esquema que usa Supabase (\cod{db/esquema\_obras.sql} y los scripts \cod{db/cu*.sql}), simula a un usuario con un rol concreto haciendo una acción y verifica el resultado: qué se guardó, qué estatus quedó, qué pantalla vio y a quién se le envió correo. Se ejecutan con \cod{python manage.py test obras} antes de subir cualquier cambio. En la última ejecución, del 18 de noviembre de 2026, corrieron \textbf{92 pruebas y todas pasaron}.
+
+El \cref{tab:pruebas} agrupa las pruebas por caso de uso y resume qué comprueba cada grupo. Las pruebas de los módulos que pertenecen a los incrementos siguientes (estimaciones, evidencias y documentos) no forman parte de esta versión.
+
+{\small
+\begin{xltabular}{\linewidth}{|>{\raggedright\arraybackslash}p{2.6cm}|>{\raggedright\arraybackslash\ttfamily\scriptsize}p{3.0cm}|X|c|c|}
+\caption{Casos de prueba del primer incremento}\label{tab:pruebas}\\
+\hline
+\rowcolor{gray!25}\textbf{Caso de uso} & \textbf{Archivo} & \textbf{Qué se comprueba} & \textbf{Pruebas} & \textbf{Resultado}\\\hline\endfirsthead
+\hline
+\rowcolor{gray!25}\textbf{Caso de uso} & \textbf{Archivo} & \textbf{Qué se comprueba} & \textbf{Pruebas} & \textbf{Resultado}\\\hline\endhead
+CU-03 Crear reportes diarios & test\_\allowbreak cambios\_\allowbreak reportes & Solo el Supervisor crea y edita sus reportes; el Administrador, el Residente y el Directivo no. No acepta fechas futuras, repetidas ni anteriores al inicio de la obra. Valida campos obligatorios, jornada, temperatura, clima y avance entre 0 y 100\,\%, y que el avance no baje respecto a días anteriores. Las notas de bitácora se eligen de un menú desplegable. & 37 & Pasaron\\\hline
+CU-03 Atraso y notas & test\_\allowbreak ajustes\_\allowbreak cu03 & Cálculo de días de atraso contra el programa; el atraso crítico exige causa y solicitud; las notas vinculadas deben ser de la misma obra; no se reporta un día que aún no llega. & 5 & Pasaron\\\hline
+CU-06 y CU-14 Validar reportes diarios & test\_\allowbreak ajustes\_\allowbreak cu03, test\_\allowbreak cambios\_\allowbreak reportes & Solo el Residente valida; el Superintendente ya no. El Administrador corrige una decisión solo con motivo, desde el módulo de Validaciones o desde el reporte, y el estatus se recalcula. & 6 & Pasaron\\\hline
+CU-04, CU-07 y CU-15 Reportes mensuales & test\_\allowbreak mensuales & Consolidado del mes con corte a mitad de mes; las cifras se congelan al aprobar. Envío, aprobación, rechazo, corrección y reenvío con sus correos; el Residente decide una vez; el borrador es privado y el aprobado no se edita; permisos por rol, pendientes y PDF. Script incremental idempotente. & 13 & Pasaron\\\hline
+CU-09 Hacer notas de bitácora & test\_\allowbreak bitacora & Folio consecutivo por obra que no se reutiliza; el autor firma al crear y se avisa a los demás; el Administrador y el Directivo no crean notas; la nota relacionada debe ser de la misma obra. & 5 & Pasaron\\\hline
+CU-10 Firmar notas de bitácora & test\_\allowbreak bitacora & La nota queda firmada cuando firman todos los roles presentes en la obra y se avisa al autor; cada rol decide una vez; el rechazo exige motivo; el Administrador no firma. Edición y borrado solo antes de otras firmas, corrección de una nota rechazada, lista con filtros y acceso restringido a la obra. Script incremental idempotente. & 13 & Pasaron\\\hline
+Expediente de la obra & test\_\allowbreak consulta & Búsqueda solo entre las obras del usuario, avance físico y financiero, borradores ajenos ocultos y que una sección con error no tumbe la página. & 9 & Pasaron\\\hline
+Avisos por correo & test\_\allowbreak correo & El aviso se arma con encabezado, estado, comentarios y botón al sistema, con el texto escapado, y se envía en versión de texto y HTML. & 4 & Pasaron\\\hline
+\multicolumn{3}{|r|}{\textbf{Total}} & \textbf{92} & \textbf{Pasaron}\\\hline
+\end{xltabular}}
+
+Además de las pruebas automáticas, el equipo hizo una prueba manual en el sitio publicado el 18 de noviembre de 2026. Con cuentas reales de cada rol, la Residente registró la nota de bitácora 001, el Supervisor y el Superintendente la firmaron y la nota quedó \estatus{Firmada}; los avisos por correo llegaron a cada firmante a través de Brevo.
+
+\chapter{Cronograma}\label{cap:cronograma}
+
+El proyecto sigue un modelo incremental, de modo que cada incremento repite las mismas etapas: análisis de sus casos de uso, diseño de pantallas y tablas, programación, pruebas y publicación. La \cref{fig:cronograma} muestra el plan por semanas. El primer incremento ya está terminado y publicado; las fechas de los incrementos 2 y 3 son la propuesta del equipo y se ajustarán a las fechas de entrega que marque el profesor.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,
+  barra/.style={rounded corners=1.5pt,minimum height=0.36cm,inner sep=0pt,anchor=west},
+  et/.style={font=\sffamily\scriptsize,anchor=east,inner sep=0pt},
+  sem/.style={font=\sffamily\tiny,text=black!60}]
+  % semanas: 1 = 19 oct ... 10 = 21 dic (1 cm por semana)
+  \foreach \i/\f in {1/19 oct,2/26 oct,3/2 nov,4/9 nov,5/16 nov,6/23 nov,7/30 nov,8/7 dic,9/14 dic,10/21 dic}{
+    \node[sem] at (4.5+\i-0.5,0.35) {\f};
+    \draw[black!12] (4.5+\i-1,0.15) -- (4.5+\i-1,-9.6);}
+  \draw[black!12] (14.5,0.15) -- (14.5,-9.6);
+  % filas: \tarea{fila}{etiqueta}{inicio}{duración}{color}
+  \newcommand{\tarea}[5]{\node[et] at (4.3,-0.45*#1) {#2};
+    \fill[#5,rounded corners=1.5pt] (4.5+#3-1,-0.45*#1-0.17) rectangle ++(#4,0.34);}
+  \node[font=\sffamily\scriptsize\bfseries,anchor=west] at (0,-0.1) {Incremento 1};
+  \tarea{1}{Análisis y casos de uso}{1}{2}{guinda!75}
+  \tarea{2}{Diseño de BD y pantallas}{2}{1.5}{guinda!75}
+  \tarea{3}{Programación (5 CU)}{3}{2.5}{guinda!75}
+  \tarea{4}{Pruebas y correcciones}{4.5}{1.2}{guinda!75}
+  \tarea{5}{Publicación y documento}{5.4}{0.6}{guinda!75}
+  \node[font=\sffamily\scriptsize\bfseries,anchor=west] at (0,-2.8) {Incremento 2};
+  \tarea{7}{Análisis de estimaciones}{6}{0.8}{azulinfo!70}
+  \tarea{8}{Diseño y programación}{6.5}{1.5}{azulinfo!70}
+  \tarea{9}{Pruebas y publicación}{7.8}{0.7}{azulinfo!70}
+  \node[font=\sffamily\scriptsize\bfseries,anchor=west] at (0,-4.6) {Incremento 3};
+  \tarea{11}{Documentos y evidencias}{8.3}{0.9}{verdeok!70}
+  \tarea{12}{Expediente e historial}{8.8}{0.8}{verdeok!70}
+  \tarea{13}{Pruebas y publicación}{9.4}{0.6}{verdeok!70}
+  \node[font=\sffamily\scriptsize\bfseries,anchor=west] at (0,-6.4) {Cierre};
+  \tarea{15}{Documento final}{8.5}{1.5}{gristexto!60}
+  \tarea{16}{Presentación}{9.6}{0.5}{gristexto!60}
+  % hoy
+  \draw[rojo,line width=0.8pt,dashed] (8.8,0.15) -- (8.8,-7.5);
+  \node[font=\sffamily\tiny\bfseries,text=rojo,anchor=north] at (8.8,-7.55) {hoy · 18 nov};
+\end{tikzpicture}
+\caption{Cronograma de los tres incrementos}\label{fig:cronograma}
+\end{figure}
