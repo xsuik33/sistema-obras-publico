@@ -88,6 +88,15 @@ La base de datos relacional organiza, centraliza y relaciona de forma segura la 
 \caption[Diagrama relacional]{Diagrama relacional. Las flechas apuntan a la tabla referenciada. Por legibilidad se omiten las referencias a \cod{usuarios} (autor, validador, firmante) y a \cod{catalogo\_estatus\_validacion}, presentes en casi todas las tablas de operación y auditoría. La relación de \cod{reportes\_diarios} con \cod{programa\_obra} y de \cod{reportes\_mensuales} con \cod{reportes\_diarios} es lógica (por obra y fecha), no una llave foránea.}\label{fig:relacional}
 \end{sidewaysfigure}
 
+\section{Diagrama de la base de datos}
+La \cref{fig:bd-equipo} muestra las tablas del esquema con sus columnas, tipos de dato y llaves, y las relaciones entre ellas.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\linewidth]{figuras/diagrama_bd.jpeg}
+\caption{Diagrama de la base de datos}\label{fig:bd-equipo}
+\end{figure}
+
 \section{Disparadores}
 \begin{xltabular}{\linewidth}{@{}>{\ttfamily\small}p{5.4cm}>{\small}X@{}}
 \caption{Disparadores de la base de datos}\label{tab:disparadores}\\
