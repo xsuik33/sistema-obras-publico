@@ -30,7 +30,7 @@ CU-10 & Firmar notas de bitácora & Superintendente, Supervisor, Residente\\
 Cada persona entra con su correo y una contraseña, y lo que puede hacer depende del rol que tiene en cada obra. Una misma cuenta puede tener roles distintos en obras distintas, o más de uno en la misma obra, y solo ve las obras en las que participa. Los permisos están definidos en un solo lugar del código (\cod{obras/permisos.py}), así que el sistema aplica las mismas reglas en el menú, en las pantallas y en el servidor. A continuación se describe la función de cada rol dentro de este incremento.
 
 \section{Administrador}
-El Administrador prepara todo lo que los demás necesitan para trabajar. Da de alta las cuentas de usuario con nombre, apellidos y correo, las activa o desactiva, y asigna a cada persona su rol dentro de cada obra (CU-13). También registra la obra, su contrato y su programa de obra, y puede capturar el catálogo de conceptos en lugar del Superintendente cuando haga falta. Desde el módulo de Validaciones puede corregir el estatus de un reporte diario o mensual que se validó por error, siempre escribiendo el motivo, que queda registrado. Los correos indicados en la configuración del servidor (\cod{ADMIN\_EMAILS}) son administradores de todo el sistema y son los únicos que pueden registrar obras nuevas. Lo único que el Administrador no hace es elaborar reportes, porque esa es una responsabilidad exclusiva del Supervisor.
+El Administrador prepara todo lo que los demás necesitan para trabajar. Da de alta las cuentas de usuario con nombre, apellidos y correo, las activa o desactiva, y asigna a cada persona su rol dentro de cada obra (CU-13). También registra la obra, su contrato y su programa de obra, y puede capturar el catálogo de conceptos en lugar del Superintendente cuando haga falta. No redacta notas de bitácora, pero puede corregir una firma equivocada dejando el motivo. Desde el módulo de Validaciones puede corregir el estatus de un reporte diario o mensual que se validó por error, siempre escribiendo el motivo, que queda registrado. Los correos indicados en la configuración del servidor (\cod{ADMIN\_EMAILS}) son administradores de todo el sistema y son los únicos que pueden registrar obras nuevas. Lo único que el Administrador no hace es elaborar reportes, porque esa es una responsabilidad exclusiva del Supervisor.
 
 \section{Superintendente (contratista)}
 El Superintendente representa a la empresa contratista en la obra. Su función principal en este incremento es capturar el catálogo de conceptos (CU-01): la clave, la descripción, la unidad, la cantidad y el precio unitario de cada trabajo que ampara el contrato, agrupados por capítulo. Además participa en la bitácora: redacta notas para dejar constancia de solicitudes, avances o incidencias, y firma las notas que redactan el Supervisor y el Residente (CU-09 y CU-10). Puede consultar los reportes diarios y mensuales de su obra, pero no los elabora ni los valida.
@@ -59,7 +59,8 @@ Capturar el catálogo de conceptos (CU-01) & \sip & \sip & \nop & \nop & \nop\\
 Capturar el programa de obra & \sip & \nop & \sip & \nop & \nop\\
 Crear reportes diarios y mensuales (CU-03, CU-04) & \nop & \nop & \sip & \nop & \nop\\
 Validar reportes diarios y mensuales (CU-06, CU-07) & \sip & \nop & \nop & \sip & \nop\\
-Hacer y firmar notas de bitácora (CU-09, CU-10) & \sip & \sip & \sip & \sip & \nop\\
+Hacer y firmar notas de bitácora (CU-09, CU-10) & \nop & \sip & \sip & \sip & \nop\\
+Corregir firmas de notas con motivo & \sip & \nop & \nop & \nop & \nop\\
 Corregir validaciones con motivo & \sip & \nop & \nop & \nop & \nop\\
 Consultar la obra y sus registros & \sip & \sip & \sip & \sip & \sip\\
 \bottomrule
