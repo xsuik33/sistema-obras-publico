@@ -331,7 +331,7 @@ def pendientes(request):
     revisar, corregir = reportes.pendientes_de(request.user)
     notas_firmar, notas_corregir = bitacora.pendientes_de(request.user)
     mens_revisar, mens_corregir = mensuales.pendientes_de(request.user)
-    est_revisar, est_corregir = [], []  # Estimaciones no forman parte del primer incremento
+    est_revisar, est_corregir = estimaciones.pendientes_de(request.user)
     contexto = {"revisar": revisar, "corregir": corregir, "notas_firmar": notas_firmar,
                 "notas_corregir": notas_corregir, "mens_revisar": mens_revisar, "mens_corregir": mens_corregir,
                 "est_revisar": est_revisar, "est_corregir": est_corregir}
