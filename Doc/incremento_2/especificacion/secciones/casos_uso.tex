@@ -1,0 +1,79 @@
+\casouso{CU-02}{Superintendente}{Crear estimaciones}
+{Permite registrar una estimación de trabajos ejecutados en un periodo, con sus documentos de soporte, para que la revise el Supervisor y la valide el Residente.}
+{\item El Superintendente elige crear una estimación; el sistema propone el periodo siguiente a la última estimación.
+ \item El sistema muestra los conceptos del catálogo con lo contratado y lo estimado antes.
+ \item El Superintendente captura las cantidades ejecutadas; el sistema calcula en pantalla importes y acumulados.
+ \item Al guardar, el sistema calcula importe, amortización del anticipo, IVA, retención por derechos y, si la obra va atrasada a la fecha de corte, la retención por atraso. La estimación queda como \estatus{Borrador} con folio \cod{EST-001}, \cod{EST-002}\ldots
+ \item El Superintendente adjunta los documentos de soporte; los números generadores son obligatorios.
+ \item El Superintendente revisa los importes y la envía; queda \estatus{Pendiente} y se avisa al Supervisor.}
+{\item \textbf{3a. Concepto excedente:} si el acumulado rebasa lo contratado, el renglón debe citar la nota de bitácora firmada que autorizó el excedente (\reg, art.~118).
+ \item \textbf{3b. Atraso no imputable al contratista:} el Superintendente lo indica con su justificación y evidencia; no se aplica la retención por atraso y queda a revisión de los validadores.
+ \item \textbf{Periodo mayor a un mes o traslapado:} el sistema no lo acepta (\ley, art.~54).
+ \item \textbf{Falta soporte:} sin números generadores el sistema no permite enviarla.
+ \item \textbf{Estimación rechazada o con observaciones:} el Superintendente la corrige y la reenvía; las decisiones previas se reinician.}
+{\item Sesión activa con rol de Superintendente.
+ \item El contrato está formalizado y tiene catálogo de conceptos.
+ \item No hay otra estimación abierta (sin aprobar) del contrato.}
+{\item La estimación queda \estatus{Pendiente} y se avisa al Supervisor.
+ \item Sus volúmenes quedan bloqueados mientras está en validación.}
+{RF-10, RF-14}
+
+\casouso{CU-05}{Supervisor}{Validar estimaciones del Superintendente}
+{Permite al Supervisor revisar las estimaciones enviadas por el Superintendente y aprobarlas, regresarlas con observaciones o rechazarlas, antes de que pasen al Residente.}
+{\item El Supervisor abre una estimación \estatus{Pendiente} desde su bandeja.
+ \item El sistema muestra conceptos, cantidades, importes, documentos de soporte, avance y plazos de revisión.
+ \item El Supervisor verifica la información contra el avance real y la bitácora.
+ \item El Supervisor elige el resultado y escribe sus comentarios; si la aprueba, escribe el PIN de su e.firma.
+ \item El sistema sella la cadena original de la estimación con la e.firma y registra la validación con usuario, rol, fecha, comentarios y sello.}
+{\item \textbf{4a. Con observaciones:} la estimación regresa al Superintendente para corregirla sin que cuente como rechazo.
+ \item \textbf{4b. Rechazada:} regresa al Superintendente con el motivo.
+ \item \textbf{Plazo vencido:} el sistema avisa que pasaron los 15 días de revisión, sin autorizarla en automático.}
+{\item Sesión activa con rol de Supervisor.
+ \item Existe una estimación \estatus{Pendiente}.}
+{\item Aprobada, queda \estatus{En revisión} y se avisa al Superintendente y al Residente.
+ \item Con observaciones o rechazada, se avisa al Superintendente.}
+{RF-15}
+
+\casouso{CU-08}{Residente}{Validar estimaciones del Supervisor}
+{Permite al Residente dar la validación final a las estimaciones ya aprobadas por el Supervisor.}
+{\item El Residente abre una estimación \estatus{En revisión} desde su bandeja.
+ \item El sistema muestra la estimación, la revisión del Supervisor y sus comentarios.
+ \item El Residente revisa la información.
+ \item El Residente aprueba o rechaza con comentarios; para aprobar escribe el PIN de su e.firma.
+ \item El sistema sella la estimación con la e.firma y registra la validación con usuario, rol, fecha, comentarios y sello. La estimación aprobada se puede descargar en PDF con los sellos de ambas aprobaciones.}
+{\item \textbf{4a. Estimación rechazada:} regresa al Superintendente con el motivo; para rechazar no se pide la e.firma.
+ \item \textbf{PIN incorrecto o sin e.firma:} el sistema no registra la aprobación y pide crear la e.firma en «Mi e.firma».}
+{\item Sesión activa con rol de Residente.
+ \item La estimación fue aprobada previamente por el Supervisor.}
+{\item La estimación queda \estatus{Aprobado} o \estatus{Rechazado}; aprobada, cuenta para el avance financiero.
+ \item Se avisa al Superintendente y al Supervisor.}
+{RF-15}
+
+\casouso{CU-16}{Administrador}{Cambiar estatus de validaciones de estimaciones del Superintendente}
+{Permite cambiar la decisión que el Supervisor registró sobre una estimación (Pendiente, Aprobado, Con observaciones o Rechazado), sin modificar la estimación.}
+{\item El Administrador abre el módulo de validaciones, pestaña de estimaciones.
+ \item El sistema muestra las estimaciones con la decisión del Supervisor y del Residente.
+ \item El Administrador elige una estimación, el rol Supervisor y el nuevo estatus.
+ \item Captura el motivo y confirma.
+ \item El sistema registra la decisión con usuario, fecha y motivo, y recalcula el estatus.}
+{\item \textbf{4a. Falta el motivo:} el sistema no permite continuar hasta capturarlo.}
+{\item Sesión activa con rol de Administrador.
+ \item Existe al menos una estimación enviada a revisión.}
+{\item El estatus queda actualizado y el cambio en el historial.
+ \item Se avisa al Superintendente, al Supervisor y al Residente.}
+{RF-25}
+
+\casouso{CU-17}{Administrador}{Cambiar estatus de validaciones de estimaciones del Residente}
+{Permite cambiar la decisión que el Residente registró sobre una estimación, sin modificar la estimación.}
+{\item El Administrador abre el módulo de validaciones, pestaña de estimaciones.
+ \item El sistema muestra las estimaciones con la decisión de cada validador.
+ \item El Administrador elige una estimación, el rol Residente y el nuevo estatus.
+ \item Captura el motivo y confirma.
+ \item El sistema registra la decisión con usuario, fecha y motivo, y recalcula el estatus.}
+{\item \textbf{4a. Falta el motivo:} el sistema no permite continuar hasta capturarlo.}
+{\item Sesión activa con rol de Administrador.
+ \item Existe al menos una estimación con decisión del Residente.}
+{\item El estatus queda actualizado y el cambio en el historial.
+ \item Se avisa al Residente, al Superintendente y al Supervisor.}
+{RF-25}
+

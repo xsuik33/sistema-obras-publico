@@ -1,0 +1,107 @@
+\chapter{Alcance del segundo incremento}\label{cap:alcance}
+
+El segundo incremento agrega el control financiero de la obra sobre lo que dejó funcionando el primero. Con él, el Superintendente presenta las estimaciones de los trabajos ejecutados en cada periodo, el Supervisor las revisa, el Residente les da la validación final y el Administrador puede corregir una decisión dejando el motivo. Cada aprobación queda sellada con la e.firma del sistema de quien aprueba, y cada estimación se puede descargar en un PDF con su carátula, sus conceptos, sus importes y los sellos de las aprobaciones. El incremento también incluye la captura del contrato y de sus anticipos, que son la base de los importes, y los documentos de soporte de cada estimación, como los números generadores.
+
+El incremento se publica en el mismo sitio y con la misma base de datos que el primero (\cod{https://sistema-obrasinc.onrender.com}), así que usa las mismas cuentas, obras, catálogos de conceptos, reportes y e.firmas; solo se agregan las pantallas y las tablas de las estimaciones. El código vive en la rama \cod{incremento-2} del repositorio \cod{xsuik33/sistema-obras}, y la rama \cod{incremento-1} se conserva tal como se entregó.
+
+\begin{table}[h]
+\centering\small
+\caption{Casos de uso del segundo incremento}\label{tab:cu-inc2}
+\rowcolors{2}{grisfondo}{white}
+\begin{tabularx}{\linewidth}{@{}>{\sffamily\bfseries}l X l@{}}
+\toprule
+\sffamily\bfseries Caso de uso & \sffamily\bfseries Nombre & \sffamily\bfseries Actor\\\midrule
+CU-02 & Crear estimaciones & Superintendente\\
+CU-05 & Validar estimaciones del Superintendente & Supervisor\\
+CU-08 & Validar estimaciones del Supervisor & Residente\\
+CU-16 & Cambiar estatus de validaciones de estimaciones del Superintendente & Administrador\\
+CU-17 & Cambiar estatus de validaciones de estimaciones del Residente & Administrador\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Plan de incrementos}
+
+La \cref{fig:incrementos2} muestra dónde queda este incremento dentro del plan. El primero está entregado y sigue funcionando sin cambios; el segundo se apoya en él, porque una estimación necesita el catálogo de conceptos para calcular sus importes, los reportes diarios aprobados para comparar el avance físico y la bitácora para justificar los excedentes; el tercero completará el expediente con el repositorio general de documentos, las evidencias fotográficas y la consulta para los directivos.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[
+  inc/.style={rectangle,rounded corners=4pt,draw=#1,fill=#1!6,line width=0.8pt,minimum width=4.4cm,minimum height=7.0cm},
+  mod/.style={rectangle,rounded corners=2.5pt,draw=black!25,fill=white,font=\sffamily\scriptsize,text width=3.8cm,align=center,minimum height=0.62cm,inner sep=2pt},
+  modact/.style={mod,draw=azulinfo,line width=0.8pt,fill=azulinfo!12},
+  tit/.style={font=\sffamily\small\bfseries,text=#1},
+  sub/.style={font=\sffamily\scriptsize,text=gristexto},
+  flecha/.style={-{Stealth[length=2.6mm]},line width=0.9pt,draw=black!55}]
+  \node[inc=guinda] (i1) at (0,-0.3) {};
+  \node[tit=guinda,anchor=north] at ([yshift=-6pt]i1.north) {Incremento 1};
+  \node[sub,anchor=north] at ([yshift=-22pt]i1.north) {Operación diaria · entregado};
+  \foreach \t [count=\k] in {CU-13 Cuentas y roles,CU-01 Catálogo,CU-03 Reportes diarios,CU-06 Validar diarios,CU-04 Reportes mensuales,CU-07 Validar mensuales,CU-09 Notas de bitácora,CU-10 Firmar notas,CU-14/15 Validaciones}
+    \node[mod] at (0,2.0-0.6*\k) {\t};
+  \node[inc=azulinfo,line width=1.4pt] (i2) at (4.9,-0.3) {};
+  \node[tit=azulinfo,anchor=north] at ([yshift=-6pt]i2.north) {Incremento 2};
+  \node[sub,anchor=north] at ([yshift=-22pt]i2.north) {Control financiero · actual};
+  \foreach \t [count=\k] in {Contrato y anticipos,CU-02 Crear estimaciones,CU-05 Validar (Supervisor),CU-08 Validar (Residente),CU-16 Estatus estimación,CU-17 Estatus estimación,PDF con e.firma}
+    \node[modact] at (4.9,2.0-0.6*\k) {\t};
+  \node[inc=verdeok] (i3) at (9.8,-0.3) {};
+  \node[tit=verdeok,anchor=north] at ([yshift=-6pt]i3.north) {Incremento 3};
+  \node[sub,anchor=north] at ([yshift=-22pt]i3.north) {Expediente y consulta};
+  \foreach \t [count=\k] in {CU-11 Documentos,Evidencias (Storage),CU-12 Expediente,Historial de la obra}
+    \node[mod] at (9.8,2.0-0.6*\k) {\t};
+  \draw[flecha] (i1.east) -- (i2.west);
+  \draw[flecha] (i2.east) -- (i3.west);
+  \node[rectangle,rounded corners=4pt,draw=gristexto,fill=grisfondo,line width=0.6pt,minimum width=13.8cm,minimum height=0.9cm,font=\sffamily\scriptsize,align=center] (base) at (4.9,-4.6)
+    {\textbf{Base común:} PostgreSQL en Supabase · inicio de sesión, permisos por rol y obra y e.firma del sistema\\avisos por correo (Brevo) · un solo sitio en Render};
+  \foreach \i in {i1,i2,i3} \draw[line width=0.6pt,draw=black!35] (\i.south) -- (\i.south |- base.north);
+\end{tikzpicture}
+\caption{El segundo incremento dentro del plan}\label{fig:incrementos2}
+\end{figure}
+
+\chapter{Roles y funciones}\label{cap:roles}
+
+Las reglas de las cuentas no cambian respecto al primer incremento: cada persona tiene un solo rol en cada obra, cada rol lo tiene una sola persona por obra, y el administrador es el del sistema. Lo que cambia es lo que cada rol puede hacer con las estimaciones.
+
+\section{Superintendente (contratista)}
+El Superintendente presenta las estimaciones (CU-02). Elige el periodo, que no puede pasar de un mes ni traslaparse con el de otra estimación, y captura la cantidad ejecutada de cada concepto del catálogo; el sistema calcula en pantalla los importes y los acumulados, y al guardar calcula la amortización del anticipo, el IVA, la retención por derechos y, si la obra va atrasada a la fecha de corte, la retención por atraso. Si un concepto rebasa lo contratado, el renglón debe citar la nota de bitácora firmada que autorizó el excedente. Antes de enviarla adjunta los documentos de soporte, de los cuales los números generadores son obligatorios. Solo puede haber una estimación abierta por contrato, y mientras está en validación sus cifras quedan bloqueadas; si regresa con observaciones o rechazada, la corrige y la reenvía.
+
+\section{Supervisor}
+El Supervisor hace la primera revisión (CU-05). Recibe un aviso por correo cuando hay una estimación por revisar, la compara con el avance real y con la bitácora, y elige entre aprobarla, regresarla con observaciones o rechazarla; en los dos últimos casos el comentario es obligatorio. Para aprobarla escribe el PIN de su e.firma, y el sistema sella la cadena original de la estimación, que incluye sus importes y cada concepto.
+
+\section{Residente de obra}
+El Residente da la validación final (CU-08) a las estimaciones que ya aprobó el Supervisor. Las aprueba con su e.firma, de la misma forma que el Supervisor, o las rechaza con el motivo. Una estimación aprobada por el Residente cuenta para el avance financiero de la obra y se puede descargar en PDF con los dos sellos.
+
+\section{Administrador}
+El Administrador registra el contrato de cada obra con sus montos, porcentajes de IVA, retención y anticipo, fianza y garantía, y las ministraciones del anticipo. Los montos del contrato se bloquean en cuanto existe una estimación. Desde el módulo de Validaciones puede cambiar la decisión del Supervisor (CU-16) o del Residente (CU-17) sobre una estimación, siempre con un motivo que queda en el historial y se avisa por correo; esas correcciones no llevan e.firma porque no son una aprobación propia.
+
+\section{Directivo}
+El Directivo consulta las estimaciones de sus obras, su estado y su PDF, y ve el avance financiero junto al físico, pero no captura ni valida.
+
+\begin{table}[h]
+\centering\footnotesize\sffamily
+\caption{Permisos por rol en el segundo incremento}\label{tab:permisos-inc2}
+\newcommand{\sip}{\textcolor{verdeok}{\textbf{\checkmark}}}
+\newcommand{\nop}{\textcolor{gristabla}{--}}
+\renewcommand{\arraystretch}{1.18}
+\begin{tabular}{@{}l*{5}{c}@{}}
+\toprule
+\textbf{Función} & \textbf{Admin.} & \textbf{Superint.} & \textbf{Supervisor} & \textbf{Residente} & \textbf{Directivo}\\\midrule
+Registrar contrato y anticipos & \sip & \nop & \nop & \nop & \nop\\
+Crear y corregir estimaciones (CU-02) & \sip & \sip & \nop & \nop & \nop\\
+Subir documentos de soporte & \sip & \sip & \nop & \nop & \nop\\
+Revisar estimaciones con e.firma (CU-05) & \nop & \nop & \sip & \nop & \nop\\
+Validar estimaciones con e.firma (CU-08) & \nop & \nop & \nop & \sip & \nop\\
+Cambiar estatus con motivo (CU-16, CU-17) & \sip & \nop & \nop & \nop & \nop\\
+Consultar estimaciones y su PDF & \sip & \sip & \sip & \sip & \sip\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\input{secciones/funciones}
+\input{secciones/base_datos}
+
+\chapter{Casos de uso}\label{cap:casos}
+
+Las fichas siguientes describen los casos de uso del segundo incremento tal como quedaron implementados, en el orden en que se usan: el Superintendente crea la estimación, el Supervisor la revisa, el Residente la valida y el Administrador puede corregir una decisión.
+
+\input{secciones/formato_casos}
+\input{secciones/casos_uso}

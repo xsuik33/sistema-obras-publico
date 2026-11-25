@@ -1,0 +1,120 @@
+
+% --- Idioma y codificación -------------------------------------------
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[spanish,mexico,es-tabla,es-noshorthands]{babel}
+\usepackage{csquotes}
+
+% --- Tipografía --------------------------------------------------------
+\usepackage{newtxtext,newtxmath}            % texto serif
+\usepackage[sfdefault=false]{plex-sans}     % títulos (misma familia que el sistema)
+\usepackage{plex-mono}                      % folios, tablas de BD, código
+\usepackage{microtype}
+
+% --- Página ------------------------------------------------------------
+\usepackage[top=2.5cm,bottom=2.5cm,left=2.5cm,right=2.5cm,headheight=14pt]{geometry}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage[dotinlabels]{titletoc}
+\usepackage{setspace}
+\setstretch{1.12}
+\setlength{\parskip}{0.45em}
+\setlength{\parindent}{0pt}
+
+% --- Color, tablas, listas, figuras -------------------------------------
+\usepackage[table]{xcolor}
+\definecolor{guinda}{HTML}{6C1D45}
+\definecolor{guindaclaro}{HTML}{F3E7EC}
+\definecolor{grisfondo}{HTML}{F4F3F1}
+\definecolor{gristexto}{HTML}{55575C}
+\definecolor{gristabla}{HTML}{E6E3DF}
+\definecolor{verdeok}{HTML}{127A3E}
+\definecolor{azulinfo}{HTML}{2F5F9E}
+\definecolor{ambar}{HTML}{8A5A00}
+\definecolor{rojo}{HTML}{B42318}
+\usepackage{array,tabularx,xltabular,booktabs,multirow,makecell}
+\usepackage{enumitem}
+\setlist{itemsep=0.15em,topsep=0.3em,leftmargin=1.4em}
+\usepackage{graphicx}
+\usepackage{caption}
+\captionsetup{font={small,sf},labelfont={bf,color=guinda},labelsep=period}
+\usepackage[most]{tcolorbox}
+\usepackage{tikz}
+\usetikzlibrary{positioning,shapes.geometric,shapes.multipart,arrows.meta,fit,backgrounds,calc,matrix}
+\pgfdeclarelayer{lineas}
+\pgfsetlayers{background,lineas,main}
+\usepackage{siunitx}
+\usepackage{needspace}
+\usepackage{rotating}
+\sisetup{group-separator={,},output-decimal-marker={.}}
+
+% --- Enlaces -------------------------------------------------------------
+\usepackage[hidelinks,pdfusetitle,bookmarksnumbered]{hyperref}
+\hypersetup{pdftitle={Documento de Especificación · Sistema de Obras},
+  pdfauthor={Alva León, González Ortiz, Hernández Ríos, Pérez Flores, Santiago Acosta}}
+\usepackage[spanish]{cleveref}
+
+% --- Estilo de títulos ----------------------------------------------------
+\titleformat{\chapter}[display]
+  {\sffamily\bfseries\color{guinda}}
+  {\normalsize\mdseries\color{gristexto}\MakeUppercase{\chaptertitlename}~\thechapter}
+  {0.2em}{\LARGE}[\vspace{0.3em}{\color{guinda}\titlerule[1.2pt]}]
+\titlespacing*{\chapter}{0pt}{-1.2em}{1.4em}
+\titleformat{\section}{\sffamily\bfseries\large\color{guinda}}{\thesection}{0.8em}{}
+\titleformat{\subsection}{\sffamily\bfseries\normalsize}{\thesubsection}{0.8em}{}
+\titleformat{\subsubsection}{\sffamily\bfseries\small\color{gristexto}}{}{0pt}{}
+\titlespacing*{\subsubsection}{0pt}{0.9em}{0.2em}
+\titlespacing*{\section}{0pt}{1.4em}{0.5em}
+\titlespacing*{\subsection}{0pt}{1.0em}{0.3em}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\sffamily\footnotesize\color{gristexto}Sistema de Obras · Segundo incremento}
+\fancyhead[R]{\sffamily\footnotesize\color{gristexto}\nouppercase{\leftmark}}
+\fancyfoot[R]{\sffamily\footnotesize\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{{\color{gristabla}\hrule width\headwidth height\headrulewidth}}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[R]{\sffamily\footnotesize\thepage}\renewcommand{\headrulewidth}{0pt}}
+
+% --- Macros del documento ---------------------------------------------------
+\newcommand{\sistema}{Sistema de Obras}
+\newcommand{\ley}{LOPSRM}
+\newcommand{\reg}{Reglamento de la LOPSRM}
+\newcommand{\cod}[1]{\texttt{\small #1}}
+\newcommand{\estatus}[1]{{\sffamily\small\bfseries #1}}
+\newcommand{\nota}[1]{{\color{gristexto}\small #1}}
+
+% Recuadro de requerimiento: \req{RF-01}{Nombre}{Texto}
+\newcommand{\req}[3]{%
+  \par\noindent\begin{tabularx}{\linewidth}{@{}>{\sffamily\bfseries\color{guinda}}p{1.7cm}X@{}}
+  #1 & \textbf{#2.} #3
+  \end{tabularx}\par\vspace{0.25em}}
+
+% Recuadro de aclaración (diferencias con la versión anterior o notas de implementación)
+\newtcolorbox{aclaracion}[1][Aclaración]{enhanced,breakable,colback=guindaclaro,colframe=guinda,
+  boxrule=0pt,leftrule=3pt,arc=2pt,left=8pt,right=8pt,top=5pt,bottom=5pt,
+  fonttitle=\sffamily\bfseries\small,coltitle=guinda,title={#1},attach title to upper={\ \ },fontupper=\small}
+
+% Ficha de caso de uso (tabla formal con cuadrícula):
+% \casouso{ID}{Actores}{Nombre}{Descripción}{Flujo principal (\item)}{Alternos (\item)}{Pre (\item)}{Post (\item)}{RF}
+\newcommand{\cuitems}[2]{\begin{minipage}[t]{\linewidth}\strut\vspace{-\baselineskip}\begin{#1}[leftmargin=1.5em,nosep]#2\end{#1}\vspace{3pt}\end{minipage}}
+\newcommand{\casouso}[9]{%
+\needspace{10\baselineskip}\vspace{0.6em}%
+{\small\renewcommand{\arraystretch}{1.3}\setlength{\arrayrulewidth}{0.5pt}\arrayrulecolor{black!55}%
+\begin{xltabular}{\linewidth}{|>{\sffamily\bfseries\raggedright\arraybackslash}p{3.1cm}|X|}
+\hline
+Identificador & \sffamily\bfseries #1\\\hline
+Nombre & #3\\\hline
+Actores & #2\\\hline
+Descripción & #4\\\hline
+Precondiciones & \cuitems{itemize}{#7}\\\hline
+Flujo principal & \cuitems{enumerate}{#5}\\\hline
+Flujos alternativos & \cuitems{itemize}{#6}\\\hline
+Postcondiciones & \cuitems{itemize}{#8}\\\hline
+Requerimientos relacionados & #9\\\hline
+\end{xltabular}\arrayrulecolor{black}}%
+\vspace{0.4em}}
+
+% Encabezado de tabla de diccionario de datos
+\newcommand{\tablabd}[2]{\subsection*{\cod{#1}}\nota{#2}\par}
+\graphicspath{{../../latex/figuras/}}

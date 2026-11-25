@@ -1,0 +1,46 @@
+\chapter{Funciones del sistema}\label{cap:funciones}
+
+Las reglas de las estimaciones viven en el módulo \cod{obras/estimaciones.py}, que se apoya en los mismos permisos, la misma e.firma y el mismo envío de correos del primer incremento. Varias cifras las calcula la propia base de datos con disparadores (el importe de cada renglón, el subtotal, el IVA, la retención por derechos y el neto), de modo que no pueden quedar inconsistentes aunque alguien edite la tabla directamente; las funciones de Python calculan lo que depende de la Ley y del avance de la obra.
+
+\newcommand{\funcion}[2]{\cod{#1} & #2\\}
+
+\section{Captura y cálculo (CU-02)}
+{\small
+\begin{xltabular}{\linewidth}{@{}>{\raggedright\arraybackslash}p{4.8cm}X@{}}
+\caption{Funciones de captura y cálculo (\cod{estimaciones.py})}\label{tab:fn-captura}\\
+\toprule\sffamily\bfseries Función & \sffamily\bfseries Qué hace\\\midrule\endfirsthead
+\toprule\sffamily\bfseries Función & \sffamily\bfseries Qué hace\\\midrule\endhead
+\bottomrule\endfoot
+\funcion{contrato\_de(obra)}{Contrato de la obra; sin contrato no se pueden crear estimaciones.}
+\funcion{abierta(contrato)}{La estimación del contrato que todavía no está aprobada; solo puede haber una.}
+\funcion{siguiente\_numero(contrato) y folio(numero)}{Número consecutivo y folio \cod{EST-001}, \cod{EST-002}\ldots}
+\funcion{periodo\_valido(inicio, corte)}{El periodo no puede pasar de un mes (Ley, art.~54).}
+\funcion{acumulado\_anterior(contrato, numero)}{Cantidad de cada concepto estimada en las estimaciones anteriores.}
+\funcion{notas\_firmadas(obra)}{Notas de bitácora firmadas que pueden justificar un excedente.}
+\funcion{avance\_al\_corte(obra, fecha)}{Avance programado y real a la fecha de corte; el real es el del último reporte diario aprobado.}
+\funcion{recalcular(est)}{Amortización del anticipo y retención o devolución por atraso, a partir del subtotal que calcula la base.}
+\funcion{avance(est)}{Avance físico y financiero acumulado: lo aprobado más esta estimación, contra el monto del contrato.}
+\funcion{faltantes\_para\_enviar(est)}{Lo que impide enviarla, por ejemplo que falten los números generadores; vacía si se puede enviar.}
+\funcion{plazos(est)}{Avisos de los plazos de la Ley: presentación a 6 días del corte y revisión a 15 días.}
+\funcion{puede\_ver / puede\_editar}{Un borrador solo lo ve su autor; se edita cuando es borrador, rechazada o con observaciones.}
+\end{xltabular}}
+
+\section{Revisión, e.firma y PDF (CU-05, CU-08, CU-16 y CU-17)}
+{\small
+\begin{xltabular}{\linewidth}{@{}>{\raggedright\arraybackslash}p{4.8cm}X@{}}
+\caption{Funciones de revisión y firma}\label{tab:fn-revision}\\
+\toprule\sffamily\bfseries Función & \sffamily\bfseries Qué hace\\\midrule\endfirsthead
+\toprule\sffamily\bfseries Función & \sffamily\bfseries Qué hace\\\midrule\endhead
+\bottomrule\endfoot
+\funcion{enviar\_a\_revision(est, autor)}{La pasa a \estatus{Pendiente}, reinicia decisiones anteriores y avisa al Supervisor con su fecha límite.}
+\funcion{roles\_que\_decide(usuario, obra, est)}{Con qué rol puede decidir el usuario ahora: primero el Supervisor y después el Residente.}
+\funcion{decisiones(est) y estatus\_calculado}{Última decisión de cada rol y el estatus que resulta de ellas.}
+\funcion{cadena\_original(est, rol, usuario)}{Texto que se sella al aprobar: folio, contrato, periodo, cada importe y cada concepto con su cantidad e importe.}
+\funcion{efirma.firmar(cadena, efirma, pin)}{Sella la cadena con la e.firma del usuario; si el PIN es incorrecto no se registra nada.}
+\funcion{registrar\_decision(\ldots, efirma)}{Guarda la decisión con su sello, recalcula el estatus y avisa al autor o, si es corrección del Administrador, a todos.}
+\funcion{efirma.verificar(validacion)}{Comprueba que el sello corresponda a la cadena y al certificado.}
+\funcion{pdf.estimacion\_pdf(\ldots)}{PDF con carátula, conceptos, importes y cada aprobación con su sello verificado.}
+\funcion{pendientes\_de(usuario)}{Estimaciones que esperan algo del usuario: por revisar o por corregir.}
+\end{xltabular}}
+
+Las vistas del incremento son \cod{estimaciones\_lista}, \cod{estimacion\_nueva}, \cod{estimacion\_editar}, \cod{estimacion\_detalle}, \cod{estimacion\_enviar}, \cod{estimacion\_validar}, \cod{estimacion\_pdf} y \cod{estimacion\_documento\_subir} para las estimaciones; \cod{contrato\_editar}, \cod{anticipo\_guardar} y \cod{anticipo\_borrar} para el contrato; y \cod{validaciones} y \cod{validacion\_cambiar}, que ya existían, ahora también muestran las estimaciones.

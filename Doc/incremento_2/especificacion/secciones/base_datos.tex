@@ -1,0 +1,47 @@
+\chapter{Base de datos del incremento}\label{cap:bd}
+
+El segundo incremento usa la misma base de datos del primero. Sus tablas ya existían en el esquema (\cod{db/esquema\_obras.sql} y \cod{db/cu02\_estimaciones.sql}); el único cambio es \cod{db/cu02b\_efirma\_estimaciones.sql}, que agrega a \cod{validaciones\_estimaciones} las columnas para guardar la cadena original, el sello y el certificado de cada aprobación. La \cref{fig:er-inc2} muestra las tablas del incremento y cómo se ligan con las del primero, que aparecen en gris.
+
+\tikzset{
+  ent/.style={rectangle split,rectangle split parts=2,draw=#1,line width=0.6pt,rounded corners=2pt,
+    rectangle split part fill={#1,white},text width=4.3cm,inner sep=3pt,font=\ttfamily\tiny,align=left},
+  ent/.default=guinda,
+  rel/.style={draw=black!55,line width=0.5pt},
+  card/.style={font=\sffamily\tiny\bfseries,text=black!70,inner sep=1pt},
+}
+\newcommand{\entidad}[5]{\node[ent=#3,anchor=north] (#1) at (#2) {\textcolor{white}{\sffamily\scriptsize\bfseries #4}\nodepart{two}#5};}
+\newcommand{\pk}{\textcolor{guinda}{\textbf{PK}}~}
+\newcommand{\fk}{\textcolor{azulinfo}{\textbf{FK}}~}
+
+\begin{sidewaysfigure}
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+  % Tablas del incremento 1 (gris)
+  \entidad{obr}{0,0}{gristexto}{obras}{\pk id\\nombre, ubicacion\\latitud, longitud\\fechas oficiales}
+  \entidad{cat}{0,-4.0}{gristexto}{catalogo\_conceptos}{\pk id\\\fk obra\_id\\clave, descripcion\\unidad\_medida\\volumen, precio\_unitario}
+  \entidad{usu}{16.2,0}{gristexto}{usuarios}{\pk id\\nombre, apellidos, correo}
+  \entidad{nb}{0,-8.6}{gristexto}{notas\_bitacora}{\pk id\\\fk obra\_id\\folio, estado\_firma}
+  \entidad{est}{16.2,-3.0}{gristexto}{catalogo\_estatus\_validacion}{\pk id\\nombre}
+  % Tablas del incremento 2
+  \entidad{con}{5.4,0}{azulinfo}{contratos}{\pk id\\\fk obra\_id (único)\\numero\_contrato, contratista\\fecha\_firma, inicio, fin\\monto\_total\_contratado\\porcentaje\_iva, retencion, anticipo\\monto\_anticipo (calc.)\\fianza, garantía, ret. por atraso}
+  \entidad{ant}{5.4,-5.4}{azulinfo}{anticipos}{\pk id\\\fk contrato\_id\\tipo, monto\\fecha\_programada, fecha\_pago\\estatus}
+  \entidad{es}{10.8,0}{azulinfo}{estimaciones}{\pk id\\\fk contrato\_id\\\fk superintendente\_id\\\fk estatus\_id\\numero, folio, tipo\\periodo\_inicio, fecha\_corte\\subtotal, iva, monto\_neto (calc.)\\amortizacion\_anticipo\\retencion, retencion\_atraso\\devolucion\_retencion, dias\_atraso\\atraso\_no\_imputable}
+  \entidad{det}{5.4,-8.6}{azulinfo}{estimaciones\_detalles}{\pk id\\\fk estimacion\_id\\\fk concepto\_id\\\fk nota\_bitacora\_id\\cantidad\_ejecutada\\acumulado anterior y actual\\precio\_unitario, importe (calc.)\\es\_excedente}
+  \entidad{val}{16.2,-5.6}{azulinfo}{validaciones\_estimaciones}{\pk id\\\fk estimacion\_id\\\fk usuario\_validador\_id\\\fk estatus\_id\\rol\_validador, comentarios\\fecha\_validacion\\cadena\_original, sello\\certificado, certificado\_numero}
+  \entidad{doc}{10.8,-7.4}{azulinfo}{documentos}{\pk id\\\fk obra\_id\\\fk estimacion\_id\\\fk usuario\_subida\_id\\categoria (Números generadores\ldots)\\nombre\_archivo, ruta}
+
+  \draw[rel] (obr.east) -- node[card,above,pos=0.15]{1} node[card,above,pos=0.85]{1} (con.west |- obr.east);
+  \draw[rel] (obr.south) -- node[card,right,pos=0.15]{1} node[card,right,pos=0.85]{N} (cat.north);
+  \draw[rel] (con.south) -- node[card,right,pos=0.15]{1} node[card,right,pos=0.85]{N} (ant.north);
+  \draw[rel] (con.east |- es.west) -- node[card,above,pos=0.15]{1} node[card,above,pos=0.85]{N} (es.west);
+  \draw[rel] (es.south west) -- node[card,above,pos=0.1]{1} node[card,above,pos=0.9]{N} (det.north east);
+  \draw[rel] (cat.east) -- node[card,above,pos=0.1]{1} node[card,above,pos=0.9]{N} (det.west);
+  \draw[rel,dashed] (nb.east) -- node[card,below,pos=0.15]{1} node[card,below,pos=0.85]{N} (det.west |- nb.east);
+  \draw[rel] (es.east) -- node[card,above,pos=0.15]{1} node[card,above,pos=0.85]{N} (val.north west);
+  \draw[rel] (es.south) -- node[card,right,pos=0.15]{1} node[card,right,pos=0.85]{N} (doc.north);
+  \draw[rel] (est.south) -- node[card,right,pos=0.15]{1} node[card,right,pos=0.85]{N} (val.north);
+\end{tikzpicture}
+\caption{Diagrama entidad-relación del segundo incremento (en gris, las tablas del primero)}\label{fig:er-inc2}
+\end{sidewaysfigure}
+
+En el diagrama, la línea punteada liga un renglón excedente con la nota de bitácora que lo autorizó. Por claridad se omiten las llaves foráneas hacia \cod{usuarios} del Superintendente, del validador y de quien sube cada documento, que siguen el mismo patrón. Las columnas marcadas como calculadas las mantienen disparadores de la base de datos a partir de los renglones de la estimación y de los porcentajes del contrato.
