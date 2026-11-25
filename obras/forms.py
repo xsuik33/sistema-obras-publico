@@ -595,11 +595,16 @@ class DecisionEstimacionForm(forms.Form):
     estatus = forms.ModelChoiceField(label="Resultado", queryset=CatalogoEstatusValidacion.objects.none(),
                                      empty_label="Elige el resultado")
     comentarios = forms.CharField(label="Comentarios", required=False, widget=forms.Textarea(attrs={"rows": 3}))
+    pin = forms.CharField(label="PIN de tu e.firma", required=False, strip=False,
+                          widget=forms.PasswordInput(attrs={"autocomplete": "off"}),
+                          help_text="Para aprobar, la estimación se sella con tu e.firma.")
 
     def __init__(self, *args, es_admin=False, roles=(), **kwargs):
         from . import estimaciones
         super().__init__(*args, **kwargs)
         self.es_admin = es_admin
+        if es_admin:
+            del self.fields["pin"]  # las correcciones del administrador (CU-16/17) no se firman: llevan motivo
         self.fields["rol"].choices = [(r, r) for r in roles]
         if es_admin:
             nombres = ("Pendiente", "Aprobado", estimaciones.OBSERVACIONES, "Rechazado")
@@ -626,6 +631,8 @@ class DecisionEstimacionForm(forms.Form):
             self.add_error("comentarios", "Escribe el motivo del cambio; queda en el historial.")
         elif estatus and estatus.nombre in ("Rechazado", estimaciones.OBSERVACIONES) and not comentarios:
             self.add_error("comentarios", "Explica qué debe corregirse.")
+        if not self.es_admin and estatus and estatus.nombre == "Aprobado" and not datos.get("pin"):
+            self.add_error("pin", "Escribe el PIN de tu e.firma para aprobar.")
         datos["comentarios"] = comentarios
         return datos
 

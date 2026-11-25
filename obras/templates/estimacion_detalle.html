@@ -17,7 +17,10 @@
     <h1><span class="mono">{{ est.folio }}</span> <span class="chip" data-e="{{ est.estatus.nombre }}">{{ est.estatus.nombre }}</span></h1>
     <p class="sub"><span>Periodo {{ est.periodo_inicio|date:"d M Y" }} – {{ est.fecha_corte|date:"d M Y" }}</span><span>Superintendente: {{ est.superintendente }}</span><span class="mono">{{ contrato.numero_contrato }}</span></p>
   </div>
-  {% if puede_editar %}<div class="acciones"><a class="boton secundario" href="{% url 'estimacion_editar' obra.pk est.pk %}">Editar estimación</a></div>{% endif %}
+  <div class="acciones">
+    <a class="boton secundario" href="{% url 'estimacion_pdf' obra.pk est.pk %}" target="_blank" rel="noopener">PDF</a>
+    {% if puede_editar %}<a class="boton secundario" href="{% url 'estimacion_editar' obra.pk est.pk %}">Editar estimación</a>{% endif %}
+  </div>
 </div>
 
 <div class="estado" data-e="{{ est.estatus.nombre }}"><span><strong>{{ estado }}</strong><br>
@@ -123,6 +126,7 @@
       {% for v in historial %}
         <li><div class="quien"><span class="chip" data-e="{{ v.estatus.nombre }}">{{ v.estatus.nombre }}</span> {{ v.usuario_validador }}{% if v.rol_validador %} <span class="tenue">· {{ v.rol_validador }}</span>{% endif %}</div>
             <div class="cuando">{{ v.fecha_validacion|date:"d M Y, H:i" }}</div>
+            {% if v.con_efirma %}<div class="tenue mono" style="font-size:.78rem">e.firma · certificado {{ v.certificado_numero }}</div>{% endif %}
             {% if v.comentarios %}<div class="texto">{{ v.comentarios }}</div>{% endif %}</li>
       {% empty %}<li class="vacio-sec">Todavía no ha sido revisada.</li>{% endfor %}
       </ul>
@@ -133,6 +137,7 @@
               onsubmit="return confirm('{% if es_admin %}¿Registrar este cambio de estatus?{% else %}¿Confirmas tu decisión? Después solo el administrador podrá cambiarla.{% endif %}');">
           {% csrf_token %}
           {{ form_decision.as_p }}
+          {% if not es_admin and not tiene_efirma %}<p class="nota-ayuda">Para aprobar necesitas tu e.firma: <a href="{% url 'mi_efirma' %}">créala aquí</a>.</p>{% endif %}
           <button type="submit">Registrar decisión</button>
         </form>
       {% endif %}

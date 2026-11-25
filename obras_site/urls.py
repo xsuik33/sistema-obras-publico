@@ -38,6 +38,7 @@ urlpatterns = [
     path("obras/<uuid:obra_id>/estimaciones/<uuid:estimacion_id>/editar/", views.estimacion_editar, name="estimacion_editar"),
     path("obras/<uuid:obra_id>/estimaciones/<uuid:estimacion_id>/enviar/", views.estimacion_enviar, name="estimacion_enviar"),
     path("obras/<uuid:obra_id>/estimaciones/<uuid:estimacion_id>/validar/", views.estimacion_validar, name="estimacion_validar"),
+    path("obras/<uuid:obra_id>/estimaciones/<uuid:estimacion_id>/pdf/", views.estimacion_pdf, name="estimacion_pdf"),
     path("obras/<uuid:obra_id>/estimaciones/<uuid:estimacion_id>/documentos/", views.estimacion_documento_subir,
          name="estimacion_documento_subir"),
     # Documentos de soporte de las estimaciones (el repositorio general de documentos es del incremento 3).

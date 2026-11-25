@@ -260,11 +260,31 @@ def plazos(est):
 # Operaciones (llamar dentro de transaction.atomic, con la estimación bloqueada)
 # ---------------------------------------------------------------------------
 
-def _validar(est, usuario, rol, nuevo_estatus, comentarios=None):
+def _validar(est, usuario, rol, nuevo_estatus, comentarios=None, efirma=None):
+    efirma = efirma or {}
     return ValidacionEstimacion.objects.create(
         estimacion=est, usuario_validador=usuario, rol_validador=rol, estatus=nuevo_estatus,
         comentarios=comentarios or None, fecha_validacion=timezone.now(),
+        cadena_original=efirma.get("cadena"), sello=efirma.get("sello"), certificado=efirma.get("certificado"),
+        certificado_numero=efirma.get("numero"), firmante_nombre=efirma.get("nombre"),
     )
+
+
+def cadena_original(est, rol, usuario):
+    """
+    Cadena que se sella con la e.firma al aprobar: identifica la estimación, sus importes y cada renglón
+    (clave, cantidad, importe). Si cambia cualquier cifra, el sello deja de corresponder.
+    """
+    renglones = est.estimaciondetalle_set.select_related("concepto").order_by("concepto__clave")
+    campos = [
+        "ESTIMACION", str(est.contrato.obra_id), est.contrato.obra.nombre, est.contrato.numero_contrato, est.folio,
+        est.tipo, est.periodo_inicio.isoformat(), est.fecha_corte.isoformat(),
+        f"{est.subtotal:.2f}", f"{est.amortizacion_anticipo:.2f}", f"{est.retencion:.2f}", f"{est.retencion_atraso:.2f}",
+        f"{est.iva:.2f}", f"{est.monto_neto:.2f}",
+        ";".join(f"{r.concepto.clave}:{r.cantidad_ejecutada:.4f}:{r.importe:.2f}" for r in renglones),
+        rol, usuario.correo,
+    ]
+    return "||" + "|".join(" ".join(str(c).split()) for c in campos) + "||"
 
 
 def enviar_a_revision(est, autor):
@@ -286,8 +306,8 @@ def enviar_a_revision(est, autor):
               texto + f"\n\nTienes hasta el {p['limite_revision']:%d/%m/%Y} para revisarla (Pendientes).{_enlace(est)}")
 
 
-def registrar_decision(est, usuario, rol, nuevo_estatus, comentarios, por_admin=False):
-    _validar(est, usuario, rol, nuevo_estatus, comentarios)
+def registrar_decision(est, usuario, rol, nuevo_estatus, comentarios, por_admin=False, efirma=None):
+    _validar(est, usuario, rol, nuevo_estatus, comentarios, efirma)
     est.estatus = reportes.estatus(estatus_calculado(decisiones(est)))
     est.save(update_fields=["estatus"])
     if por_admin:

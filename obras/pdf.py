@@ -275,3 +275,81 @@ def nota_bitacora_pdf(nota, estado, firmas):
         "invalida el sello. El PIN de cada firmante no se guarda.", suave)]
     doc.build(historia)
     return buffer.getvalue()
+
+
+def estimacion_pdf(est, estado, renglones, validaciones):
+    """
+    PDF de una estimación (incremento 2): carátula, conceptos estimados, importes y aprobaciones.
+    `validaciones` es una lista de (ValidacionEstimacion, sello_valido); sello_valido es None si no tiene e.firma.
+    """
+    base = getSampleStyleSheet()
+    normal = ParagraphStyle("n", parent=base["Normal"], fontSize=9, leading=12)
+    suave = ParagraphStyle("s", parent=normal, textColor=colors.HexColor("#667085"))
+    mono = ParagraphStyle("m", parent=normal, fontName="Courier", fontSize=6.4, leading=8, wordWrap="CJK")
+    h1 = ParagraphStyle("h1", parent=base["Title"], fontSize=17, alignment=0, spaceAfter=2)
+    h2 = ParagraphStyle("h2", parent=base["Heading2"], fontSize=11.5, spaceBefore=10, spaceAfter=3)
+    c = est.contrato
+
+    buffer = BytesIO()
+    doc = SimpleDocTemplate(
+        buffer, pagesize=letter, leftMargin=1.8 * cm, rightMargin=1.8 * cm, topMargin=1.6 * cm, bottomMargin=1.6 * cm,
+        title=f"Estimación {est.folio}", author="Sistema de Obras",
+    )
+    historia = [
+        _p(f"Estimación {est.folio} · {est.tipo}", h1),
+        _p(f"{c.obra.nombre} · Contrato {c.numero_contrato} · {c.contratista}", normal),
+        _p(f"Periodo {est.periodo_inicio:%d/%m/%Y} – {est.fecha_corte:%d/%m/%Y} · Superintendente: {est.superintendente} · "
+           f"Estado: {estado}", suave),
+        Spacer(1, 6),
+        _p("Conceptos estimados", h2),
+    ]
+    filas = [["Clave", "Concepto", "Unidad", "Cantidad", "P. unitario", "Importe"]]
+    for r in renglones:
+        filas.append([r.concepto.clave, _p(r.concepto.descripcion, normal), r.concepto.unidad_medida,
+                      f"{r.cantidad_ejecutada:,.4f}".rstrip("0").rstrip("."), _dinero(r.precio_unitario), _dinero(r.importe)])
+    if len(filas) == 1:
+        filas.append(["—", "Sin conceptos", "", "", "", ""])
+    historia.append(_tabla(filas, [2 * cm, 7.4 * cm, 1.5 * cm, 2 * cm, 2.3 * cm, 2.6 * cm], encabezado=True, derecha=(3, 4, 5)))
+
+    historia.append(_p("Importes", h2))
+    importes = [
+        ["Subtotal (antes de IVA)", _dinero(est.subtotal)],
+        ["Amortización de anticipo", "− " + _dinero(est.amortizacion_anticipo)],
+        ["Retención", "− " + _dinero(est.retencion)],
+        ["Retención por atraso", "− " + _dinero(est.retencion_atraso)],
+        ["Devolución de retención", "+ " + _dinero(est.devolucion_retencion)],
+        ["IVA", "+ " + _dinero(est.iva)],
+        ["Neto a pagar", _dinero(est.monto_neto)],
+    ]
+    t = _tabla(importes, [12.8 * cm, 5 * cm], derecha=(1,))
+    t.setStyle(TableStyle([("FONTNAME", (0, -1), (-1, -1), "Helvetica-Bold")]))
+    historia.append(t)
+
+    historia.append(_p("Revisión y aprobaciones", h2))
+    if not validaciones:
+        historia.append(_p("Todavía no ha sido revisada.", suave))
+    for v, valido in validaciones:
+        renglones_v = [[_p(f"{v.estatus.nombre} · {v.usuario_validador} · {v.rol_validador or '—'}", normal),
+                        _p(f"{v.fecha_validacion:%d/%m/%Y %H:%M}", suave)]]
+        if v.comentarios:
+            renglones_v.append([_p(v.comentarios, suave), ""])
+        if v.con_efirma:
+            sello = "Sello VÁLIDO" if valido else "Sello NO VÁLIDO: la estimación o el certificado no coinciden"
+            renglones_v += [
+                [_p(f"e.firma de {v.firmante_nombre or '—'} · Certificado {v.certificado_numero} · {sello}", suave), ""],
+                [_p("Cadena original: " + (v.cadena_original or ""), mono), ""],
+                [_p("Sello digital: " + v.sello, mono), ""],
+            ]
+        t = Table(renglones_v, colWidths=[14 * cm, 3.8 * cm])
+        estilo = [("BOX", (0, 0), (-1, -1), 0.6, colors.HexColor("#D0D5DD")),
+                  ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#F2F4F7")),
+                  ("VALIGN", (0, 0), (-1, -1), "TOP"), ("ALIGN", (1, 0), (1, 0), "RIGHT")]
+        estilo += [("SPAN", (0, i), (1, i)) for i in range(1, len(renglones_v))]
+        t.setStyle(TableStyle(estilo))
+        historia += [t, Spacer(1, 5)]
+
+    historia += [Spacer(1, 6), _p(
+        "Las aprobaciones del Supervisor y del Residente se sellan con su e.firma del Sistema de Obras (Ed25519) sobre la "
+        "cadena original de la estimación, que incluye sus importes y cada concepto. Cualquier cambio invalida el sello.", suave)]
+    doc.build(historia)
+    return buffer.getvalue()

@@ -1,5 +1,6 @@
 """Pruebas de estimaciones (CU-02, CU-05, CU-08, CU-16, CU-17). Corren contra PostgreSQL (ver obras/pruebas_bd.py)."""
 from datetime import date
+from unittest import mock
 from decimal import Decimal
 
 from django.core import mail
@@ -7,6 +8,8 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
+from obras.tests import efirma_prueba
+from obras import efirma
 from obras import bitacora, estimaciones, reportes
 from obras.documentos import validar
 from obras.models import (
@@ -71,8 +74,11 @@ class Base(TestCase):
 
     def decidir(self, usuario, est, nombre, rol, comentarios=""):
         self.client.force_login(usuario)
-        self.client.post(reverse("estimacion_validar", args=[self.obra.pk, est.pk]),
-                         {"rol": rol, "estatus": reportes.estatus(nombre).pk, "comentarios": comentarios})
+        datos = {"rol": rol, "estatus": reportes.estatus(nombre).pk, "comentarios": comentarios}
+        if nombre == "Aprobado" and not usuario.es_admin_panel:
+            efirma_prueba.dar_efirma(usuario)
+            datos["pin"] = efirma_prueba.PIN
+        self.client.post(reverse("estimacion_validar", args=[self.obra.pk, est.pk]), datos)
         est.refresh_from_db()
         return est
 
@@ -227,3 +233,70 @@ class RetencionAtrasoTests(Base):
         self.assertIn("justificacion_atraso", r.context["form"].errors)
         est = self.crear(atraso_no_imputable="on", justificacion_atraso="Lluvias extraordinarias documentadas.")
         self.assertEqual(est.retencion_atraso, 0)
+
+
+
+class EfirmaYPdfTests(Base):
+    """Incremento 2: aprobar una estimación la sella con la e.firma; el PDF muestra los sellos verificados."""
+
+    def enviada(self):
+        est = self.crear()
+        self.generadores(est)
+        return self.enviar(est)
+
+    def test_aprobar_sin_pin_no_aprueba(self):
+        est = self.enviada()
+        efirma_prueba.dar_efirma(self.supervisor)
+        self.client.force_login(self.supervisor)
+        self.client.post(reverse("estimacion_validar", args=[self.obra.pk, est.pk]),
+                         {"rol": "Supervisor", "estatus": reportes.estatus(reportes.APROBADO).pk})
+        est.refresh_from_db()
+        self.assertEqual(estimaciones.decisiones(est)["Supervisor"], None)
+
+    def test_aprobar_sin_efirma_no_aprueba(self):
+        est = self.enviada()
+        self.client.force_login(self.supervisor)
+        r = self.client.post(reverse("estimacion_validar", args=[self.obra.pk, est.pk]),
+                             {"rol": "Supervisor", "estatus": reportes.estatus(reportes.APROBADO).pk, "pin": "123456"},
+                             follow=True)
+        self.assertContains(r, "necesitas tu e.firma")
+        est.refresh_from_db()
+        self.assertEqual(estimaciones.decisiones(est)["Supervisor"], None)
+
+    def test_pin_incorrecto(self):
+        est = self.enviada()
+        efirma_prueba.dar_efirma(self.supervisor)
+        self.client.force_login(self.supervisor)
+        r = self.client.post(reverse("estimacion_validar", args=[self.obra.pk, est.pk]),
+                             {"rol": "Supervisor", "estatus": reportes.estatus(reportes.APROBADO).pk, "pin": "malo123"},
+                             follow=True)
+        self.assertContains(r, "PIN de la e.firma es incorrecto")
+
+    def test_aprobaciones_selladas_y_verificables(self):
+        est = self.enviada()
+        est = self.decidir(self.supervisor, est, reportes.APROBADO, "Supervisor")
+        est = self.decidir(self.residente, est, reportes.APROBADO, estimaciones.ROL_RESIDENTE)
+        self.assertEqual(est.estatus.nombre, estimaciones.APROBADO)
+        selladas = [v for v in est.validacionestimacion_set.all() if v.con_efirma]
+        self.assertEqual(len(selladas), 2)
+        self.assertTrue(all(efirma.verificar(v) for v in selladas))
+        v = selladas[0]
+        self.assertIn(est.folio, v.cadena_original)
+        v.cadena_original = v.cadena_original.replace(f"{est.subtotal:.2f}", "1.00")
+        self.assertFalse(efirma.verificar(v))
+
+    def test_rechazo_no_pide_efirma(self):
+        est = self.enviada()
+        est = self.decidir(self.supervisor, est, reportes.RECHAZADO, "Supervisor", "Mal medido")
+        self.assertEqual(est.estatus.nombre, reportes.RECHAZADO)
+
+    def test_pdf_de_la_estimacion(self):
+        est = self.enviada()
+        self.decidir(self.supervisor, est, reportes.APROBADO, "Supervisor")
+        self.client.force_login(self.residente)
+        r = self.client.get(reverse("estimacion_pdf", args=[self.obra.pk, est.pk]))
+        self.assertEqual(r["Content-Type"], "application/pdf")
+        self.assertTrue(r.content.startswith(b"%PDF"))
+        with mock.patch("obras.views.pdf.estimacion_pdf", return_value=b"%PDF") as generar:
+            self.client.get(reverse("estimacion_pdf", args=[self.obra.pk, est.pk]))
+        self.assertEqual([ok for v, ok in generar.call_args.args[3] if v.con_efirma], [True])

@@ -1025,6 +1025,7 @@ def estimacion_detalle(request, obra, estimacion_id):
         "puede_validar": puede_validar,
         "es_admin": es_admin,
         "form_decision": DecisionEstimacionForm(es_admin=es_admin, roles=roles) if puede_validar else None,
+        "tiene_efirma": bool(efirma.de(request.user)),
         "en_validacion": est.estatus.nombre in estimaciones.EN_VALIDACION,
     }
     return render(request, "estimacion_detalle.html", contexto)
@@ -1050,24 +1051,57 @@ def estimacion_enviar(request, obra, estimacion_id):
 
 @requiere_permiso(VALIDAR_ESTIMACION)
 def estimacion_validar(request, obra, estimacion_id):
-    if request.method == "POST":
-        es_admin = es_administrador(request.user, obra)
-        with transaction.atomic():
-            est = _estimacion_visible(request.user, obra, estimacion_id, bloquear=True)
-            roles = estimaciones.roles_que_decide(request.user, obra, est, es_admin)
-            form = DecisionEstimacionForm(request.POST, es_admin=es_admin, roles=roles)
-            if not roles:
-                messages.error(request, "Ya no te toca decidir sobre esta estimación.")
-            elif form.is_valid():
-                rol = form.cleaned_data["rol"]
-                estimaciones.registrar_decision(
-                    est, request.user, rol, form.cleaned_data["estatus"], form.cleaned_data["comentarios"],
-                    por_admin=es_admin and rol not in roles_en(request.user, obra),
-                )
-                messages.success(request, f"Decisión registrada. Estado: {estimaciones.estado_legible(est)}.")
-            else:
-                messages.error(request, " ".join(e for errores in form.errors.values() for e in errores))
+    if request.method != "POST":
+        return redirect("estimacion_detalle", obra_id=obra.pk, estimacion_id=estimacion_id)
+    es_admin = es_administrador(request.user, obra)
+    est = _estimacion_visible(request.user, obra, estimacion_id)
+    roles = estimaciones.roles_que_decide(request.user, obra, est, es_admin)
+    form = DecisionEstimacionForm(request.POST, es_admin=es_admin, roles=roles)
+    if not roles:
+        messages.error(request, "Ya no te toca decidir sobre esta estimación.")
+        return redirect("estimacion_detalle", obra_id=obra.pk, estimacion_id=estimacion_id)
+    if not form.is_valid():
+        messages.error(request, " ".join(e for errores in form.errors.values() for e in errores))
+        return redirect("estimacion_detalle", obra_id=obra.pk, estimacion_id=estimacion_id)
+    rol, nuevo = form.cleaned_data["rol"], form.cleaned_data["estatus"]
+    por_admin = es_admin and rol not in roles_en(request.user, obra)
+    firma = None
+    if nuevo.nombre == estimaciones.APROBADO and not por_admin:
+        mi_efirma = efirma.de(request.user)
+        if not mi_efirma:
+            messages.error(request, "Para aprobar necesitas tu e.firma. Créala en «Mi e.firma».")
+            return redirect("estimacion_detalle", obra_id=obra.pk, estimacion_id=estimacion_id)
+        try:  # fuera de la transacción: no bloquea la estimación mientras se sella
+            firma = efirma.firmar(estimaciones.cadena_original(est, rol, request.user), mi_efirma,
+                                  form.cleaned_data.get("pin", ""))
+        except efirma.ErrorEfirma as e:
+            messages.error(request, str(e))
+            return redirect("estimacion_detalle", obra_id=obra.pk, estimacion_id=estimacion_id)
+    with transaction.atomic():
+        est = _estimacion_visible(request.user, obra, estimacion_id, bloquear=True)
+        if rol not in estimaciones.roles_que_decide(request.user, obra, est, es_admin):
+            messages.error(request, "Esta decisión ya se registró o la estimación cambió; revisa su estado.")
+        elif firma and firma["cadena"] != estimaciones.cadena_original(est, rol, request.user):
+            messages.error(request, "La estimación cambió mientras la aprobabas; vuelve a hacerlo.")
+        else:
+            estimaciones.registrar_decision(est, request.user, rol, nuevo, form.cleaned_data["comentarios"],
+                                            por_admin=por_admin, efirma=firma)
+            sello = f" Sellada con tu e.firma (certificado {firma['numero']})." if firma else ""
+            messages.success(request, f"Decisión registrada.{sello} Estado: {estimaciones.estado_legible(est)}.")
     return redirect("estimacion_detalle", obra_id=obra.pk, estimacion_id=estimacion_id)
+
+
+@requiere_permiso(VER)
+def estimacion_pdf(request, obra, estimacion_id):
+    """PDF de la estimación: carátula, conceptos, importes y aprobaciones selladas con e.firma (verificadas)."""
+    est = _estimacion_visible(request.user, obra, estimacion_id)
+    renglones = list(est.estimaciondetalle_set.select_related("concepto").order_by("concepto__clave"))
+    validaciones = list(est.validacionestimacion_set.select_related("usuario_validador", "estatus").order_by("fecha_validacion"))
+    filas = [(v, efirma.verificar(v) if v.con_efirma else None) for v in validaciones]
+    contenido = pdf.estimacion_pdf(est, estimaciones.estado_legible(est), renglones, filas)
+    respuesta = HttpResponse(contenido, content_type="application/pdf")
+    respuesta["Content-Disposition"] = f'inline; filename="{est.folio}.pdf"'
+    return respuesta
 
 
 @requiere_permiso(CREAR_ESTIMACION)
