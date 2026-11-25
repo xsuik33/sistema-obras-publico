@@ -1,0 +1,20 @@
+El admin puede hacer reportes
+eso no deberia de pasar ya que solo una persona puede hacer reportes
+
+-
+
+En la parte de reportes, en vez de poner todas las notas de bitacora en pantalla que sea como un tipo menu 
+y que despliegue una lista
+
+-
+
+-Al generar un reporte diario, el sistema no debería permitir seleccionar una fecha posterior al día actual ni tampoco debería permitir seleccionar una fecha donde ya existe un reporte generado.
+esto quiere decir qe una vez que se seleccione la fecha me deberia de decir que no puedo ya que es de un dia posterior y tambien cuando se creo una btacora el dia de hoy no puede ingresar ya otra fecha con el mismo dia 
+
+
+-Al generar reportes falta validar que todos los campos estén correctamente llenados.
+
+-
+
+
+
