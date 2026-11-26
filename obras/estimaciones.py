@@ -166,6 +166,52 @@ def acumulado_anterior(contrato, numero):
     return {f["concepto_id"]: f["total"] for f in filas}
 
 
+def caratula(est):
+    """
+    Datos de la carátula de la estimación (los que pide el profesor). Los del contrato y la estimación salen de
+    consultas; los acumulados y saldos se calculan. Las estimaciones anteriores son las de número menor del mismo
+    contrato (solo puede haber una abierta, así que todas las anteriores ya están aprobadas).
+    """
+    c = est.contrato
+    anteriores = Estimacion.objects.filter(contrato=c, numero_estimacion__lt=est.numero_estimacion) \
+        .aggregate(importe=Sum("subtotal"), amortizacion=Sum("amortizacion_anticipo"))
+    importe_ant = anteriores["importe"] or Decimal("0")
+    amort_ant = anteriores["amortizacion"] or Decimal("0")
+    importe_act = importe_ant + est.subtotal
+    amort_act = amort_ant + est.amortizacion_anticipo
+    return {
+        "numero_contrato": c.numero_contrato, "razon_social": c.contratista, "rfc": c.contratista_rfc,
+        "fianza_anticipo": c.numero_fianza_anticipo,
+        "fecha": est.fecha_presentacion or timezone.localdate(),
+        "numero": est.numero_estimacion, "folio": est.folio, "tipo": est.tipo,
+        "monto_anticipo": c.monto_anticipo, "monto_contrato": c.monto_total_contratado,
+        "importe_estimado": est.subtotal,
+        "acumulado_anterior": importe_ant, "acumulado_actual": importe_act,
+        "saldo_por_estimar": c.monto_total_contratado - importe_act,
+        "amortizacion": est.amortizacion_anticipo,
+        "amortizacion_anterior": amort_ant, "amortizacion_actual": amort_act,
+        "saldo_por_amortizar": c.monto_anticipo - amort_act,
+        "iva": est.iva, "retencion_atraso": est.retencion_atraso, "devolucion_retencion": est.devolucion_retencion,
+        "retencion_sfp": est.retencion, "porcentaje_sfp": c.porcentaje_retencion,
+        "total": est.monto_neto,
+    }
+
+
+def conceptos_caratula(est):
+    """Detalle de cada concepto: nombre, acumulado anterior, estimado, acumulado actual, saldo, P.U. e importe."""
+    filas = []
+    for r in est.estimaciondetalle_set.select_related("concepto").order_by("concepto__clave"):
+        contratado = r.concepto.volumen_total_contratado
+        filas.append({
+            "clave": r.concepto.clave, "nombre": r.concepto.descripcion, "unidad": r.concepto.unidad_medida,
+            "contratado": contratado, "acumulado_anterior": r.cantidad_acumulada_anterior,
+            "estimado": r.cantidad_ejecutada, "acumulado_actual": r.cantidad_acumulada,
+            "saldo": contratado - r.cantidad_acumulada, "precio_unitario": r.precio_unitario, "importe": r.importe,
+            "excedente": r.es_excedente,
+        })
+    return filas
+
+
 def notas_firmadas(obra):
     return obra.notabitacora_set.filter(estado_firma=bitacora.FIRMADA).select_related("tipo").order_by("-folio")
 

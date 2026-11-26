@@ -1,4 +1,5 @@
 import calendar
+import re
 from datetime import date, timedelta
 from decimal import Decimal
 
@@ -535,8 +536,9 @@ class EstimacionForm(forms.ModelForm):
 
     class Meta:
         model = Estimacion
-        fields = ("periodo_inicio", "fecha_corte", "observaciones", "atraso_no_imputable", "justificacion_atraso")
+        fields = ("tipo", "periodo_inicio", "fecha_corte", "observaciones", "atraso_no_imputable", "justificacion_atraso")
         labels = {
+            "tipo": "Tipo de estimación",
             "periodo_inicio": "Inicio del periodo",
             "fecha_corte": "Fecha de corte",
             "observaciones": "Observaciones",
@@ -697,25 +699,34 @@ class ContratoForm(forms.ModelForm):
 
     class Meta:
         model = Contrato
-        fields = ("numero_contrato", "contratista", "fecha_firma", "fecha_inicio", "fecha_fin", "monto_total_contratado",
-                  "porcentaje_anticipo", "porcentaje_iva", "porcentaje_retencion", "porcentaje_retencion_atraso",
+        fields = ("numero_contrato", "contratista", "contratista_rfc", "fecha_firma", "fecha_inicio", "fecha_fin",
+                  "monto_total_contratado", "porcentaje_anticipo", "numero_fianza_anticipo", "porcentaje_iva",
+                  "porcentaje_retencion", "porcentaje_retencion_atraso",
                   "monto_garantia_cumplimiento", "numero_fianza", "afianzadora")
         labels = {
-            "numero_contrato": "Número de contrato", "contratista": "Contratista", "fecha_firma": "Fecha de firma",
+            "numero_contrato": "Número de contrato", "contratista": "Razón social del contratista",
+            "contratista_rfc": "RFC del contratista", "numero_fianza_anticipo": "Número de fianza del anticipo",
+            "fecha_firma": "Fecha de firma",
             "fecha_inicio": "Inicio de los trabajos", "fecha_fin": "Terminación de los trabajos",
             "monto_total_contratado": "Monto contratado (sin IVA)", "porcentaje_anticipo": "Anticipo (%)",
-            "porcentaje_iva": "IVA (%)", "porcentaje_retencion": "Retención por derechos (%)",
+            "porcentaje_iva": "IVA (%)", "porcentaje_retencion": "Retención SFP (%)",
             "porcentaje_retencion_atraso": "Retención por atraso (%)",
-            "monto_garantia_cumplimiento": "Garantía de cumplimiento ($)", "numero_fianza": "Número de fianza",
+            "monto_garantia_cumplimiento": "Garantía de cumplimiento ($)", "numero_fianza": "Número de fianza de cumplimiento",
             "afianzadora": "Afianzadora",
         }
         help_texts = {
             "porcentaje_anticipo": "Hasta 30 % (LOPSRM, art. 50). Se amortiza en cada estimación.",
-            "porcentaje_retencion": "Por ejemplo 0.5 (5 al millar de inspección y vigilancia).",
+            "porcentaje_retencion": "Retención para la Secretaría de la Función Pública: 0.5 = cinco al millar (Ley Federal de Derechos, art. 191).",
             "porcentaje_retencion_atraso": "Se aplica sobre el importe atrasado contra el programa (LOPSRM, art. 46 Bis).",
             "monto_garantia_cumplimiento": "Tope de las penas convencionales (LOPSRM, art. 46 Bis).",
         }
         widgets = {c: forms.DateInput(attrs=_FECHA, format="%Y-%m-%d") for c in ("fecha_firma", "fecha_inicio", "fecha_fin")}
+
+    def clean_contratista_rfc(self):
+        rfc = (self.cleaned_data.get("contratista_rfc") or "").strip().upper().replace(" ", "").replace("-", "")
+        if rfc and not re.fullmatch(r"[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}", rfc):
+            raise ValidationError("El RFC debe tener 12 caracteres (persona moral) o 13 (persona física), como ABC010203XY1.")
+        return rfc or None
 
     def __init__(self, *args, bloquear_montos=False, **kwargs):
         super().__init__(*args, **kwargs)

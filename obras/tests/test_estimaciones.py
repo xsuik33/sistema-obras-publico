@@ -51,7 +51,7 @@ class Base(TestCase):
 
     def crear(self, cantidades=None, inicio="2026-01-01", corte="2026-01-31", esperar_ok=True, **extra):
         self.client.force_login(self.superint)
-        datos = {"periodo_inicio": inicio, "fecha_corte": corte, "observaciones": "", **extra}
+        datos = {"tipo": "Normal", "periodo_inicio": inicio, "fecha_corte": corte, "observaciones": "", **extra}
         for concepto, cantidad in (cantidades or {self.a: "10"}).items():
             datos[f"cant_{concepto.pk}"] = cantidad
         r = self.client.post(reverse("estimacion_nueva", args=[self.obra.pk]), datos)
@@ -299,4 +299,58 @@ class EfirmaYPdfTests(Base):
         self.assertTrue(r.content.startswith(b"%PDF"))
         with mock.patch("obras.views.pdf.estimacion_pdf", return_value=b"%PDF") as generar:
             self.client.get(reverse("estimacion_pdf", args=[self.obra.pk, est.pk]))
-        self.assertEqual([ok for v, ok in generar.call_args.args[3] if v.con_efirma], [True])
+        self.assertEqual([ok for v, ok in generar.call_args.args[4] if v.con_efirma], [True])
+
+
+class CaratulaTests(Base):
+    """La estimación lleva los datos que pide el profesor: los de consulta y los calculados."""
+
+    def test_caratula_con_acumulados_y_saldos(self):
+        c = self.obra.contrato
+        c.contratista_rfc, c.numero_fianza_anticipo = "ABC010203XY1", "FZ-ANT-77"
+        c.save(update_fields=["contratista_rfc", "numero_fianza_anticipo"])
+        est = self.crear()
+        datos = estimaciones.caratula(est)
+        self.assertEqual((datos["rfc"], datos["fianza_anticipo"], datos["tipo"]), ("ABC010203XY1", "FZ-ANT-77", "Normal"))
+        self.assertEqual(datos["acumulado_anterior"], 0)
+        self.assertEqual(datos["acumulado_actual"], est.subtotal)
+        self.assertEqual(datos["saldo_por_estimar"], c.monto_total_contratado - est.subtotal)
+        self.assertEqual(datos["amortizacion_actual"], est.amortizacion_anticipo)
+        self.assertEqual(datos["saldo_por_amortizar"], c.monto_anticipo - est.amortizacion_anticipo)
+        self.assertEqual(datos["total"], est.monto_neto)
+        for k in estimaciones.conceptos_caratula(est):
+            self.assertEqual(k["acumulado_actual"], k["acumulado_anterior"] + k["estimado"])
+            self.assertEqual(k["saldo"], k["contratado"] - k["acumulado_actual"])
+
+    def test_la_segunda_suma_la_primera(self):
+        primera = self.crear()
+        self.generadores(primera)
+        primera = self.enviar(primera)
+        primera = self.decidir(self.supervisor, primera, reportes.APROBADO, "Supervisor")
+        primera = self.decidir(self.residente, primera, reportes.APROBADO, estimaciones.ROL_RESIDENTE)
+        segunda = self.crear(inicio="2026-02-01", corte="2026-02-28")
+        datos = estimaciones.caratula(segunda)
+        self.assertEqual(datos["acumulado_anterior"], primera.subtotal)
+        self.assertEqual(datos["amortizacion_anterior"], primera.amortizacion_anticipo)
+        self.assertEqual(datos["acumulado_actual"], primera.subtotal + segunda.subtotal)
+
+    def test_el_detalle_muestra_la_caratula(self):
+        est = self.crear()
+        self.client.force_login(self.superint)
+        r = self.client.get(reverse("estimacion_detalle", args=[self.obra.pk, est.pk]))
+        for texto in ("Carátula de la estimación", "Razón social del contratista", "Saldo por estimar",
+                      "Saldo por amortizar", "Acum. anterior", "Retención SFP"):
+            self.assertContains(r, texto)
+
+    def test_rfc_del_contratista_se_valida(self):
+        from obras.forms import ContratoForm
+        f = ContratoForm(data={"numero_contrato": "X", "contratista": "Y", "contratista_rfc": "123",
+                               "monto_total_contratado": "10", "porcentaje_anticipo": "0", "porcentaje_iva": "16",
+                               "porcentaje_retencion": "0.5", "porcentaje_retencion_atraso": "5"})
+        self.assertIn("contratista_rfc", f.errors)
+
+    def test_tipos_normal_adicional_extraordinaria(self):
+        r = self.crear(tipo="Ordinaria", esperar_ok=False)
+        self.assertIn("tipo", r.context["form"].errors)  # «Ordinaria» ya no es una opción
+        est = self.crear(tipo="Adicional")
+        self.assertEqual(est.tipo, "Adicional")

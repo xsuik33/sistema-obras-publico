@@ -23,6 +23,7 @@
       <div class="rejilla">
         <div class="campo">{{ form.numero_contrato.as_field_group }}</div>
         <div class="campo">{{ form.contratista.as_field_group }}</div>
+        <div class="campo">{{ form.contratista_rfc.as_field_group }}</div>
       </div>
       <fieldset class="grupo-form"><legend>Fechas</legend>
         <div class="rejilla">
@@ -40,6 +41,7 @@
         </div></fieldset>
       <fieldset class="grupo-form"><legend>Garantías</legend>
         <div class="rejilla">
+          <div class="campo">{{ form.numero_fianza_anticipo.as_field_group }}</div>
           <div class="campo">{{ form.monto_garantia_cumplimiento.as_field_group }}</div>
           <div class="campo">{{ form.numero_fianza.as_field_group }}</div>
           <div class="campo">{{ form.afianzadora.as_field_group }}</div>

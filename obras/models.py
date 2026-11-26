@@ -173,7 +173,8 @@ class Contrato(models.Model):
     id = pk_uuid()
     obra = models.OneToOneField(Obra, on_delete=models.CASCADE)
     numero_contrato = models.CharField(max_length=100, unique=True)
-    contratista = models.CharField(max_length=255)
+    contratista = models.CharField(max_length=255)  # razón social
+    contratista_rfc = models.CharField(max_length=13, null=True, blank=True)  # db/cu02c_caratula_estimacion.sql
     fecha_firma = models.DateField(null=True, blank=True)
     fecha_inicio = models.DateField(null=True, blank=True)
     fecha_fin = models.DateField(null=True, blank=True)
@@ -191,7 +192,8 @@ class Contrato(models.Model):
     # Retención económica por atraso (LOPSRM art. 46 Bis) y garantías (art. 48).
     porcentaje_retencion_atraso = models.DecimalField(max_digits=5, decimal_places=2, db_default=5)
     monto_garantia_cumplimiento = dinero(null=True, blank=True)
-    numero_fianza = models.CharField(max_length=100, null=True, blank=True)
+    numero_fianza = models.CharField(max_length=100, null=True, blank=True)  # fianza de cumplimiento
+    numero_fianza_anticipo = models.CharField(max_length=100, null=True, blank=True)
     afianzadora = models.CharField(max_length=255, null=True, blank=True)
     fecha_registro = fecha_auto()
 
@@ -280,7 +282,7 @@ class Estimacion(models.Model):
     a partir de los renglones (EstimacionDetalle) y de amortizacion_anticipo.
     Tras cambiar renglones usa `estimacion.refresh_from_db()`.
     """
-    TIPOS = [("Ordinaria", "Ordinaria"), ("Extraordinaria", "Extraordinaria"), ("Finiquito", "Finiquito")]
+    TIPOS = [("Normal", "Normal"), ("Adicional", "Adicional"), ("Extraordinaria", "Extraordinaria")]
     CALCULADOS = ("subtotal", "retencion", "iva", "monto_neto")
 
     id = pk_uuid()
@@ -288,7 +290,7 @@ class Estimacion(models.Model):
     superintendente = models.ForeignKey(Usuario, on_delete=models.PROTECT)
     numero_estimacion = models.IntegerField()
     folio = models.CharField(max_length=50)  # EST-001… único por contrato
-    tipo = models.CharField(max_length=20, choices=TIPOS, db_default="Ordinaria")
+    tipo = models.CharField(max_length=20, choices=TIPOS, db_default="Normal")
     periodo_inicio = models.DateField()
     fecha_corte = models.DateField()
     fecha_presentacion = models.DateField(null=True, blank=True)

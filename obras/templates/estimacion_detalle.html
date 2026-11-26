@@ -43,6 +43,35 @@
 </div>
 {% endif %}
 
+<div class="tarjeta">
+  <div class="titulo-sec"><h2>Carátula de la estimación</h2><span class="tenue">{{ c.tipo }}</span></div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:4px 28px">
+    <table class="desglose">
+      <tr><th>No. de contrato</th><td class="mono">{{ c.numero_contrato }}</td></tr>
+      <tr><th>Razón social del contratista</th><td>{{ c.razon_social }}</td></tr>
+      <tr><th>RFC</th><td class="mono">{{ c.rfc|default:"—" }}</td></tr>
+      <tr><th>No. de fianza del anticipo</th><td class="mono">{{ c.fianza_anticipo|default:"—" }}</td></tr>
+      <tr><th>Fecha</th><td>{{ c.fecha|date:"d/m/Y" }}</td></tr>
+      <tr><th>No. de estimación</th><td class="mono">{{ c.numero }} ({{ c.folio }})</td></tr>
+      <tr><th>Tipo de estimación</th><td>{{ c.tipo }}</td></tr>
+    </table>
+    <table class="desglose">
+      <tr><th>Monto del contrato</th><td class="num">$ {{ c.monto_contrato|floatformat:"2g" }}</td></tr>
+      <tr><th>Monto del anticipo</th><td class="num">$ {{ c.monto_anticipo|floatformat:"2g" }}</td></tr>
+      <tr><th>Importe estimado</th><td class="num">$ {{ c.importe_estimado|floatformat:"2g" }}</td></tr>
+      <tr><th>Acumulado anterior</th><td class="num">$ {{ c.acumulado_anterior|floatformat:"2g" }}</td></tr>
+      <tr><th>Acumulado actual</th><td class="num">$ {{ c.acumulado_actual|floatformat:"2g" }}</td></tr>
+      <tr class="total"><th>Saldo por estimar</th><td class="num">$ {{ c.saldo_por_estimar|floatformat:"2g" }}</td></tr>
+    </table>
+    <table class="desglose">
+      <tr><th>Amortización del anticipo</th><td class="num">$ {{ c.amortizacion|floatformat:"2g" }}</td></tr>
+      <tr><th>Amortización acumulada anterior</th><td class="num">$ {{ c.amortizacion_anterior|floatformat:"2g" }}</td></tr>
+      <tr><th>Amortización acumulada actual</th><td class="num">$ {{ c.amortizacion_actual|floatformat:"2g" }}</td></tr>
+      <tr class="total"><th>Saldo por amortizar</th><td class="num">$ {{ c.saldo_por_amortizar|floatformat:"2g" }}</td></tr>
+    </table>
+  </div>
+</div>
+
 <div class="grid kpis" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">
   <div class="tarjeta kpi"><div class="etiqueta">Importe de la estimación</div><div class="dato">$ {{ est.subtotal|floatformat:"2g" }}</div><div class="nota">Antes de IVA</div></div>
   <div class="tarjeta kpi"><div class="etiqueta">Neto a pagar</div><div class="dato">$ {{ est.monto_neto|floatformat:"2g" }}</div><div class="nota">Con IVA y deducciones</div></div>
@@ -55,19 +84,20 @@
   <div>
     <div class="tarjeta tabla-lista">
       <div class="titulo-sec" style="padding:16px 20px 0"><h2>Conceptos estimados</h2><span class="tenue">{{ renglones|length }}</span></div>
-      <div class="tabla-scroll"><table style="min-width:640px">
-        <thead><tr><th>Clave</th><th>Concepto</th><th class="num">Cantidad</th><th class="num">Acumulado</th><th class="num">P. U.</th><th class="num">Importe</th></tr></thead>
+      <div class="tabla-scroll"><table style="min-width:820px">
+        <thead><tr><th>Concepto</th><th class="num">Acum. anterior</th><th class="num">Estimado</th><th class="num">Acum. actual</th><th class="num">Saldo</th><th class="num">P. U.</th><th class="num">Importe</th></tr></thead>
         <tbody>
         {% for r in renglones %}
           <tr{% if r.es_excedente %} style="background:var(--aviso-suave)"{% endif %}>
-            <td class="mono principal">{{ r.concepto.clave }}</td>
-            <td>{{ r.concepto.descripcion|truncatechars:70 }}<br><span class="tenue">{{ r.concepto.unidad_medida }}{% if r.es_excedente %} · <strong style="color:var(--aviso)">Excedente</strong>{% if r.nota_bitacora %} · autorizado en <a href="{% url 'nota_detalle' obra.pk r.nota_bitacora.pk %}">nota {{ r.nota_bitacora.folio }}</a>{% endif %}{% endif %}</span></td>
-            <td class="num">{{ r.cantidad_ejecutada|floatformat:"-4g" }}</td>
-            <td class="num">{{ r.cantidad_acumulada|floatformat:"-4g" }} <span class="tenue">/ {{ r.concepto.volumen_total_contratado|floatformat:"-4g" }}</span></td>
+            <td><span class="mono principal">{{ r.concepto.clave }}</span> {{ r.concepto.descripcion|truncatechars:60 }}<br><span class="tenue">{{ r.concepto.unidad_medida }} · contratado {{ r.concepto.volumen_total_contratado|floatformat:"-4g" }}{% if r.es_excedente %} · <strong style="color:var(--aviso)">Excedente</strong>{% if r.nota_bitacora %} · autorizado en <a href="{% url 'nota_detalle' obra.pk r.nota_bitacora.pk %}">nota {{ r.nota_bitacora.folio }}</a>{% endif %}{% endif %}</span></td>
+            <td class="num">{{ r.cantidad_acumulada_anterior|floatformat:"-4g" }}</td>
+            <td class="num"><strong>{{ r.cantidad_ejecutada|floatformat:"-4g" }}</strong></td>
+            <td class="num">{{ r.cantidad_acumulada|floatformat:"-4g" }}</td>
+            <td class="num{% if r.saldo < 0 %} atraso{% endif %}">{{ r.saldo|floatformat:"-4g" }}</td>
             <td class="num">{{ r.precio_unitario|floatformat:"2g" }}</td>
             <td class="num">{{ r.importe|floatformat:"2g" }}</td>
           </tr>
-        {% empty %}<tr class="fila-vacia"><td colspan="6">Sin conceptos capturados.</td></tr>{% endfor %}
+        {% empty %}<tr class="fila-vacia"><td colspan="7">Sin conceptos capturados.</td></tr>{% endfor %}
         </tbody>
       </table></div>
     </div>
@@ -111,10 +141,10 @@
         <tr><th>Importe de los trabajos</th><td class="num">$ {{ est.subtotal|floatformat:"2g" }}</td></tr>
         <tr><th>Amortización del anticipo ({{ contrato.porcentaje_anticipo|floatformat:"-2" }} %)</th><td class="num resta">− $ {{ est.amortizacion_anticipo|floatformat:"2g" }}</td></tr>
         <tr><th>IVA ({{ contrato.porcentaje_iva|floatformat:"-2" }} %)</th><td class="num">+ $ {{ est.iva|floatformat:"2g" }}</td></tr>
-        <tr><th>Retención por derechos ({{ contrato.porcentaje_retencion|floatformat:"-2" }} %)</th><td class="num resta">− $ {{ est.retencion|floatformat:"2g" }}</td></tr>
+        <tr><th>Retención SFP ({{ contrato.porcentaje_retencion|floatformat:"-2" }} %)</th><td class="num resta">− $ {{ est.retencion|floatformat:"2g" }}</td></tr>
         {% if est.retencion_atraso %}<tr><th>Retención por atraso ({{ contrato.porcentaje_retencion_atraso|floatformat:"-2" }} % del importe atrasado)</th><td class="num atraso">− $ {{ est.retencion_atraso|floatformat:"2g" }}</td></tr>{% endif %}
         {% if est.devolucion_retencion %}<tr><th>Devolución de retención por atraso</th><td class="num adelanto">+ $ {{ est.devolucion_retencion|floatformat:"2g" }}</td></tr>{% endif %}
-        <tr class="total"><th>Neto a pagar</th><td class="num">$ {{ est.monto_neto|floatformat:"2g" }}</td></tr>
+        <tr class="total"><th>Total</th><td class="num">$ {{ est.monto_neto|floatformat:"2g" }}</td></tr>
       </table>
       <p class="tenue" style="margin:10px 0 0">La retención por atraso se calcula con el avance físico a la fecha de corte frente al programa y se devuelve si la obra se regulariza (LOPSRM, art. 46 Bis).</p>
     </div>

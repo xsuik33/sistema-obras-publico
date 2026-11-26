@@ -1009,8 +1009,10 @@ def estimacion_detalle(request, obra, estimacion_id):
     puede_validar = puede(request.user, obra, VALIDAR_ESTIMACION) and bool(roles)
     puede_editar = estimaciones.puede_editar(request.user, obra, est)
     renglones = list(est.estimaciondetalle_set.select_related("concepto", "nota_bitacora").order_by("concepto__clave"))
+    for r in renglones:
+        r.saldo = r.concepto.volumen_total_contratado - r.cantidad_acumulada
     contexto = {
-        "obra": obra, "est": est, "contrato": est.contrato,
+        "obra": obra, "est": est, "contrato": est.contrato, "c": estimaciones.caratula(est),
         "estado": estimaciones.estado_legible(est, decs),
         "decisiones": list(decs.items()),
         "historial": est.validacionestimacion_set.select_related("usuario_validador", "estatus").order_by("-fecha_validacion"),
@@ -1095,10 +1097,10 @@ def estimacion_validar(request, obra, estimacion_id):
 def estimacion_pdf(request, obra, estimacion_id):
     """PDF de la estimación: carátula, conceptos, importes y aprobaciones selladas con e.firma (verificadas)."""
     est = _estimacion_visible(request.user, obra, estimacion_id)
-    renglones = list(est.estimaciondetalle_set.select_related("concepto").order_by("concepto__clave"))
     validaciones = list(est.validacionestimacion_set.select_related("usuario_validador", "estatus").order_by("fecha_validacion"))
     filas = [(v, efirma.verificar(v) if v.con_efirma else None) for v in validaciones]
-    contenido = pdf.estimacion_pdf(est, estimaciones.estado_legible(est), renglones, filas)
+    contenido = pdf.estimacion_pdf(est, estimaciones.estado_legible(est), estimaciones.caratula(est),
+                                   estimaciones.conceptos_caratula(est), filas)
     respuesta = HttpResponse(contenido, content_type="application/pdf")
     respuesta["Content-Disposition"] = f'inline; filename="{est.folio}.pdf"'
     return respuesta

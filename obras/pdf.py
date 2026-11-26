@@ -2,6 +2,7 @@
 from io import BytesIO
 from xml.sax.saxutils import escape
 
+from django.utils import timezone
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import letter
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
@@ -11,6 +12,11 @@ from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, Tabl
 
 def _p(texto, estilo):
     return Paragraph(escape(str(texto)).replace("\n", "<br/>"), estilo)
+
+
+def _local(momento):
+    """Fecha y hora en la zona horaria del sistema (en la BD se guardan en UTC)."""
+    return timezone.localtime(momento) if momento and timezone.is_aware(momento) else momento
 
 
 def _dinero(valor):
@@ -45,7 +51,7 @@ def reporte_diario_pdf(reporte, estado, desviacion, financiero, validaciones):
         clima += f" · {reporte.temperatura_c} °C"
     datos = [
         ["Avance físico real", f"{reporte.avance_fisico_real_porcentaje:.2f} %", "Jornada", jornada],
-        ["Clima", clima, "Fecha de registro", f"{reporte.fecha_registro:%d/%m/%Y %H:%M}"],
+        ["Clima", clima, "Fecha de registro", f"{_local(reporte.fecha_registro):%d/%m/%Y %H:%M}"],
     ]
     if desviacion:
         datos.append(["Avance programado", f"{desviacion['programado']} %", "Desviación", desviacion["texto"]])
@@ -97,7 +103,7 @@ def reporte_diario_pdf(reporte, estado, desviacion, financiero, validaciones):
     if validaciones:
         for v in validaciones:
             rol = {"Superintendente Contratista": "Superintendente"}.get(v.rol_validador, v.rol_validador or "")
-            linea = f"{v.estatus.nombre} · {rol + ' · ' if rol else ''}{v.usuario_validador} · {v.fecha_validacion:%d/%m/%Y %H:%M}"
+            linea = f"{v.estatus.nombre} · {rol + ' · ' if rol else ''}{v.usuario_validador} · {_local(v.fecha_validacion):%d/%m/%Y %H:%M}"
             if v.comentarios:
                 linea += f"\n{v.comentarios}"
             historia.append(_p(linea, normal))
@@ -201,7 +207,7 @@ def reporte_mensual_pdf(reporte, mes, estado, c, congelado, validaciones):
     historia.append(_p("Revisión", h2))
     for v in validaciones:
         rol = {"Superintendente Contratista": "Superintendente"}.get(v.rol_validador, v.rol_validador)
-        linea = f"{v.estatus.nombre} · {rol} · {v.usuario_validador} · {v.fecha_validacion:%d/%m/%Y %H:%M}"
+        linea = f"{v.estatus.nombre} · {rol} · {v.usuario_validador} · {_local(v.fecha_validacion):%d/%m/%Y %H:%M}"
         historia.append(_p(linea + (f"\n{v.comentarios}" if v.comentarios else ""), normal))
     if not validaciones:
         historia.append(_p("Todavía no ha sido revisado.", suave))
@@ -230,7 +236,7 @@ def nota_bitacora_pdf(nota, estado, firmas):
     historia = [
         _p(f"Bitácora de obra · Nota {nota.folio:03d}", h1),
         _p(nota.obra.nombre, normal),
-        _p(f"Tipo: {nota.tipo.nombre} · Autor: {nota.usuario_creador} · {nota.fecha_nota:%d/%m/%Y %H:%M} · "
+        _p(f"Tipo: {nota.tipo.nombre} · Autor: {nota.usuario_creador} · {_local(nota.fecha_nota):%d/%m/%Y %H:%M} · "
            f"Estado: {estado}", suave),
         Spacer(1, 8),
         _p("Contenido", h2),
@@ -245,7 +251,7 @@ def nota_bitacora_pdf(nota, estado, firmas):
     for firma, valido in firmas:
         renglones = [
             [_p(f"{firma.decision} · {firma.usuario_firmante} · {firma.rol_firmante}", normal),
-             _p(f"{firma.fecha_firma:%d/%m/%Y %H:%M}", suave)],
+             _p(f"{_local(firma.fecha_firma):%d/%m/%Y %H:%M}", suave)],
         ]
         if firma.comentarios:
             renglones.append([_p(firma.comentarios, suave), ""])
@@ -277,60 +283,93 @@ def nota_bitacora_pdf(nota, estado, firmas):
     return buffer.getvalue()
 
 
-def estimacion_pdf(est, estado, renglones, validaciones):
+def estimacion_pdf(est, estado, c, conceptos, validaciones):
     """
-    PDF de una estimación (incremento 2): carátula, conceptos estimados, importes y aprobaciones.
-    `validaciones` es una lista de (ValidacionEstimacion, sello_valido); sello_valido es None si no tiene e.firma.
+    PDF de una estimación (incremento 2): carátula con los datos que pide el profesor, detalle de cada concepto y
+    aprobaciones. `c` es estimaciones.caratula(est); `conceptos`, estimaciones.conceptos_caratula(est);
+    `validaciones`, una lista de (ValidacionEstimacion, sello_valido) con sello_valido None si no tiene e.firma.
     """
+    from reportlab.lib.pagesizes import landscape
     base = getSampleStyleSheet()
-    normal = ParagraphStyle("n", parent=base["Normal"], fontSize=9, leading=12)
+    normal = ParagraphStyle("n", parent=base["Normal"], fontSize=8.5, leading=11)
+    chico = ParagraphStyle("c", parent=normal, fontSize=7.5, leading=9.5)
     suave = ParagraphStyle("s", parent=normal, textColor=colors.HexColor("#667085"))
     mono = ParagraphStyle("m", parent=normal, fontName="Courier", fontSize=6.4, leading=8, wordWrap="CJK")
-    h1 = ParagraphStyle("h1", parent=base["Title"], fontSize=17, alignment=0, spaceAfter=2)
-    h2 = ParagraphStyle("h2", parent=base["Heading2"], fontSize=11.5, spaceBefore=10, spaceAfter=3)
-    c = est.contrato
+    h1 = ParagraphStyle("h1", parent=base["Title"], fontSize=16, alignment=0, spaceAfter=2)
+    h2 = ParagraphStyle("h2", parent=base["Heading2"], fontSize=11, spaceBefore=8, spaceAfter=3)
+
+    def cant(v):
+        return f"{v:,.4f}".rstrip("0").rstrip(".") if v is not None else "—"
 
     buffer = BytesIO()
     doc = SimpleDocTemplate(
-        buffer, pagesize=letter, leftMargin=1.8 * cm, rightMargin=1.8 * cm, topMargin=1.6 * cm, bottomMargin=1.6 * cm,
-        title=f"Estimación {est.folio}", author="Sistema de Obras",
+        buffer, pagesize=landscape(letter), leftMargin=1.4 * cm, rightMargin=1.4 * cm, topMargin=1.3 * cm,
+        bottomMargin=1.3 * cm, title=f"Estimación {est.folio}", author="Sistema de Obras",
     )
     historia = [
-        _p(f"Estimación {est.folio} · {est.tipo}", h1),
-        _p(f"{c.obra.nombre} · Contrato {c.numero_contrato} · {c.contratista}", normal),
-        _p(f"Periodo {est.periodo_inicio:%d/%m/%Y} – {est.fecha_corte:%d/%m/%Y} · Superintendente: {est.superintendente} · "
-           f"Estado: {estado}", suave),
+        _p(f"Estimación No. {c['numero']} ({c['folio']}) · {c['tipo']}", h1),
+        _p(f"{est.contrato.obra.nombre} · Periodo {est.periodo_inicio:%d/%m/%Y} – {est.fecha_corte:%d/%m/%Y} · "
+           f"Superintendente: {est.superintendente} · Estado: {estado}", suave),
         Spacer(1, 6),
-        _p("Conceptos estimados", h2),
     ]
-    filas = [["Clave", "Concepto", "Unidad", "Cantidad", "P. unitario", "Importe"]]
-    for r in renglones:
-        filas.append([r.concepto.clave, _p(r.concepto.descripcion, normal), r.concepto.unidad_medida,
-                      f"{r.cantidad_ejecutada:,.4f}".rstrip("0").rstrip("."), _dinero(r.precio_unitario), _dinero(r.importe)])
-    if len(filas) == 1:
-        filas.append(["—", "Sin conceptos", "", "", "", ""])
-    historia.append(_tabla(filas, [2 * cm, 7.4 * cm, 1.5 * cm, 2 * cm, 2.3 * cm, 2.6 * cm], encabezado=True, derecha=(3, 4, 5)))
+    izq = [
+        ["No. de contrato", c["numero_contrato"]],
+        ["Razón social del contratista", _p(c["razon_social"], normal)],
+        ["RFC", c["rfc"] or "—"],
+        ["No. de fianza del anticipo", c["fianza_anticipo"] or "—"],
+        ["Fecha", f"{c['fecha']:%d/%m/%Y}"],
+        ["No. de estimación", f"{c['numero']} ({c['folio']})"],
+        ["Tipo de estimación", c["tipo"]],
+    ]
+    centro = [
+        ["Monto del contrato", _dinero(c["monto_contrato"])],
+        ["Monto del anticipo", _dinero(c["monto_anticipo"])],
+        ["Importe estimado", _dinero(c["importe_estimado"])],
+        ["Acumulado anterior", _dinero(c["acumulado_anterior"])],
+        ["Acumulado actual", _dinero(c["acumulado_actual"])],
+        ["Saldo por estimar", _dinero(c["saldo_por_estimar"])],
+    ]
+    der = [
+        ["Amortización del anticipo", _dinero(c["amortizacion"])],
+        ["Amort. acumulada anterior", _dinero(c["amortizacion_anterior"])],
+        ["Amort. acumulada actual", _dinero(c["amortizacion_actual"])],
+        ["Saldo por amortizar", _dinero(c["saldo_por_amortizar"])],
+        ["IVA", _dinero(c["iva"])],
+        ["Retención por atraso", _dinero(c["retencion_atraso"])],
+        [f"Retención SFP ({c['porcentaje_sfp']:.2f} %)", _dinero(c["retencion_sfp"])],
+    ]
+    if c["devolucion_retencion"]:
+        der.append(["Devolución de retención", _dinero(c["devolucion_retencion"])])
+    der.append(["TOTAL", _dinero(c["total"])])
+    t_der = _tabla(der, [4.4 * cm, 3.4 * cm], derecha=(1,))
+    t_der.setStyle(TableStyle([("FONTNAME", (0, -1), (-1, -1), "Helvetica-Bold"),
+                               ("BACKGROUND", (0, -1), (-1, -1), colors.HexColor("#f5f6f8"))]))
+    bloques = Table([[_tabla(izq, [4.4 * cm, 4.3 * cm]), _tabla(centro, [3.6 * cm, 3.6 * cm], derecha=(1,)), t_der]],
+                    colWidths=[8.9 * cm, 7.4 * cm, 8.0 * cm])
+    bloques.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 0)]))
+    historia.append(bloques)
+    historia.append(Spacer(1, 2))
 
-    historia.append(_p("Importes", h2))
-    importes = [
-        ["Subtotal (antes de IVA)", _dinero(est.subtotal)],
-        ["Amortización de anticipo", "− " + _dinero(est.amortizacion_anticipo)],
-        ["Retención", "− " + _dinero(est.retencion)],
-        ["Retención por atraso", "− " + _dinero(est.retencion_atraso)],
-        ["Devolución de retención", "+ " + _dinero(est.devolucion_retencion)],
-        ["IVA", "+ " + _dinero(est.iva)],
-        ["Neto a pagar", _dinero(est.monto_neto)],
-    ]
-    t = _tabla(importes, [12.8 * cm, 5 * cm], derecha=(1,))
-    t.setStyle(TableStyle([("FONTNAME", (0, -1), (-1, -1), "Helvetica-Bold")]))
-    historia.append(t)
+    historia.append(_p("Detalle de cada concepto", h2))
+    filas = [["Clave", "Concepto", "Unidad", "Acum. anterior", "Estimado", "Acum. actual", "Saldo", "P. U.", "Importe"]]
+    for k in conceptos:
+        filas.append([k["clave"], _p(k["nombre"] + (" (excedente)" if k["excedente"] else ""), chico), k["unidad"],
+                      cant(k["acumulado_anterior"]), cant(k["estimado"]), cant(k["acumulado_actual"]),
+                      cant(k["saldo"]), _dinero(k["precio_unitario"]), _dinero(k["importe"])])
+    if len(filas) == 1:
+        filas.append(["—", "Sin conceptos", "", "", "", "", "", "", ""])
+    filas.append(["", "Importe estimado", "", "", "", "", "", "", _dinero(c["importe_estimado"])])
+    t_conc = _tabla(filas, [1.8 * cm, 8.2 * cm, 1.4 * cm, 2.2 * cm, 2.0 * cm, 2.2 * cm, 2.0 * cm, 2.1 * cm, 2.5 * cm],
+                    encabezado=True, derecha=(3, 4, 5, 6, 7, 8))
+    t_conc.setStyle(TableStyle([("FONTNAME", (0, -1), (-1, -1), "Helvetica-Bold")]))
+    historia.append(t_conc)
 
     historia.append(_p("Revisión y aprobaciones", h2))
     if not validaciones:
         historia.append(_p("Todavía no ha sido revisada.", suave))
     for v, valido in validaciones:
         renglones_v = [[_p(f"{v.estatus.nombre} · {v.usuario_validador} · {v.rol_validador or '—'}", normal),
-                        _p(f"{v.fecha_validacion:%d/%m/%Y %H:%M}", suave)]]
+                        _p(f"{_local(v.fecha_validacion):%d/%m/%Y %H:%M}", suave)]]
         if v.comentarios:
             renglones_v.append([_p(v.comentarios, suave), ""])
         if v.con_efirma:
@@ -340,7 +379,7 @@ def estimacion_pdf(est, estado, renglones, validaciones):
                 [_p("Cadena original: " + (v.cadena_original or ""), mono), ""],
                 [_p("Sello digital: " + v.sello, mono), ""],
             ]
-        t = Table(renglones_v, colWidths=[14 * cm, 3.8 * cm])
+        t = Table(renglones_v, colWidths=[20.4 * cm, 4 * cm])
         estilo = [("BOX", (0, 0), (-1, -1), 0.6, colors.HexColor("#D0D5DD")),
                   ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#F2F4F7")),
                   ("VALIGN", (0, 0), (-1, -1), "TOP"), ("ALIGN", (1, 0), (1, 0), "RIGHT")]
