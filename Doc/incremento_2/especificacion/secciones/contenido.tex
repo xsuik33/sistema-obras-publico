@@ -20,6 +20,49 @@ CU-17 & Cambiar estatus de validaciones de estimaciones del Residente & Administ
 \end{tabularx}
 \end{table}
 
+\section{Contenido de la estimación}
+
+Cada estimación lleva una carátula con los datos generales del contrato y los importes del periodo, y el detalle de cada concepto estimado. La \cref{tab:contenido-est} enumera lo que debe llevar y de dónde sale cada dato: los que vienen del contrato o de la propia estimación son \emph{consultas}, y los acumulados y saldos son \emph{cálculos} que el sistema hace al mostrarla o al generar el PDF. Los acumulados toman en cuenta las estimaciones anteriores del mismo contrato, que siempre están aprobadas porque solo puede haber una abierta a la vez.
+
+{\small
+\begin{xltabular}{\linewidth}{|c|>{\raggedright\arraybackslash}p{4.3cm}|c|X|}
+\caption{Datos de la estimación y su origen}\label{tab:contenido-est}\\
+\hline
+\rowcolor{gray!25}\textbf{\#} & \textbf{Dato} & \textbf{Origen} & \textbf{De dónde sale}\\\hline\endfirsthead
+\hline
+\rowcolor{gray!25}\textbf{\#} & \textbf{Dato} & \textbf{Origen} & \textbf{De dónde sale}\\\hline\endhead
+\rowcolor{gray!10}\multicolumn{4}{|l|}{\textbf{Carátula}}\\\hline
+1 & No. de contrato & Consulta & \cod{contratos.numero\_contrato}\\\hline
+2 & Razón social del contratista & Consulta & \cod{contratos.contratista}\\\hline
+3 & RFC del contratista & Consulta & \cod{contratos.contratista\_rfc}\\\hline
+4 & No. de fianza del anticipo & Consulta & \cod{contratos.numero\_fianza\_anticipo}\\\hline
+5 & Fecha & Consulta & Fecha de presentación de la estimación (la de hoy mientras es borrador).\\\hline
+6 & No. de estimación & Consulta & \cod{estimaciones.numero\_estimacion} y su folio \cod{EST-001}\ldots\\\hline
+7 & Tipo de estimación & Consulta & Normal, Adicional o Extraordinaria (\cod{estimaciones.tipo}).\\\hline
+8 & Monto del anticipo & Consulta & \cod{contratos.monto\_anticipo} (monto del contrato por el porcentaje de anticipo).\\\hline
+9 & Monto del contrato & Consulta & \cod{contratos.monto\_total\_contratado}\\\hline
+10 & Importe estimado & Cálculo & Suma de los importes de los conceptos (cantidad estimada por precio unitario).\\\hline
+11 & Acumulado anterior & Consulta & Suma del importe de las estimaciones anteriores del contrato.\\\hline
+12 & Acumulado actual & Cálculo & Acumulado anterior más el importe estimado.\\\hline
+13 & Saldo por estimar & Cálculo & Monto del contrato menos el acumulado actual.\\\hline
+14 & Amortización del anticipo & Consulta & \cod{estimaciones.amortizacion\_anticipo} (importe por el porcentaje de anticipo).\\\hline
+ & Amortización acumulada anterior & Consulta & Suma de la amortización de las estimaciones anteriores.\\\hline
+ & Amortización acumulada actual & Cálculo & Acumulada anterior más la de esta estimación.\\\hline
+ & Saldo por amortizar & Cálculo & Monto del anticipo menos la amortización acumulada actual.\\\hline
+ & IVA & Cálculo & Importe menos amortización, por el porcentaje de IVA del contrato.\\\hline
+ & Retención por atraso & Cálculo & Porcentaje de retención por atraso sobre el importe atrasado contra el programa (LOPSRM, art.~46 Bis).\\\hline
+ & Retención SFP & Cálculo & Importe por el porcentaje del contrato para la Secretaría de la Función Pública (cinco al millar, 0.5\,\%).\\\hline
+ & Total & Cálculo & Importe $-$ amortización $+$ IVA $-$ retención SFP $-$ retención por atraso $+$ devolución de retención.\\\hline
+\rowcolor{gray!10}\multicolumn{4}{|l|}{\textbf{Detalle de cada concepto}}\\\hline
+ & Nombre & Consulta & Clave, descripción y unidad del catálogo de conceptos.\\\hline
+ & Acumulado anterior & Consulta & Cantidad estimada del concepto en estimaciones anteriores.\\\hline
+ & Estimado & Captura & Cantidad ejecutada en el periodo; es lo único que captura el Superintendente.\\\hline
+ & Acumulado actual & Cálculo & Acumulado anterior más lo estimado.\\\hline
+ & Saldo & Cálculo & Cantidad contratada menos el acumulado actual.\\\hline
+ & Precio unitario & Consulta & Precio del catálogo de conceptos.\\\hline
+ & Importe & Cálculo & Estimado por precio unitario.\\\hline
+\end{xltabular}}
+
 \section{Plan de incrementos}
 
 La \cref{fig:incrementos2} muestra dónde queda este incremento dentro del plan. El primero está entregado y sigue funcionando sin cambios; el segundo se apoya en él, porque una estimación necesita el catálogo de conceptos para calcular sus importes, los reportes diarios aprobados para comparar el avance físico y la bitácora para justificar los excedentes; el tercero completará el expediente con el repositorio general de documentos, las evidencias fotográficas y la consulta para los directivos.
@@ -62,7 +105,7 @@ La \cref{fig:incrementos2} muestra dónde queda este incremento dentro del plan.
 Las reglas de las cuentas no cambian respecto al primer incremento: cada persona tiene un solo rol en cada obra, cada rol lo tiene una sola persona por obra, y el administrador es el del sistema. Lo que cambia es lo que cada rol puede hacer con las estimaciones.
 
 \section{Superintendente (contratista)}
-El Superintendente presenta las estimaciones (CU-02). Elige el periodo, que no puede pasar de un mes ni traslaparse con el de otra estimación, y captura la cantidad ejecutada de cada concepto del catálogo; el sistema calcula en pantalla los importes y los acumulados, y al guardar calcula la amortización del anticipo, el IVA, la retención por derechos y, si la obra va atrasada a la fecha de corte, la retención por atraso. Si un concepto rebasa lo contratado, el renglón debe citar la nota de bitácora firmada que autorizó el excedente. Antes de enviarla adjunta los documentos de soporte, de los cuales los números generadores son obligatorios. Solo puede haber una estimación abierta por contrato, y mientras está en validación sus cifras quedan bloqueadas; si regresa con observaciones o rechazada, la corrige y la reenvía.
+El Superintendente presenta las estimaciones (CU-02). Elige el tipo de estimación (Normal, Adicional o Extraordinaria) y el periodo, que no puede pasar de un mes ni traslaparse con el de otra estimación, y captura la cantidad ejecutada de cada concepto del catálogo; el sistema calcula en pantalla los importes y los acumulados, y al guardar calcula la amortización del anticipo, el IVA, la retención por derechos y, si la obra va atrasada a la fecha de corte, la retención por atraso. Si un concepto rebasa lo contratado, el renglón debe citar la nota de bitácora firmada que autorizó el excedente. Antes de enviarla adjunta los documentos de soporte, de los cuales los números generadores son obligatorios. Solo puede haber una estimación abierta por contrato, y mientras está en validación sus cifras quedan bloqueadas; si regresa con observaciones o rechazada, la corrige y la reenvía.
 
 \section{Supervisor}
 El Supervisor hace la primera revisión (CU-05). Recibe un aviso por correo cuando hay una estimación por revisar, la compara con el avance real y con la bitácora, y elige entre aprobarla, regresarla con observaciones o rechazarla; en los dos últimos casos el comentario es obligatorio. Para aprobarla escribe el PIN de su e.firma, y el sistema sella la cadena original de la estimación, que incluye sus importes y cada concepto.
@@ -71,7 +114,7 @@ El Supervisor hace la primera revisión (CU-05). Recibe un aviso por correo cuan
 El Residente da la validación final (CU-08) a las estimaciones que ya aprobó el Supervisor. Las aprueba con su e.firma, de la misma forma que el Supervisor, o las rechaza con el motivo. Una estimación aprobada por el Residente cuenta para el avance financiero de la obra y se puede descargar en PDF con los dos sellos.
 
 \section{Administrador}
-El Administrador registra el contrato de cada obra con sus montos, porcentajes de IVA, retención y anticipo, fianza y garantía, y las ministraciones del anticipo. Los montos del contrato se bloquean en cuanto existe una estimación. Desde el módulo de Validaciones puede cambiar la decisión del Supervisor (CU-16) o del Residente (CU-17) sobre una estimación, siempre con un motivo que queda en el historial y se avisa por correo; esas correcciones no llevan e.firma porque no son una aprobación propia.
+El Administrador registra el contrato de cada obra con sus montos, porcentajes de IVA, retención y anticipo, fianza y garantía, el RFC del contratista, el número de fianza del anticipo y las ministraciones del anticipo. Los montos del contrato se bloquean en cuanto existe una estimación. Desde el módulo de Validaciones puede cambiar la decisión del Supervisor (CU-16) o del Residente (CU-17) sobre una estimación, siempre con un motivo que queda en el historial y se avisa por correo; esas correcciones no llevan e.firma porque no son una aprobación propia.
 
 \section{Directivo}
 El Directivo consulta las estimaciones de sus obras, su estado y su PDF, y ve el avance financiero junto al físico, pero no captura ni valida.

@@ -69,7 +69,7 @@ La \cref{fig:seq-estimacion} muestra el recorrido completo de una estimación. E
 
 \chapter{Pruebas del incremento}\label{cap:pruebas2}
 
-El incremento se comprueba con las mismas pruebas automáticas del primero más las de las estimaciones. Cada prueba crea una base de datos PostgreSQL temporal con el esquema completo y los scripts incrementales, actúa como un usuario con un rol concreto y revisa el resultado. En la ejecución del 25 de noviembre de 2026 corrieron \textbf{166 pruebas y todas pasaron}: las 149 del primer incremento, que confirman que no se rompió nada, y las 17 de las estimaciones que resume el \cref{tab:pruebas2}.
+El incremento se comprueba con las mismas pruebas automáticas del primero más las de las estimaciones. Cada prueba crea una base de datos PostgreSQL temporal con el esquema completo y los scripts incrementales, actúa como un usuario con un rol concreto y revisa el resultado. En la ejecución del 25 de noviembre de 2026 corrieron \textbf{171 pruebas y todas pasaron}: las 149 del primer incremento, que confirman que no se rompió nada, y las 22 de las estimaciones que resume el \cref{tab:pruebas2}.
 
 {\small
 \begin{xltabular}{\linewidth}{|>{\raggedright\arraybackslash}p{2.8cm}|X|c|c|}
@@ -83,7 +83,8 @@ CU-05 y CU-08 Flujo & Flujo completo con observaciones del Supervisor, correcci�
 CU-16 y CU-17 & El Administrador cambia una decisión desde Validaciones solo con motivo. & 1 & Pasaron\\\hline
 Retención por atraso & Se retiene cuando la obra va atrasada y se devuelve cuando se recupera; un atraso no imputable no retiene. & 2 & Pasaron\\\hline
 e.firma y PDF & Sin PIN o sin e.firma no se aprueba; PIN incorrecto; las dos aprobaciones quedan selladas y verificables, y el sello deja de valer si cambia un importe; el rechazo no pide e.firma; el PDF sale con los sellos verificados. & 6 & Pasaron\\\hline
-\multicolumn{2}{|r|}{\textbf{Total del incremento 2}} & \textbf{17} & \textbf{Pasaron}\\\hline
+Carátula & Los datos de la carátula (RFC, fianza del anticipo, tipo, acumulados, saldos y amortización acumulada) salen bien con una y con dos estimaciones; el saldo de cada concepto; el detalle muestra la carátula; el RFC se valida; los tipos son Normal, Adicional o Extraordinaria. & 5 & Pasaron\\\hline
+\multicolumn{2}{|r|}{\textbf{Total del incremento 2}} & \textbf{22} & \textbf{Pasaron}\\\hline
 \end{xltabular}}
 
 \chapter{Cronograma}\label{cap:cronograma2}
