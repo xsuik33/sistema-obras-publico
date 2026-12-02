@@ -121,7 +121,7 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 # Evidencias: Supabase Storage (bucket privado) si hay SUPABASE_URL; si no, disco local en media/.
 SUPABASE_URL = os.environ.get("SUPABASE_URL", "").rstrip("/")
 SUPABASE_SERVICE_KEY = os.environ.get("SUPABASE_SERVICE_KEY", "")
-SUPABASE_BUCKET = os.environ.get("SUPABASE_BUCKET", "evidencias")
+SUPABASE_BUCKET = os.environ.get("SUPABASE_BUCKET", "").strip() or "evidencias"  # vacía = valor por defecto
 SUPABASE_URL_CADUCIDAD = 300  # segundos que dura una URL firmada
 MEDIA_ROOT = BASE_DIR / "media"
 STORAGES = {
