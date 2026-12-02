@@ -35,7 +35,7 @@ TODOS = {VER, GESTIONAR_USUARIOS, GESTIONAR_CONTRATO, GESTIONAR_CATALOGO, CREAR_
 
 # Permisos que da solo el rol, nunca la administración: los reportes los elabora el Supervisor
 # y las notas de bitácora las redactan y firman solo los roles de campo (CU-09 y CU-10): la firma es personal.
-SOLO_POR_ROL = {CREAR_REPORTE, CREAR_NOTA, FIRMAR_NOTA}
+SOLO_POR_ROL = {CREAR_REPORTE, CREAR_NOTA, FIRMAR_NOTA, CREAR_ESTIMACION}
 
 PERMISOS_POR_ROL = {
     "Residente": {VER, VALIDAR_ESTIMACION, VALIDAR_REPORTE, CREAR_NOTA, FIRMAR_NOTA, SUBIR_DOCUMENTO},

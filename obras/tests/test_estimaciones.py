@@ -87,6 +87,13 @@ class Base(TestCase):
 
 
 class CapturaTests(Base):
+    def test_admin_no_crea_estimaciones(self):
+        self.client.force_login(self.admin)
+        r = self.client.get(reverse("estimaciones_lista", args=[self.obra.pk]))
+        self.assertNotContains(r, "Nueva estimación")
+        r = self.client.get(reverse("estimacion_nueva", args=[self.obra.pk]))
+        self.assertEqual(r.status_code, 403)
+
     def test_calculos_al_guardar(self):
         est = self.crear({self.a: "10", self.b: "0.5"})
         self.assertEqual((est.folio, est.estatus.nombre), ("EST-001", estimaciones.BORRADOR))
