@@ -617,7 +617,7 @@ class DecisionEstimacionForm(forms.Form):
         self.es_admin = es_admin
         self.fields["rol"].choices = [(r, r) for r in roles]
         if es_admin:
-            nombres = ("Pendiente", "Aprobado", estimaciones.OBSERVACIONES, "Rechazado")
+            nombres = ("Pendiente", "Aprobado", "Rechazado")
             self.fields["comentarios"].label = "Motivo del cambio"
             self.fields["comentarios"].required = True
         else:

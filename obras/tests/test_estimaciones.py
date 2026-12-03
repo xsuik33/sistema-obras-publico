@@ -140,7 +140,7 @@ class CapturaTests(Base):
 
 
 class FlujoTests(Base):
-    def test_flujo_completo_con_observaciones(self):
+    def test_flujo_completo_con_rechazo_y_reenvio(self):
         est = self.crear()
         est = self.enviar(est)
         self.assertEqual(est.estatus.nombre, estimaciones.BORRADOR)  # faltan los números generadores
@@ -151,14 +151,16 @@ class FlujoTests(Base):
         self.assertEqual(self.destinatarios(), ["supervisor@obras.test"])
         # bloqueada mientras está en validación
         self.assertEqual(self.client.get(reverse("estimacion_editar", args=[self.obra.pk, est.pk])).status_code, 403)
-        # el Residente todavía no decide; el Supervisor la regresa con observaciones (exige comentario)
+        # el Residente todavía no decide; el Supervisor la rechaza (exige comentario)
         est = self.decidir(self.residente, est, reportes.APROBADO, estimaciones.ROL_RESIDENTE)
         self.assertEqual(est.estatus.nombre, estimaciones.PENDIENTE)
-        est = self.decidir(self.supervisor, est, estimaciones.OBSERVACIONES, "Supervisor")
+        est = self.decidir(self.supervisor, est, reportes.RECHAZADO, "Supervisor")
         self.assertEqual(est.estatus.nombre, estimaciones.PENDIENTE)
-        mail.outbox.clear()
         est = self.decidir(self.supervisor, est, estimaciones.OBSERVACIONES, "Supervisor", "Falta el croquis.")
-        self.assertEqual(est.estatus.nombre, estimaciones.OBSERVACIONES)
+        self.assertEqual(est.estatus.nombre, estimaciones.PENDIENTE)  # ya no existe la opción
+        mail.outbox.clear()
+        est = self.decidir(self.supervisor, est, reportes.RECHAZADO, "Supervisor", "Falta el croquis.")
+        self.assertEqual(est.estatus.nombre, reportes.RECHAZADO)
         self.assertEqual(self.destinatarios(), ["superint@obras.test"])
         # corrige y reenvía: las decisiones se reinician
         est = self.enviar(est)

@@ -4,7 +4,7 @@ El segundo incremento se publica en el mismo sitio y con la misma base de datos 
 
 \chapter{Secuencia de una estimación}\label{cap:secuencia2}
 
-La \cref{fig:seq-estimacion} muestra el recorrido completo de una estimación. El Superintendente la captura y sube sus números generadores; al enviarla, el sistema comprueba que no falte nada, la deja \estatus{Pendiente} y avisa al Supervisor. El Supervisor la aprueba o la regresa con observaciones; después el Residente da la validación final de la misma forma. Cada decisión queda en \cod{validaciones\_estimaciones} con usuario, rol, fecha y comentarios, y el PDF la muestra. Las estimaciones no se firman con e.firma: esa firma es solo de la bitácora.
+La \cref{fig:seq-estimacion} muestra el recorrido completo de una estimación. El Superintendente la captura y sube sus números generadores; al enviarla, el sistema comprueba que no falte nada, la deja \estatus{Pendiente} y avisa al Supervisor. El Supervisor la aprueba o la rechaza; después el Residente da la validación final de la misma forma. Cada decisión queda en \cod{validaciones\_estimaciones} con usuario, rol, fecha y comentarios, y el PDF la muestra. Las estimaciones no se firman con e.firma: esa firma es solo de la bitácora.
 
 \tikzset{
   part/.style={draw=black!70,fill=grisfondo,font=\sffamily\scriptsize\bfseries,minimum width=2.1cm,minimum height=0.65cm,align=center},
@@ -41,7 +41,7 @@ La \cref{fig:seq-estimacion} muestra el recorrido completo de una estimación. E
   \msg{-7.2}{2.6}{7.8}{«Aprobar» + comentarios}
   \msg{-7.8}{7.8}{13.2}{INSERT validación · estatus En revisión}
   \draw[black!50,dashed] (-0.7,-8.6) -- (14.2,-8.6);
-  \node[font=\sffamily\tiny,anchor=west] at (0.1,-8.78) {[observaciones o rechazo: regresa al Superintendente con el comentario]};
+  \node[font=\sffamily\tiny,anchor=west] at (0.1,-8.78) {[rechazo: regresa al Superintendente con el comentario]};
   \draw[msj,dotted] (7.8,-9.4) -- node[tm]{correo «Estimación por validar»} (5.2,-9.4);
   % Residente
   \msg{-10.2}{5.2}{7.8}{«Aprobar» + comentarios}
@@ -75,7 +75,7 @@ El incremento se comprueba con las mismas pruebas automáticas del primero más 
 \hline
 \rowcolor{gray!25}\textbf{Grupo} & \textbf{Qué se comprueba} & \textbf{Pruebas} & \textbf{Resultado}\\\hline\endhead
 CU-02 Captura & Cálculo de importes, amortización e IVA al guardar; corte anterior al inicio y cantidades inválidas; el administrador no crea estimaciones; el excedente exige una nota de bitácora firmada; solo una estimación abierta por contrato; el borrador es privado; los documentos se validan por su contenido. & 7 & Pasaron\\\hline
-CU-05 y CU-08 Flujo & Flujo completo con observaciones del Supervisor, corrección y reenvío, y aprobación del Residente con sus correos; rechazo del Residente. & 2 & Pasaron\\\hline
+CU-05 y CU-08 Flujo & Flujo completo con rechazo del Supervisor, corrección y reenvío (ya no existe «con observaciones»), y aprobación del Residente con sus correos; rechazo del Residente. & 2 & Pasaron\\\hline
 CU-16 y CU-17 & El Administrador cambia una decisión desde Validaciones solo con motivo. & 1 & Pasaron\\\hline
 Retención por atraso & Se retiene cuando la obra va atrasada y se devuelve cuando se recupera; un atraso no imputable no retiene. & 2 & Pasaron\\\hline
 Aprobación y PDF & Supervisor y Residente aprueban sin e.firma y sin PIN; el detalle no pide PIN; el rechazo regresa al Superintendente; el PDF se descarga. & 4 & Pasaron\\\hline

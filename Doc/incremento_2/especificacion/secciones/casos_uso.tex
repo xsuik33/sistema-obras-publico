@@ -10,7 +10,7 @@
  \item \textbf{3b. Atraso no imputable al contratista:} el Superintendente lo indica con su justificación y evidencia; no se aplica la retención por atraso y queda a revisión de los validadores.
  \item \textbf{Periodo traslapado:} una estimación normal no puede cubrir días que ya cubre otra normal; las extraordinarias y adicionales sí.
  \item \textbf{Falta soporte:} sin números generadores el sistema no permite enviarla.
- \item \textbf{Estimación rechazada o con observaciones:} el Superintendente la corrige y la reenvía; las decisiones previas se reinician.}
+ \item \textbf{Estimación rechazada:} el Superintendente la corrige y la reenvía; las decisiones previas se reinician.}
 {\item Sesión activa con rol de Superintendente.
  \item El contrato está formalizado y tiene catálogo de conceptos.
  \item No hay otra estimación abierta (sin aprobar) del contrato.}
@@ -19,19 +19,18 @@
 {RF-10, RF-14}
 
 \casouso{CU-05}{Supervisor}{Validar estimaciones del Superintendente}
-{Permite al Supervisor revisar las estimaciones enviadas por el Superintendente y aprobarlas, regresarlas con observaciones o rechazarlas, antes de que pasen al Residente.}
+{Permite al Supervisor revisar las estimaciones enviadas por el Superintendente y aprobarlas o rechazarlas, antes de que pasen al Residente.}
 {\item El Supervisor abre una estimación \estatus{Pendiente} desde su bandeja.
  \item El sistema muestra conceptos, cantidades, importes, documentos de soporte, avance y plazos de revisión.
  \item El Supervisor verifica la información contra el avance real y la bitácora.
  \item El Supervisor elige el resultado y escribe sus comentarios; registra su decisión.
  \item El sistema registra la validación con usuario, rol, fecha y comentarios.}
-{\item \textbf{4a. Con observaciones:} la estimación regresa al Superintendente para corregirla sin que cuente como rechazo.
- \item \textbf{4b. Rechazada:} regresa al Superintendente con el motivo.
+{\item \textbf{4a. Rechazada:} regresa al Superintendente con el motivo.
  \item \textbf{Plazo vencido:} el sistema avisa que pasaron los 15 días de revisión, sin autorizarla en automático.}
 {\item Sesión activa con rol de Supervisor.
  \item Existe una estimación \estatus{Pendiente}.}
 {\item Aprobada, queda \estatus{En revisión} y se avisa al Superintendente y al Residente.
- \item Con observaciones o rechazada, se avisa al Superintendente.}
+ \item Si la rechaza, se avisa al Superintendente.}
 {RF-15}
 
 \casouso{CU-08}{Residente}{Validar estimaciones del Supervisor}
@@ -49,7 +48,7 @@
 {RF-15}
 
 \casouso{CU-16}{Administrador}{Cambiar estatus de validaciones de estimaciones del Superintendente}
-{Permite cambiar la decisión que el Supervisor registró sobre una estimación (Pendiente, Aprobado, Con observaciones o Rechazado), sin modificar la estimación.}
+{Permite cambiar la decisión que el Supervisor registró sobre una estimación (Pendiente, Aprobado o Rechazado), sin modificar la estimación.}
 {\item El Administrador abre el módulo de validaciones, pestaña de estimaciones.
  \item El sistema muestra las estimaciones con la decisión del Supervisor y del Residente.
  \item El Administrador elige una estimación, el rol Supervisor y el nuevo estatus.
