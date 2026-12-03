@@ -546,7 +546,7 @@ class EstimacionForm(forms.ModelForm):
             "justificacion_atraso": "Justificación del atraso",
         }
         help_texts = {
-            "fecha_corte": "El periodo no puede ser mayor a un mes (LOPSRM, art. 54).",
+            "fecha_corte": "Puede ser de cualquier duración; una estimación normal no puede traslaparse con otra normal.",
             "atraso_no_imputable": "Márcalo solo si el atraso se debe a causas ajenas al contratista; no se aplicará la "
                                    "retención por atraso y quedará a revisión del Supervisor y del Residente.",
             "justificacion_atraso": "Explica la causa y adjunta su evidencia en los documentos de soporte.",
@@ -558,9 +558,15 @@ class EstimacionForm(forms.ModelForm):
             "justificacion_atraso": forms.Textarea(attrs={"rows": 3}),
         }
 
+    amortizacion = forms.DecimalField(
+        label="Amortización del anticipo", required=False, min_value=0, max_digits=15, decimal_places=2,
+        help_text="Cuánto del anticipo se amortiza en esta estimación. Déjalo vacío para usar el porcentaje del contrato.")
+
     def __init__(self, *args, contrato=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.contrato = contrato
+        if not self.instance._state.adding and self.instance.amortizacion_manual:
+            self.fields["amortizacion"].initial = self.instance.amortizacion_anticipo
         if self.instance._state.adding and contrato is not None:
             anterior = Estimacion.objects.filter(contrato=contrato).order_by("-numero_estimacion").first()
             inicio = anterior.fecha_corte + timedelta(days=1) if anterior else (contrato.fecha_inicio or contrato.obra.fecha_inicio_oficial)
@@ -576,14 +582,21 @@ class EstimacionForm(forms.ModelForm):
         if inicio and corte:
             if corte < inicio:
                 self.add_error("fecha_corte", "La fecha de corte no puede ser anterior al inicio del periodo.")
-            elif not estimaciones.periodo_valido(inicio, corte):
-                self.add_error("fecha_corte", "El periodo no puede ser mayor a un mes (LOPSRM, art. 54).")
-            previa = Estimacion.objects.filter(contrato=self.contrato, fecha_corte__gte=inicio)
-            if not self.instance._state.adding:
-                previa = previa.exclude(pk=self.instance.pk).filter(numero_estimacion__lt=self.instance.numero_estimacion)
-            previa = previa.order_by("-fecha_corte").first()
-            if previa:
-                self.add_error("periodo_inicio", f"Se traslapa con la {previa.folio}, que corta el {previa.fecha_corte:%d/%m/%Y}.")
+            elif datos.get("tipo") in estimaciones.TIPOS_SIN_TRASLAPE:
+                # Las normales no pueden cubrir días que ya cubre otra normal; las extraordinarias y adicionales sí.
+                previa = Estimacion.objects.filter(contrato=self.contrato, tipo__in=estimaciones.TIPOS_SIN_TRASLAPE,
+                                                   periodo_inicio__lte=corte, fecha_corte__gte=inicio)
+                if not self.instance._state.adding:
+                    previa = previa.exclude(pk=self.instance.pk)
+                previa = previa.order_by("-fecha_corte").first()
+                if previa:
+                    self.add_error("periodo_inicio", f"Se traslapa con la {previa.folio} ({previa.periodo_inicio:%d/%m/%Y} al "
+                                   f"{previa.fecha_corte:%d/%m/%Y}). Solo una extraordinaria o adicional puede cubrir esas fechas.")
+        amort = datos.get("amortizacion")
+        if amort is not None and self.contrato is not None:
+            saldo = estimaciones.saldo_por_amortizar(self.contrato, None if self.instance._state.adding else self.instance)
+            if amort > saldo:
+                self.add_error("amortizacion", f"Solo quedan $ {saldo:,.2f} del anticipo por amortizar.")
         if datos.get("atraso_no_imputable") and not (datos.get("justificacion_atraso") or "").strip():
             self.add_error("justificacion_atraso", "Explica por qué el atraso no es imputable al contratista.")
         if not datos.get("atraso_no_imputable"):
@@ -597,16 +610,11 @@ class DecisionEstimacionForm(forms.Form):
     estatus = forms.ModelChoiceField(label="Resultado", queryset=CatalogoEstatusValidacion.objects.none(),
                                      empty_label="Elige el resultado")
     comentarios = forms.CharField(label="Comentarios", required=False, widget=forms.Textarea(attrs={"rows": 3}))
-    pin = forms.CharField(label="PIN de tu e.firma", required=False, strip=False,
-                          widget=forms.PasswordInput(attrs={"autocomplete": "off"}),
-                          help_text="Para aprobar, la estimación se sella con tu e.firma.")
 
     def __init__(self, *args, es_admin=False, roles=(), **kwargs):
         from . import estimaciones
         super().__init__(*args, **kwargs)
         self.es_admin = es_admin
-        if es_admin:
-            del self.fields["pin"]  # las correcciones del administrador (CU-16/17) no se firman: llevan motivo
         self.fields["rol"].choices = [(r, r) for r in roles]
         if es_admin:
             nombres = ("Pendiente", "Aprobado", estimaciones.OBSERVACIONES, "Rechazado")
@@ -633,8 +641,6 @@ class DecisionEstimacionForm(forms.Form):
             self.add_error("comentarios", "Escribe el motivo del cambio; queda en el historial.")
         elif estatus and estatus.nombre in ("Rechazado", estimaciones.OBSERVACIONES) and not comentarios:
             self.add_error("comentarios", "Explica qué debe corregirse.")
-        if not self.es_admin and estatus and estatus.nombre == "Aprobado" and not datos.get("pin"):
-            self.add_error("pin", "Escribe el PIN de tu e.firma para aprobar.")
         datos["comentarios"] = comentarios
         return datos
 

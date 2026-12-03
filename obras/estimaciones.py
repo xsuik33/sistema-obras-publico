@@ -78,6 +78,9 @@ def siguiente_numero(contrato):
     return (Estimacion.objects.filter(contrato=contrato).aggregate(m=Max("numero_estimacion"))["m"] or 0) + 1
 
 
+TIPOS_SIN_TRASLAPE = ("Normal",)  # las Extraordinarias y Adicionales pueden traslaparse
+
+
 def periodo_valido(inicio, corte):
     """Ley art. 54: periodicidad no mayor de un mes."""
     if not inicio or not corte:
@@ -224,12 +227,24 @@ def avance_al_corte(obra, fecha):
     return prog, (_q(ultimo) if ultimo is not None else None)
 
 
+def saldo_por_amortizar(contrato, excepto=None):
+    """Anticipo que falta por amortizar sin contar la estimación `excepto`."""
+    otras = Estimacion.objects.filter(contrato=contrato)
+    if excepto is not None:
+        otras = otras.exclude(pk=excepto.pk)
+    return contrato.monto_anticipo - (otras.aggregate(a=Sum("amortizacion_anticipo"))["a"] or Decimal(0))
+
+
 def recalcular(est):
-    """Amortización y retención/devolución por atraso, a partir del subtotal ya calculado por la BD."""
+    """Amortización y retención/devolución por atraso, a partir del subtotal ya calculado por la BD.
+
+    La amortización es la que capturó el Superintendente (amortizacion_manual) o, si no capturó nada,
+    el porcentaje de anticipo del contrato sobre el importe; nunca pasa del importe ni del saldo por amortizar."""
     est.refresh_from_db(fields=["subtotal"])
     contrato = est.contrato
     obra = contrato.obra
-    est.amortizacion_anticipo = _q(est.subtotal * contrato.porcentaje_anticipo / 100)
+    amort = est.amortizacion_anticipo if est.amortizacion_manual else _q(est.subtotal * contrato.porcentaje_anticipo / 100)
+    est.amortizacion_anticipo = max(min(amort, est.subtotal, saldo_por_amortizar(contrato, est)), Decimal(0))
     prog, real = avance_al_corte(obra, est.fecha_corte)
     est.dias_atraso = reportes.dias_atraso(obra, est.fecha_corte, real) if real is not None else None
     requerido = Decimal(0)
@@ -278,8 +293,6 @@ def faltantes_para_enviar(est):
         motivos.append("Adjunta los números generadores (Reglamento, art. 132).")
     if est.atraso_no_imputable and not (est.justificacion_atraso or "").strip():
         motivos.append("Escribe la justificación del atraso no imputable.")
-    if not periodo_valido(est.periodo_inicio, est.fecha_corte):
-        motivos.append("El periodo de la estimación no puede ser mayor a un mes (Ley, art. 54).")
     return motivos
 
 

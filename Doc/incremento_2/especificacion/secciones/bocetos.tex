@@ -2,7 +2,7 @@
 
 \section{Bocetos de las páginas}
 
-Los bocetos siguientes muestran la distribución de las páginas que agrega el segundo incremento, con la misma convención del primero: rectángulos grises para el texto, cuadros con línea para los campos, rectángulos oscuros para los botones y cuadrículas para las tablas. Siguen el recorrido de una estimación: el Administrador registra el contrato y sus anticipos, el Superintendente captura la estimación y sube sus documentos, el Supervisor y el Residente la aprueban con su e.firma, cualquiera la descarga en PDF y el Administrador puede corregir una decisión.
+Los bocetos siguientes muestran la distribución de las páginas que agrega el segundo incremento, con la misma convención del primero: rectángulos grises para el texto, cuadros con línea para los campos, rectángulos oscuros para los botones y cuadrículas para las tablas. Siguen el recorrido de una estimación: el Administrador registra el contrato y sus anticipos, el Superintendente captura la estimación y sube sus documentos, el Supervisor y el Residente la aprueban, cualquiera la descarga en PDF y el Administrador puede corregir una decisión.
 
 \begin{figure}[p]
 \boceto{\underline{Obras}\quad Pendientes\quad Validaciones\quad Usuarios}{%
@@ -62,18 +62,18 @@ Los bocetos siguientes muestran la distribución de las páginas que agrega el s
   \node[wftit,font=\sffamily\tiny\bfseries] at (0.45,2.15) {Tu decisión como Supervisor};
   \wfcampo{0.45}{1.4}{3.0}{Resultado}
   \draw[wfcaja,rounded corners=1pt] (3.65,0.75) rectangle (6.95,1.7); \node[wfet] at (3.75,1.57) {Comentarios};
-  \wfcampo{0.45}{0.6}{3.0}{PIN de tu e.firma}
+  
   \wfboton{5.45}{0.3}{1.5}{Registrar}
-}{Revisión del Supervisor (CU-05) o del Residente (CU-08): para aprobar se escribe el PIN de la e.firma}{fig:wf2-validar}\hfill
+}{Revisión del Supervisor (CU-05) o del Residente (CU-08): resultado y comentarios}{fig:wf2-validar}\hfill
 \boceto{}{%
   \draw[wfcaja] (1.6,0.15) rectangle (5.8,4.75);
-  \node[font=\sffamily\scriptsize\bfseries,anchor=west] at (1.8,4.5) {Estimación EST-003 · Ordinaria};
+  \node[font=\sffamily\scriptsize\bfseries,anchor=west] at (1.8,4.5) {Estimación EST-003 · Normal};
   \wftexto{1.8}{4.2}{3.2}\wftexto{1.8}{4.02}{2.4}
   \wftabla{1.8}{3.8}{3.8}{6}{5}
   \foreach \r in {0,...,4}{\wftexto{3.6}{1.95-0.18*\r}{1.0}\wftexto{4.75}{1.95-0.18*\r}{0.7}}
   \foreach \r in {0,1}{\draw[black!45,line width=0.4pt] (1.8,0.95-0.38*\r) rectangle ++(3.8,0.32);
     \wftexto{1.9}{1.13-0.38*\r}{2.5}\fill[black!25] (1.9,0.99-0.38*\r) rectangle ++(3.5,0.05);}
-}{PDF de la estimación: carátula, conceptos, importes y aprobaciones con su sello de e.firma}{fig:wf2-pdf}
+}{PDF de la estimación: carátula, conceptos, importes y aprobaciones}{fig:wf2-pdf}
 \end{figure}
 
 \begin{figure}[p]

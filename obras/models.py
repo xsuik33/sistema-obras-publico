@@ -296,6 +296,7 @@ class Estimacion(models.Model):
     fecha_presentacion = models.DateField(null=True, blank=True)
     subtotal = dinero(db_default=0, editable=False)
     amortizacion_anticipo = dinero(db_default=0)
+    amortizacion_manual = models.BooleanField(db_default=False)  # True: la capturó el Superintendente
     retencion = dinero(db_default=0, editable=False)
     iva = dinero(db_default=0, editable=False)
     monto_neto = dinero(db_default=0, editable=False)

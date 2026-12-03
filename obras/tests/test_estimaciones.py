@@ -75,9 +75,6 @@ class Base(TestCase):
     def decidir(self, usuario, est, nombre, rol, comentarios=""):
         self.client.force_login(usuario)
         datos = {"rol": rol, "estatus": reportes.estatus(nombre).pk, "comentarios": comentarios}
-        if nombre == "Aprobado" and not usuario.es_admin_panel:
-            efirma_prueba.dar_efirma(usuario)
-            datos["pin"] = efirma_prueba.PIN
         self.client.post(reverse("estimacion_validar", args=[self.obra.pk, est.pk]), datos)
         est.refresh_from_db()
         return est
@@ -104,8 +101,8 @@ class CapturaTests(Base):
         self.assertEqual(est.monto_neto, Decimal("15333.00"))
         self.assertEqual(est.retencion_atraso, 0)  # sin reportes aprobados no hay avance real con qué comparar
 
-    def test_periodo_mayor_a_un_mes_y_cantidad_invalida(self):
-        r = self.crear(corte="2026-02-05", esperar_ok=False)
+    def test_corte_antes_del_inicio_y_cantidad_invalida(self):
+        r = self.crear(inicio="2026-01-20", corte="2026-01-05", esperar_ok=False)
         self.assertIn("fecha_corte", r.context["form"].errors)
         r = self.crear({self.a: "-3"}, esperar_ok=False)
         self.assertEqual(r.status_code, 200)
@@ -243,56 +240,29 @@ class RetencionAtrasoTests(Base):
 
 
 
-class EfirmaYPdfTests(Base):
-    """Incremento 2: aprobar una estimación la sella con la e.firma; el PDF muestra los sellos verificados."""
+class AprobacionYPdfTests(Base):
+    """Incremento 2: las estimaciones se aprueban sin e.firma (la e.firma solo es de la bitácora)."""
 
     def enviada(self):
         est = self.crear()
         self.generadores(est)
         return self.enviar(est)
 
-    def test_aprobar_sin_pin_no_aprueba(self):
-        est = self.enviada()
-        efirma_prueba.dar_efirma(self.supervisor)
-        self.client.force_login(self.supervisor)
-        self.client.post(reverse("estimacion_validar", args=[self.obra.pk, est.pk]),
-                         {"rol": "Supervisor", "estatus": reportes.estatus(reportes.APROBADO).pk})
-        est.refresh_from_db()
-        self.assertEqual(estimaciones.decisiones(est)["Supervisor"], None)
-
-    def test_aprobar_sin_efirma_no_aprueba(self):
-        est = self.enviada()
-        self.client.force_login(self.supervisor)
-        r = self.client.post(reverse("estimacion_validar", args=[self.obra.pk, est.pk]),
-                             {"rol": "Supervisor", "estatus": reportes.estatus(reportes.APROBADO).pk, "pin": "123456"},
-                             follow=True)
-        self.assertContains(r, "necesitas tu e.firma")
-        est.refresh_from_db()
-        self.assertEqual(estimaciones.decisiones(est)["Supervisor"], None)
-
-    def test_pin_incorrecto(self):
-        est = self.enviada()
-        efirma_prueba.dar_efirma(self.supervisor)
-        self.client.force_login(self.supervisor)
-        r = self.client.post(reverse("estimacion_validar", args=[self.obra.pk, est.pk]),
-                             {"rol": "Supervisor", "estatus": reportes.estatus(reportes.APROBADO).pk, "pin": "malo123"},
-                             follow=True)
-        self.assertContains(r, "PIN de la e.firma es incorrecto")
-
-    def test_aprobaciones_selladas_y_verificables(self):
+    def test_aprobar_sin_efirma(self):
         est = self.enviada()
         est = self.decidir(self.supervisor, est, reportes.APROBADO, "Supervisor")
         est = self.decidir(self.residente, est, reportes.APROBADO, estimaciones.ROL_RESIDENTE)
         self.assertEqual(est.estatus.nombre, estimaciones.APROBADO)
-        selladas = [v for v in est.validacionestimacion_set.all() if v.con_efirma]
-        self.assertEqual(len(selladas), 2)
-        self.assertTrue(all(efirma.verificar(v) for v in selladas))
-        v = selladas[0]
-        self.assertIn(est.folio, v.cadena_original)
-        v.cadena_original = v.cadena_original.replace(f"{est.subtotal:.2f}", "1.00")
-        self.assertFalse(efirma.verificar(v))
+        self.assertFalse(any(v.con_efirma for v in est.validacionestimacion_set.all()))
 
-    def test_rechazo_no_pide_efirma(self):
+    def test_detalle_no_pide_pin(self):
+        est = self.enviada()
+        self.client.force_login(self.supervisor)
+        r = self.client.get(reverse("estimacion_detalle", args=[self.obra.pk, est.pk]))
+        self.assertNotContains(r, "PIN")
+        self.assertNotContains(r, "necesitas tu e.firma")
+
+    def test_rechazo(self):
         est = self.enviada()
         est = self.decidir(self.supervisor, est, reportes.RECHAZADO, "Supervisor", "Mal medido")
         self.assertEqual(est.estatus.nombre, reportes.RECHAZADO)
@@ -304,9 +274,59 @@ class EfirmaYPdfTests(Base):
         r = self.client.get(reverse("estimacion_pdf", args=[self.obra.pk, est.pk]))
         self.assertEqual(r["Content-Type"], "application/pdf")
         self.assertTrue(r.content.startswith(b"%PDF"))
-        with mock.patch("obras.views.pdf.estimacion_pdf", return_value=b"%PDF") as generar:
-            self.client.get(reverse("estimacion_pdf", args=[self.obra.pk, est.pk]))
-        self.assertEqual([ok for v, ok in generar.call_args.args[4] if v.con_efirma], [True])
+
+
+class PeriodoYAmortizacionTests(Base):
+    """Periodo libre, sin traslapes entre normales, y amortización capturable."""
+
+    def aprobar(self, est):
+        Estimacion.objects.filter(pk=est.pk).update(estatus=reportes.estatus(estimaciones.APROBADO))
+
+    def test_periodo_de_mas_de_un_mes(self):
+        est = self.crear(inicio="2026-01-01", corte="2026-02-20")
+        self.assertEqual(est.fecha_corte, date(2026, 2, 20))
+
+    def test_normal_no_se_traslapa(self):
+        self.aprobar(self.crear(inicio="2026-01-01", corte="2026-01-31"))
+        r = self.crear(inicio="2026-01-15", corte="2026-02-15", esperar_ok=False)
+        self.assertIn("periodo_inicio", r.context["form"].errors)
+        est = self.crear(inicio="2026-02-01", corte="2026-02-28")
+        self.assertEqual(est.folio, "EST-002")
+
+    def test_extraordinaria_y_adicional_si_pueden_traslaparse(self):
+        self.aprobar(self.crear(inicio="2026-01-01", corte="2026-01-31"))
+        ext = self.crear(inicio="2026-01-01", corte="2026-01-31", tipo="Extraordinaria")
+        self.assertEqual(ext.tipo, "Extraordinaria")
+        self.aprobar(ext)
+        adi = self.crear(inicio="2026-01-10", corte="2026-01-20", tipo="Adicional")
+        self.assertEqual(adi.tipo, "Adicional")
+
+    def test_amortizacion_capturada(self):
+        est = self.crear({self.a: "10"}, amortizacion="2000")
+        self.assertTrue(est.amortizacion_manual)
+        self.assertEqual(est.amortizacion_anticipo, Decimal("2000.00"))
+        self.assertEqual(est.iva, Decimal("1280.00"))  # 16 % de (10,000 − 2,000)
+
+    def test_amortizacion_vacia_usa_el_porcentaje(self):
+        est = self.crear({self.a: "10"}, amortizacion="")
+        self.assertFalse(est.amortizacion_manual)
+        self.assertEqual(est.amortizacion_anticipo, Decimal("3000.00"))
+
+    def test_amortizacion_mayor_al_saldo(self):
+        r = self.crear({self.a: "10"}, amortizacion="400000", esperar_ok=False)
+        self.assertIn("amortizacion", r.context["form"].errors)
+
+    def test_amortizacion_cero(self):
+        est = self.crear({self.a: "10"}, amortizacion="0")
+        self.assertEqual(est.amortizacion_anticipo, 0)
+
+    def test_editar_cambia_tipo_y_amortizacion(self):
+        est = self.crear({self.a: "10"})
+        self.client.post(reverse("estimacion_editar", args=[self.obra.pk, est.pk]),
+                         {"tipo": "Adicional", "periodo_inicio": "2026-01-01", "fecha_corte": "2026-01-31",
+                          "observaciones": "", "amortizacion": "1500", f"cant_{self.a.pk}": "10"})
+        est.refresh_from_db()
+        self.assertEqual((est.tipo, est.amortizacion_anticipo), ("Adicional", Decimal("1500.00")))
 
 
 class CaratulaTests(Base):

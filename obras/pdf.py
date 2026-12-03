@@ -387,8 +387,5 @@ def estimacion_pdf(est, estado, c, conceptos, validaciones):
         t.setStyle(TableStyle(estilo))
         historia += [t, Spacer(1, 5)]
 
-    historia += [Spacer(1, 6), _p(
-        "Las aprobaciones del Supervisor y del Residente se sellan con su e.firma del Sistema de Obras (Ed25519) sobre la "
-        "cadena original de la estimación, que incluye sus importes y cada concepto. Cualquier cambio invalida el sello.", suave)]
     doc.build(historia)
     return buffer.getvalue()

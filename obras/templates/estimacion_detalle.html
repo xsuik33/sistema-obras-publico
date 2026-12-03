@@ -139,7 +139,7 @@
       <h2>Importes</h2>
       <table class="desglose">
         <tr><th>Importe de los trabajos</th><td class="num">$ {{ est.subtotal|floatformat:"2g" }}</td></tr>
-        <tr><th>Amortización del anticipo ({{ contrato.porcentaje_anticipo|floatformat:"-2" }} %)</th><td class="num resta">− $ {{ est.amortizacion_anticipo|floatformat:"2g" }}</td></tr>
+        <tr><th>Amortización del anticipo ({% if est.amortizacion_manual %}capturada{% else %}{{ contrato.porcentaje_anticipo|floatformat:"-2" }} %{% endif %})</th><td class="num resta">− $ {{ est.amortizacion_anticipo|floatformat:"2g" }}</td></tr>
         <tr><th>IVA ({{ contrato.porcentaje_iva|floatformat:"-2" }} %)</th><td class="num">+ $ {{ est.iva|floatformat:"2g" }}</td></tr>
         <tr><th>Retención SFP ({{ contrato.porcentaje_retencion|floatformat:"-2" }} %)</th><td class="num resta">− $ {{ est.retencion|floatformat:"2g" }}</td></tr>
         {% if est.retencion_atraso %}<tr><th>Retención por atraso ({{ contrato.porcentaje_retencion_atraso|floatformat:"-2" }} % del importe atrasado)</th><td class="num atraso">− $ {{ est.retencion_atraso|floatformat:"2g" }}</td></tr>{% endif %}
@@ -167,7 +167,6 @@
               onsubmit="return confirm('{% if es_admin %}¿Registrar este cambio de estatus?{% else %}¿Confirmas tu decisión? Después solo el administrador podrá cambiarla.{% endif %}');">
           {% csrf_token %}
           {{ form_decision.as_p }}
-          {% if not es_admin and not tiene_efirma %}<p class="nota-ayuda">Para aprobar necesitas tu e.firma: <a href="{% url 'mi_efirma' %}">créala aquí</a>.</p>{% endif %}
           <button type="submit">Registrar decisión</button>
         </form>
       {% endif %}

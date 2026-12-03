@@ -11,35 +11,37 @@ El Administrador entra a \emph{ESCOM $\rightarrow$ Contrato} y captura el RFC de
 \mal{un RFC con formato incorrecto se rechaza con un mensaje.}
 \ok{el contrato muestra el RFC y la fianza; en \emph{Estimaciones} el Administrador no tiene el botón «Nueva estimación».}
 
-\section{Creación de la e.firma (Supervisor y Residente)}
-Cada uno entra a \emph{Mi e.firma}, la crea y escribe un PIN que recuerde. La e.firma es del propio sistema: solo guarda nombre y correo, sin RFC, CURP ni archivos del SAT.
-\ok{aparece el certificado con nombre, correo, número y vigencia.}
-
 \section{Envío de la estimación (Superintendente)}
 El Superintendente abre la \cod{EST-001} desde la lista de estimaciones; mientras sea borrador solo él la ve. Primero intenta enviarla sin documentos y después, en \emph{Documentos de soporte}, sube el archivo \cod{numeros\_generadores\_ESCOM.xlsx} con la categoría \estatus{Números generadores} y pulsa «Subir documento». Por último la envía a revisión.
-\mal{enviarla sin números generadores, capturar una cantidad negativa o un periodo de más de un mes.}
+\mal{enviarla sin números generadores, capturar una cantidad negativa o una fecha de corte anterior al inicio.}
 \ok{«Documento agregado a la estimación»; al enviarla queda \estatus{Pendiente}, el Supervisor recibe el aviso y el Administrador ya la ve en la lista, sin botones para editarla.}
 
 \section{Revisión del Supervisor}
-El Supervisor la abre desde \emph{Pendientes}, revisa la carátula, los conceptos y el archivo de números generadores. Antes de que el Supervisor decida, el Residente intenta aprobarla. El Supervisor registra primero \estatus{Con observaciones} con un comentario; el Superintendente la vuelve a enviar y entonces el Supervisor la aprueba con su PIN.
-\mal{el Residente no puede decidir antes que el Supervisor, y aprobar con un PIN equivocado no registra nada.}
-\ok{con observaciones regresa al Superintendente; al aprobar, el historial muestra «firmado con e.firma».}
+El Supervisor la abre desde \emph{Pendientes}, revisa la carátula, los conceptos y el archivo de números generadores. Antes de que el Supervisor decida, el Residente intenta aprobarla. El Supervisor registra primero \estatus{Con observaciones} con un comentario; el Superintendente la vuelve a enviar y entonces el Supervisor la aprueba.
+\mal{el Residente no puede decidir antes que el Supervisor, y regresarla con observaciones o rechazarla sin comentario no se acepta.}
+\ok{con observaciones regresa al Superintendente; al aprobar, el historial muestra su nombre, rol, fecha y comentarios.}
 
 \section{Validación del Residente}
-El Residente abre la estimación y la aprueba con su PIN.
+El Residente abre la estimación y la aprueba; no se le pide e.firma ni PIN, porque la e.firma solo se usa en la bitácora.
 \ok{la estimación queda \estatus{Aprobada}.}
 
 \section{PDF de la estimación}
 Cualquier usuario, incluido el de consulta, descarga el PDF.
-\ok{la carátula trae número de contrato, razón social, RFC, fianza del anticipo, fecha, número y tipo de estimación, montos del contrato y del anticipo, importe estimado, acumulados anterior y actual, saldo por estimar, amortización con sus acumulados y saldo por amortizar, IVA, retención por atraso, retención SFP y total (\$49{,}200.00 con 0.20\,\%, o \$49{,}050.00 con 0.5\,\%); el detalle de cada concepto trae acumulado anterior, estimado, acumulado actual, saldo, precio unitario e importe; y en las aprobaciones aparecen las dos firmas con nombre, hora de México, número de certificado, sello y la leyenda «sello verificado».}
+\ok{la carátula trae número de contrato, razón social, RFC, fianza del anticipo, fecha, número y tipo de estimación, montos del contrato y del anticipo, importe estimado, acumulados anterior y actual, saldo por estimar, amortización con sus acumulados y saldo por amortizar, IVA, retención por atraso, retención SFP y total (\$49{,}200.00 con 0.20\,\%, o \$49{,}050.00 con 0.5\,\%); el detalle de cada concepto trae acumulado anterior, estimado, acumulado actual, saldo, precio unitario e importe; y en las aprobaciones aparecen el Supervisor y el Residente con su nombre, rol, comentarios y hora de México.}
 
 \section{Corrección del Administrador (CU-16 y CU-17)}
 En \emph{Validaciones $\rightarrow$ Estimaciones} el Administrador cambia la decisión del Residente a \estatus{Rechazada}, primero sin motivo y después con motivo. Para dejarla aprobada otra vez, el Superintendente la corrige y se repiten la revisión y la validación.
 \mal{sin motivo no se guarda el cambio.}
 \ok{con motivo cambia el estatus y se avisa a todos los participantes.}
 
+\section{Amortización capturada y periodos}
+Al editar la estimación, el Superintendente escribe en «Amortización del anticipo» la cantidad que quieren amortizar (por ejemplo \$2{,}000) y guarda; después borra el campo y guarda otra vez. También cambia la fecha de corte para que el periodo dure más de un mes.
+\mal{una amortización mayor al saldo por amortizar del anticipo.}
+\ok{con la cantidad capturada la carátula muestra esa amortización y el IVA se recalcula sobre el importe menos esa cantidad; con el campo vacío vuelve al porcentaje del contrato; el periodo de más de un mes se acepta.}
+
 \section{Segunda estimación y acumulados}
-Con la \cod{EST-001} aprobada, el Superintendente crea la \cod{EST-002} con 30\,m$^2$ de cimentación y, aparte, intenta capturar 60\,m$^2$ cuando solo quedan 50.
+Con la \cod{EST-001} aprobada, el Superintendente crea la \cod{EST-002}, de tipo normal y con periodo a partir del día siguiente al corte de la \cod{EST-001}, con 30\,m$^2$ de cimentación y, aparte, intenta capturar 60\,m$^2$ cuando solo quedan 50.
+\mal{una normal cuyo periodo se encime con el de la \cod{EST-001}; en cambio, una extraordinaria o adicional con esas mismas fechas sí se acepta.}
 \ok{acumulado anterior \$50{,}000, acumulado actual \$80{,}000, saldo por estimar \$920{,}000 y saldo del concepto 20\,m$^2$; al pasarse del contratado, el renglón se marca como excedente y pide la nota de bitácora firmada que lo justifique.}
 
 \section{Usuario de consulta}

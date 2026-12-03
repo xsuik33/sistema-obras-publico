@@ -28,6 +28,7 @@
       <div class="campo">{{ form.tipo.as_field_group }}</div>
       <div class="campo">{{ form.periodo_inicio.as_field_group }}</div>
       <div class="campo">{{ form.fecha_corte.as_field_group }}</div>
+      <div class="campo">{{ form.amortizacion.as_field_group }}</div>
     </div>
   </div>
 
@@ -62,7 +63,7 @@
     </div>
     <div class="resumen-est" style="padding:14px 20px">
       <span>Importe de esta estimación <strong id="total">$ 0.00</strong></span>
-      <span class="suave">Amortización del anticipo ({{ contrato.porcentaje_anticipo|floatformat:"-2" }} %) <strong id="amort">$ 0.00</strong></span>
+      <span class="suave">Amortización del anticipo <strong id="amort">$ 0.00</strong></span>
     </div>
   </div>
 
@@ -103,7 +104,9 @@
       tr.querySelector(".nota-excedente").hidden = !excede;
     });
     document.getElementById("total").textContent = "$ " + fmt.format(total);
-    document.getElementById("amort").textContent = "$ " + fmt.format(Math.round(total * pctAnticipo) / 100);
+    const capturada = parseFloat((document.getElementById("id_amortizacion") || {}).value);
+    const amort = isNaN(capturada) ? Math.round(total * pctAnticipo) / 100 : Math.min(capturada, total);
+    document.getElementById("amort").textContent = "$ " + fmt.format(amort);
   }
   document.getElementById("form-estimacion").addEventListener("input", recalcular);
   recalcular();

@@ -896,6 +896,13 @@ def _validar_filas(filas, obra):
     return ok
 
 
+def _aplicar_amortizacion(est, monto):
+    """Monto capturado por el Superintendente; vacío = el porcentaje del contrato (lo calcula recalcular)."""
+    est.amortizacion_manual = monto is not None
+    if monto is not None:
+        est.amortizacion_anticipo = monto
+
+
 def _guardar_filas(est, filas):
     actuales = {d.concepto_id: d for d in est.estimaciondetalle_set.all()}
     for f in filas:
@@ -964,6 +971,7 @@ def estimacion_nueva(request, obra):
                 est.numero_estimacion = estimaciones.siguiente_numero(contrato)
                 est.folio = estimaciones.folio(est.numero_estimacion)
                 est.estatus = reportes.estatus(estimaciones.BORRADOR)
+                _aplicar_amortizacion(est, form.cleaned_data["amortizacion"])
                 est.save()
                 _guardar_filas(est, filas)
             messages.success(request, f"{est.folio} guardada como borrador. Adjunta los números generadores y envíala a revisión.")
@@ -988,11 +996,12 @@ def estimacion_editar(request, obra, estimacion_id):
                 if not estimaciones.puede_editar(request.user, obra, bloqueada):
                     messages.error(request, "La estimación ya está en validación; no se puede modificar.")
                     return redirect("estimacion_detalle", obra_id=obra.pk, estimacion_id=est.pk)
-                for campo in ("periodo_inicio", "fecha_corte", "observaciones", "atraso_no_imputable", "justificacion_atraso"):
+                campos = ["tipo", "periodo_inicio", "fecha_corte", "observaciones", "atraso_no_imputable", "justificacion_atraso"]
+                for campo in campos:
                     setattr(bloqueada, campo, form.cleaned_data[campo])
+                _aplicar_amortizacion(bloqueada, form.cleaned_data["amortizacion"])
                 bloqueada.fecha_modificacion = timezone.now()
-                bloqueada.save(update_fields=["periodo_inicio", "fecha_corte", "observaciones", "atraso_no_imputable",
-                                              "justificacion_atraso", "fecha_modificacion"])
+                bloqueada.save(update_fields=campos + ["amortizacion_anticipo", "amortizacion_manual", "fecha_modificacion"])
                 _guardar_filas(bloqueada, filas)
             messages.success(request, "Estimación actualizada. Cuando esté lista, envíala a revisión.")
             return redirect("estimacion_detalle", obra_id=obra.pk, estimacion_id=est.pk)
@@ -1027,7 +1036,6 @@ def estimacion_detalle(request, obra, estimacion_id):
         "puede_validar": puede_validar,
         "es_admin": es_admin,
         "form_decision": DecisionEstimacionForm(es_admin=es_admin, roles=roles) if puede_validar else None,
-        "tiene_efirma": bool(efirma.de(request.user)),
         "en_validacion": est.estatus.nombre in estimaciones.EN_VALIDACION,
     }
     return render(request, "estimacion_detalle.html", contexto)
@@ -1067,29 +1075,14 @@ def estimacion_validar(request, obra, estimacion_id):
         return redirect("estimacion_detalle", obra_id=obra.pk, estimacion_id=estimacion_id)
     rol, nuevo = form.cleaned_data["rol"], form.cleaned_data["estatus"]
     por_admin = es_admin and rol not in roles_en(request.user, obra)
-    firma = None
-    if nuevo.nombre == estimaciones.APROBADO and not por_admin:
-        mi_efirma = efirma.de(request.user)
-        if not mi_efirma:
-            messages.error(request, "Para aprobar necesitas tu e.firma. Créala en «Mi e.firma».")
-            return redirect("estimacion_detalle", obra_id=obra.pk, estimacion_id=estimacion_id)
-        try:  # fuera de la transacción: no bloquea la estimación mientras se sella
-            firma = efirma.firmar(estimaciones.cadena_original(est, rol, request.user), mi_efirma,
-                                  form.cleaned_data.get("pin", ""))
-        except efirma.ErrorEfirma as e:
-            messages.error(request, str(e))
-            return redirect("estimacion_detalle", obra_id=obra.pk, estimacion_id=estimacion_id)
     with transaction.atomic():
         est = _estimacion_visible(request.user, obra, estimacion_id, bloquear=True)
         if rol not in estimaciones.roles_que_decide(request.user, obra, est, es_admin):
             messages.error(request, "Esta decisión ya se registró o la estimación cambió; revisa su estado.")
-        elif firma and firma["cadena"] != estimaciones.cadena_original(est, rol, request.user):
-            messages.error(request, "La estimación cambió mientras la aprobabas; vuelve a hacerlo.")
         else:
             estimaciones.registrar_decision(est, request.user, rol, nuevo, form.cleaned_data["comentarios"],
-                                            por_admin=por_admin, efirma=firma)
-            sello = f" Sellada con tu e.firma (certificado {firma['numero']})." if firma else ""
-            messages.success(request, f"Decisión registrada.{sello} Estado: {estimaciones.estado_legible(est)}.")
+                                            por_admin=por_admin)
+            messages.success(request, f"Decisión registrada. Estado: {estimaciones.estado_legible(est)}.")
     return redirect("estimacion_detalle", obra_id=obra.pk, estimacion_id=estimacion_id)
 
 

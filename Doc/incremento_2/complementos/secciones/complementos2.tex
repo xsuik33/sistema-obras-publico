@@ -4,7 +4,7 @@ El segundo incremento se publica en el mismo sitio y con la misma base de datos 
 
 \chapter{Secuencia de una estimación}\label{cap:secuencia2}
 
-La \cref{fig:seq-estimacion} muestra el recorrido completo de una estimación. El Superintendente la captura y sube sus números generadores; al enviarla, el sistema comprueba que no falte nada, la deja \estatus{Pendiente} y avisa al Supervisor. El Supervisor la aprueba con el PIN de su e.firma, lo que sella la cadena original de la estimación, o la regresa con observaciones; después el Residente da la validación final de la misma forma. Cada decisión queda en \cod{validaciones\_estimaciones} con su sello, y el PDF los muestra verificados.
+La \cref{fig:seq-estimacion} muestra el recorrido completo de una estimación. El Superintendente la captura y sube sus números generadores; al enviarla, el sistema comprueba que no falte nada, la deja \estatus{Pendiente} y avisa al Supervisor. El Supervisor la aprueba o la regresa con observaciones; después el Residente da la validación final de la misma forma. Cada decisión queda en \cod{validaciones\_estimaciones} con usuario, rol, fecha y comentarios, y el PDF la muestra. Las estimaciones no se firman con e.firma: esa firma es solo de la bitácora.
 
 \tikzset{
   part/.style={draw=black!70,fill=grisfondo,font=\sffamily\scriptsize\bfseries,minimum width=2.1cm,minimum height=0.65cm,align=center},
@@ -21,7 +21,7 @@ La \cref{fig:seq-estimacion} muestra el recorrido completo de una estimación. E
 \begin{figure}[p]
 \centering
 \begin{tikzpicture}[x=1cm,y=1cm]
-  \foreach \x/\n in {0/Superintendente,2.6/Supervisor,5.2/Residente,7.8/Django y\\estimaciones.py,10.6/e.firma,13.2/PostgreSQL}
+  \foreach \x/\n in {0/Superintendente,2.6/Supervisor,5.2/Residente,7.8/Django y\\estimaciones.py,10.6/pdf.py,13.2/PostgreSQL}
     \node[part] at (\x,0) {\n};
   \foreach \x in {0,2.6,5.2,7.8,10.6,13.2} \draw[vida] (\x,-0.33) -- (\x,-17.2);
   \msg{-0.9}{0}{7.8}{captura periodo y cantidades por concepto}
@@ -38,33 +38,29 @@ La \cref{fig:seq-estimacion} muestra el recorrido completo de una estimación. E
   \draw[marco] (-0.7,-6.5) rectangle (14.2,-8.9);
   \node[font=\sffamily\tiny\bfseries,fill=white,draw=black!50,anchor=north west,inner sep=2pt] at (-0.7,-6.5) {alt};
   \node[font=\sffamily\tiny,anchor=west] at (0.1,-6.77) {[el Supervisor aprueba]};
-  \msg{-7.2}{2.6}{7.8}{«Aprobar» + PIN}
-  \msg{-7.6}{7.8}{10.6}{firmar(cadena original, PIN)}
-  \rsp{-8.0}{10.6}{7.8}{sello}
-  \msg{-8.4}{7.8}{13.2}{INSERT validación con sello · estatus En revisión}
+  \msg{-7.2}{2.6}{7.8}{«Aprobar» + comentarios}
+  \msg{-7.8}{7.8}{13.2}{INSERT validación · estatus En revisión}
   \draw[black!50,dashed] (-0.7,-8.6) -- (14.2,-8.6);
-  \node[font=\sffamily\tiny,anchor=west] at (0.1,-8.78) {[observaciones o rechazo: regresa al Superintendente con el comentario, sin e.firma]};
+  \node[font=\sffamily\tiny,anchor=west] at (0.1,-8.78) {[observaciones o rechazo: regresa al Superintendente con el comentario]};
   \draw[msj,dotted] (7.8,-9.4) -- node[tm]{correo «Estimación por validar»} (5.2,-9.4);
   % Residente
-  \msg{-10.2}{5.2}{7.8}{«Aprobar» + PIN}
-  \msg{-10.6}{7.8}{10.6}{firmar(cadena original, PIN)}
-  \rsp{-11.0}{10.6}{7.8}{sello}
-  \msg{-11.4}{7.8}{13.2}{INSERT validación con sello · estatus Aprobado}
+  \msg{-10.2}{5.2}{7.8}{«Aprobar» + comentarios}
+  \msg{-10.8}{7.8}{13.2}{INSERT validación · estatus Aprobado}
   \draw[msj,dotted] (7.8,-11.9) -- node[tm]{correo «Estimación aprobada»} (0,-11.9);
   % PDF
   \msg{-12.9}{0}{7.8}{descarga el PDF}
   \msg{-13.3}{7.8}{13.2}{conceptos, importes y validaciones}
   \rsp{-13.7}{13.2}{7.8}{datos}
-  \msg{-14.1}{7.8}{10.6}{verificar(sello, cadena, certificado)}
-  \rsp{-14.5}{10.6}{7.8}{válido}
-  \rsp{-15.0}{7.8}{0}{PDF con los dos sellos}
+  \msg{-14.1}{7.8}{10.6}{estimacion\_pdf(carátula, conceptos)}
+  \rsp{-14.5}{10.6}{7.8}{PDF}
+  \rsp{-15.0}{7.8}{0}{PDF con las dos aprobaciones}
   % Administrador
   \draw[marco] (-0.7,-15.4) rectangle (14.2,-16.9);
   \node[font=\sffamily\tiny\bfseries,fill=white,draw=black!50,anchor=north west,inner sep=2pt] at (-0.7,-15.4) {opt};
   \node[font=\sffamily\tiny,anchor=west] at (0.1,-15.67) {[el Administrador corrige una decisión (CU-16 / CU-17)]};
-  \node[font=\sffamily\tiny,anchor=west,align=left] at (0.1,-16.3) {cambia el estatus con motivo obligatorio; se registra como validación sin e.firma\\y se avisa por correo al Superintendente, al Supervisor y al Residente};
+  \node[font=\sffamily\tiny,anchor=west,align=left] at (0.1,-16.3) {cambia el estatus con motivo obligatorio; se registra como validación\\y se avisa por correo al Superintendente, al Supervisor y al Residente};
 \end{tikzpicture}
-\caption{Secuencia de creación, revisión con e.firma y PDF de una estimación}\label{fig:seq-estimacion}
+\caption{Secuencia de creación, revisión y PDF de una estimación}\label{fig:seq-estimacion}
 \end{figure}
 
 \chapter{Pruebas del incremento}\label{cap:pruebas2}
@@ -78,13 +74,14 @@ El incremento se comprueba con las mismas pruebas automáticas del primero más 
 \rowcolor{gray!25}\textbf{Grupo} & \textbf{Qué se comprueba} & \textbf{Pruebas} & \textbf{Resultado}\\\hline\endfirsthead
 \hline
 \rowcolor{gray!25}\textbf{Grupo} & \textbf{Qué se comprueba} & \textbf{Pruebas} & \textbf{Resultado}\\\hline\endhead
-CU-02 Captura & Cálculo de importes, amortización e IVA al guardar; periodo mayor a un mes y cantidades inválidas; el excedente exige una nota de bitácora firmada; solo una estimación abierta por contrato; el borrador es privado; los documentos se validan por su contenido. & 6 & Pasaron\\\hline
+CU-02 Captura & Cálculo de importes, amortización e IVA al guardar; corte anterior al inicio y cantidades inválidas; el administrador no crea estimaciones; el excedente exige una nota de bitácora firmada; solo una estimación abierta por contrato; el borrador es privado; los documentos se validan por su contenido. & 7 & Pasaron\\\hline
 CU-05 y CU-08 Flujo & Flujo completo con observaciones del Supervisor, corrección y reenvío, y aprobación del Residente con sus correos; rechazo del Residente. & 2 & Pasaron\\\hline
 CU-16 y CU-17 & El Administrador cambia una decisión desde Validaciones solo con motivo. & 1 & Pasaron\\\hline
 Retención por atraso & Se retiene cuando la obra va atrasada y se devuelve cuando se recupera; un atraso no imputable no retiene. & 2 & Pasaron\\\hline
-e.firma y PDF & Sin PIN o sin e.firma no se aprueba; PIN incorrecto; las dos aprobaciones quedan selladas y verificables, y el sello deja de valer si cambia un importe; el rechazo no pide e.firma; el PDF sale con los sellos verificados. & 6 & Pasaron\\\hline
+Aprobación y PDF & Supervisor y Residente aprueban sin e.firma y sin PIN; el detalle no pide PIN; el rechazo regresa al Superintendente; el PDF se descarga. & 4 & Pasaron\\\hline
+Periodo y amortización & Un periodo de más de un mes se acepta; una normal no se traslapa con otra normal y las extraordinarias y adicionales sí; la amortización capturada se respeta, vacía usa el porcentaje, cero es válida y no puede pasar del saldo; al editar se guardan el tipo y la amortización. & 8 & Pasaron\\\hline
 Carátula & Los datos de la carátula (RFC, fianza del anticipo, tipo, acumulados, saldos y amortización acumulada) salen bien con una y con dos estimaciones; el saldo de cada concepto; el detalle muestra la carátula; el RFC se valida; los tipos son Normal, Adicional o Extraordinaria. & 5 & Pasaron\\\hline
-\multicolumn{2}{|r|}{\textbf{Total del incremento 2}} & \textbf{22} & \textbf{Pasaron}\\\hline
+\multicolumn{2}{|r|}{\textbf{Total del incremento 2}} & \textbf{29} & \textbf{Pasaron}\\\hline
 \end{xltabular}}
 
 \chapter{Cronograma}\label{cap:cronograma2}
@@ -107,7 +104,7 @@ La \cref{fig:cronograma2} actualiza el cronograma. El primer incremento se entre
   \tarea{2}{Pruebas y entrega}{4.5}{1.0}{guinda!75}
   \node[font=\sffamily\scriptsize\bfseries,anchor=west] at (0,-1.45) {Incremento 2 · listo};
   \tarea{4}{Análisis de estimaciones}{5.4}{0.4}{azulinfo!70}
-  \tarea{5}{e.firma, PDF y programación}{5.6}{0.6}{azulinfo!70}
+  \tarea{5}{PDF, carátula y programación}{5.6}{0.6}{azulinfo!70}
   \tarea{6}{Pruebas y documentos}{6.0}{0.3}{azulinfo!70}
   \node[font=\sffamily\scriptsize\bfseries,anchor=west] at (0,-3.25) {Incremento 3};
   \tarea{8}{Documentos y evidencias}{7.2}{1.0}{verdeok!70}
