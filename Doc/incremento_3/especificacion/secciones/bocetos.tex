@@ -1,0 +1,69 @@
+\input{secciones/paleta_macros}
+
+\section{Bocetos de las páginas}
+
+Los bocetos siguientes muestran las páginas que agrega el tercer incremento, con la misma convención de los anteriores: rectángulos grises para el texto, cuadros con línea para los campos, rectángulos oscuros para los botones y cuadrículas para las tablas. Siguen el recorrido de la consulta: el usuario busca la obra, abre su expediente, revisa el repositorio de documentos y las evidencias de un reporte, consulta el historial y descarga el expediente en PDF.
+
+\begin{figure}[p]
+\boceto{\underline{Obras}\quad Pendientes\quad Validaciones\quad Usuarios}{%
+  \wfencabezado{Inicio}{Obras}
+  \wfcampo{0.25}{3.75}{3.6}{Nombre, contrato o contratista}\wfcampo{4.0}{3.75}{1.7}{Estado}\wfboton{5.85}{3.75}{1.3}{Buscar}
+  \foreach \i in {0,1,2}{\wftarjeta{0.25}{2.55-1.1*\i}{6.9}{0.95}
+    \wftexto{0.45}{3.25-1.1*\i}{2.6}\wftexto{0.45}{3.0-1.1*\i}{1.8}
+    \fill[black!12] (3.6,2.95-1.1*\i) rectangle ++(3.3,0.12); \fill[black!45] (3.6,2.95-1.1*\i) rectangle ++(1.4+0.5*\i,0.12);
+    \wfchip{6.3}{3.2-1.1*\i}}
+}{Búsqueda de obras (CU-12, pasos 1 y 2): cada obra con su avance real contra el programado}{fig:wf3-obras}\hfill
+\boceto{\underline{Obras}\quad Pendientes\quad Validaciones\quad Usuarios}{%
+  \wfencabezado{Obras $\rightarrow$ Puente Norte}{Puente Norte}
+  \wfbotonb{2.6}{4.38}{1.1}{Equipo}\wfbotonb{3.8}{4.38}{1.2}{Historial}\wfboton{5.1}{4.38}{2.05}{Expediente PDF}
+  \foreach \i in {0,1,2,3}{\wftarjeta{0.25+1.75*\i}{3.45}{1.6}{0.75}\wftexto{0.38+1.75*\i}{3.95}{1.0}\fill[black!45] (0.38+1.75*\i,3.6) rectangle ++(0.4,0.2);}
+  \wftarjeta{0.25}{1.45}{4.2}{1.85}
+  \draw[black!60,line width=0.6pt] (0.45,1.65) -- (1.3,2.0) -- (2.2,2.3) -- (3.1,2.75) -- (4.2,3.05);
+  \draw[black!35,line width=0.6pt,dashed] (0.45,1.65) -- (1.3,1.9) -- (2.2,2.05) -- (3.1,2.3);
+  \wftarjeta{4.6}{1.45}{2.55}{1.85}\foreach \r in {0,...,4}{\wftexto{4.75}{3.0-0.32*\r}{2.2}}
+  \foreach \i in {0,1,2}{\wftarjeta{0.25+2.33*\i}{0.2}{2.2}{1.1}\wftexto{0.4+2.33*\i}{1.05}{1.2}\wftexto{0.4+2.33*\i}{0.75}{1.8}\wftexto{0.4+2.33*\i}{0.5}{1.5}}
+}{Expediente de la obra (CU-12): indicadores, gráfica de avance y secciones; cada sección se carga por separado}{fig:wf3-expediente}
+\end{figure}
+
+\begin{figure}[p]
+\boceto{\underline{Obras}\quad Pendientes\quad Validaciones\quad Usuarios}{%
+  \wfencabezado{Puente Norte $\rightarrow$ Documentos}{Repositorio de documentos}
+  \draw[wfcaja,rounded corners=1pt] (0.25,3.85) rectangle (2.4,4.15); \node[wfet] at (0.35,4.0) {Categoría $\triangledown$};
+  \draw[wfcaja,rounded corners=1pt] (2.55,3.85) rectangle (5.5,4.15); \node[wfet] at (2.65,4.0) {Buscar\ldots};
+  \wftabla{0.25}{3.65}{4.6}{8}{4}
+  \wftarjeta{5.0}{1.25}{2.15}{2.4}
+  \node[wftit,font=\sffamily\tiny\bfseries] at (5.15,3.45) {Subir documento};
+  \wfcampo{5.15}{2.75}{1.85}{Archivo}\wfcampo{5.15}{2.05}{1.85}{Categoría}\wfcampo{5.15}{1.4}{1.85}{Descripción}
+  \wfboton{5.15}{0.85}{1.85}{Subir}
+  \wftarjeta{0.25}{0.2}{4.6}{0.95}\foreach \r in {0,1}{\wftexto{0.4}{0.9-0.3*\r}{3.6}}
+}{Repositorio de la obra (CU-11): filtro, búsqueda, carga y últimos movimientos}{fig:wf3-repositorio}\hfill
+\boceto{\underline{Obras}\quad Pendientes\quad Validaciones\quad Usuarios}{%
+  \wfencabezado{Reportes $\rightarrow$ 12/03/2026}{Reporte diario · Pendiente}
+  \wftarjeta{0.25}{2.55}{4.3}{1.7}\foreach \r in {0,...,3}{\wftexto{0.4}{3.95-0.33*\r}{3.8}}
+  \wftarjeta{0.25}{0.2}{4.3}{2.2}
+  \node[wftit,font=\sffamily\tiny\bfseries] at (0.45,2.18) {Evidencias};
+  \foreach \i in {0,1,2}{\draw[wfcaja] (0.45+1.35*\i,1.05) rectangle ++(1.2,0.9);
+    \draw[black!40] (0.45+1.35*\i,1.05) -- ++(0.45,0.45) -- ++(0.3,-0.2) -- ++(0.45,0.65);}
+  \wfbotonb{0.45}{0.4}{1.6}{Elegir fotos}\wfboton{2.2}{0.4}{1.2}{Subir}
+  \wftarjeta{4.7}{0.2}{2.45}{4.05}\foreach \r in {0,...,6}{\wftexto{4.85}{3.9-0.45*\r}{2.0}}
+}{Evidencias de un reporte o de una nota: miniaturas y carga de hasta diez archivos}{fig:wf3-evidencias}
+\end{figure}
+
+\begin{figure}[p]
+\boceto{\underline{Obras}\quad Pendientes\quad Validaciones\quad Usuarios}{%
+  \wfencabezado{Puente Norte $\rightarrow$ Historial}{Historial de la obra}
+  \wftabla{0.25}{4.05}{6.9}{13}{3}
+}{Historial de la obra: fecha, usuario y movimiento, del más reciente al más antiguo}{fig:wf3-historial}\hfill
+\boceto{}{%
+  \draw[wfcaja] (1.6,0.15) rectangle (5.8,4.75);
+  \node[font=\sffamily\scriptsize\bfseries,anchor=west] at (1.8,4.5) {Expediente · Puente Norte};
+  \wftexto{1.8}{4.22}{2.8}
+  \wftabla{1.8}{4.05}{3.8}{3}{2}
+  \node[font=\sffamily\tiny\bfseries,anchor=west] at (1.8,3.1) {Equipo y contrato};
+  \wftabla{1.8}{2.95}{3.8}{3}{3}
+  \node[font=\sffamily\tiny\bfseries,anchor=west] at (1.8,2.0) {Estimaciones y reportes};
+  \wftabla{1.8}{1.85}{3.8}{3}{5}
+  \node[font=\sffamily\tiny\bfseries,anchor=west] at (1.8,0.9) {Documentos e historial};
+  \wftabla{1.8}{0.75}{3.8}{1}{4}
+}{PDF del expediente: datos de la obra, equipo, contrato, avance, estimaciones, reportes, bitácora, documentos e historial}{fig:wf3-pdf}
+\end{figure}

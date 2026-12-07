@@ -1,0 +1,128 @@
+\chapter{Despliegue}\label{cap:despliegue3}
+
+El tercer incremento se publica en el mismo sitio y con la misma base de datos que los anteriores, así que el diagrama de despliegue tampoco cambia: el navegador entra por HTTPS al servicio web de Render, donde Gunicorn ejecuta Django; los datos viven en PostgreSQL en Supabase y los avisos salen por la API de Brevo. Lo que este incremento usa a fondo es Supabase Storage, el servicio de archivos del mismo proyecto de Supabase: Django sube, descarga y borra los archivos por su API REST con la clave secreta del proyecto, que solo existe como variable de entorno en Render (\cod{SUPABASE\_URL} y \cod{SUPABASE\_SERVICE\_KEY}), y el navegador nunca recibe esa clave. Para mostrar o descargar un archivo, Django pide a Storage una URL firmada que caduca a los cinco minutos y redirige al navegador a ella, de modo que el bucket \cod{evidencias} puede seguir siendo privado. El incremento no necesita ningún script nuevo en la base de datos; para publicarlo basta con que el servicio de Render apunte a la rama \cod{incremento-3}.
+
+\chapter{Secuencias del expediente}\label{cap:secuencia3}
+
+La \cref{fig:seq-documento} muestra cómo se sube un documento al repositorio: el sistema valida el archivo por su contenido antes de tocar Storage, lo sube con un nombre único, registra el documento y el movimiento del historial en una sola transacción y, si algo falla, no deja registros a medias. Las evidencias de un reporte o de una nota siguen el mismo camino, con la diferencia de que antes se comprueba que el usuario pueda editar el registro y, si ya tenía decisiones, se reenvía a revisión. La \cref{fig:seq-expediente} muestra la consulta del expediente y su PDF: cada sección se arma por separado, de modo que si una falla las demás siguen apareciendo.
+
+\tikzset{
+  part/.style={draw=black!70,fill=grisfondo,font=\sffamily\scriptsize\bfseries,minimum width=2.1cm,minimum height=0.65cm,align=center},
+  vida/.style={draw=black!40,dashed,line width=0.5pt},
+  msj/.style={-{Stealth[length=2mm]},line width=0.6pt,draw=black!75},
+  resp/.style={-{Stealth[length=2mm]},line width=0.6pt,draw=black!55,dashed},
+  tm/.style={font=\sffamily\tiny,above,inner sep=1.5pt,align=center},
+  marco/.style={draw=black!50,line width=0.5pt},
+}
+\newcommand{\msg}[4]{\draw[msj] (#2,#1) -- node[tm]{#4} (#3,#1);}
+\newcommand{\rsp}[4]{\draw[resp] (#2,#1) -- node[tm]{#4} (#3,#1);}
+\newcommand{\self}[3]{\draw[msj] (#2,#1) -- ++(0.45,0) -- ++(0,-0.35) -- ++(-0.45,0); \node[font=\sffamily\tiny,anchor=west,align=left] at (#2+0.5,#1-0.17) {#3};}
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \foreach \x/\n in {0/Usuario de campo,3.4/Django y\\documentos.py,6.8/Supabase\\Storage,10.2/PostgreSQL}
+    \node[part] at (\x,0) {\n};
+  \foreach \x in {0,3.4,6.8,10.2} \draw[vida] (\x,-0.33) -- (\x,-8.4);
+  \msg{-0.9}{0}{3.4}{archivo y categoría}
+  \self{-1.2}{3.4}{validar(): formato por contenido\\y tamaño (20 MB)}
+  \draw[marco] (-0.7,-1.95) rectangle (11.4,-2.85);
+  \node[font=\sffamily\tiny\bfseries,fill=white,draw=black!50,anchor=north west,inner sep=2pt] at (-0.7,-1.95) {alt};
+  \node[font=\sffamily\tiny,anchor=west] at (0.1,-2.22) {[formato no permitido o archivo de más de 20 MB]};
+  \rsp{-2.6}{3.4}{0}{motivo del rechazo}
+  \msg{-3.5}{3.4}{6.8}{POST obras/<obra>/documentos/<uuid>}
+  \rsp{-3.9}{6.8}{3.4}{guardado}
+  \msg{-4.5}{3.4}{10.2}{BEGIN · INSERT documento}
+  \msg{-4.95}{3.4}{10.2}{INSERT movimiento del historial · COMMIT}
+  \rsp{-5.5}{3.4}{0}{«quedó en el repositorio»}
+  \draw[marco] (-0.7,-5.9) rectangle (11.4,-6.9);
+  \node[font=\sffamily\tiny\bfseries,fill=white,draw=black!50,anchor=north west,inner sep=2pt] at (-0.7,-5.9) {opt};
+  \node[font=\sffamily\tiny,anchor=west] at (0.1,-6.17) {[Storage falla: no queda ningún registro y se puede reintentar]};
+  \rsp{-6.6}{3.4}{0}{«intenta de nuevo»}
+  \msg{-7.5}{0}{3.4}{ver documento}
+  \msg{-7.8}{3.4}{6.8}{pide URL firmada (5 min)}
+  \rsp{-8.2}{3.4}{0}{redirección al archivo}
+\end{tikzpicture}
+\caption{Secuencia de la carga de un documento al repositorio (CU-11)}\label{fig:seq-documento}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \foreach \x/\n in {0/Directivo,3.4/Django y\\consulta.py,6.8/pdf.py,10.2/PostgreSQL}
+    \node[part] at (\x,0) {\n};
+  \foreach \x in {0,3.4,6.8,10.2} \draw[vida] (\x,-0.33) -- (\x,-7.6);
+  \msg{-0.9}{0}{3.4}{busca la obra}
+  \msg{-1.3}{3.4}{10.2}{obras visibles para el usuario}
+  \rsp{-1.7}{10.2}{3.4}{obras}
+  \rsp{-2.1}{3.4}{0}{obras con su avance}
+  \msg{-2.8}{0}{3.4}{abre la obra}
+  \self{-3.1}{3.4}{expediente(): una consulta por sección,\\sin borradores ajenos; si una falla,\\esa sección sale con aviso}
+  \msg{-4.1}{3.4}{10.2}{contrato, estimaciones, reportes, bitácora, documentos}
+  \rsp{-4.5}{3.4}{0}{expediente y gráfica}
+  \msg{-5.3}{0}{3.4}{«Expediente PDF»}
+  \msg{-5.7}{3.4}{10.2}{mismo expediente y últimos movimientos}
+  \msg{-6.2}{3.4}{6.8}{expediente\_pdf(\ldots)}
+  \rsp{-6.6}{6.8}{3.4}{PDF}
+  \rsp{-7.1}{3.4}{0}{PDF del expediente}
+\end{tikzpicture}
+\caption{Secuencia de la consulta del expediente y de su PDF (CU-12)}\label{fig:seq-expediente}
+\end{figure}
+
+\chapter{Pruebas}\label{cap:pruebas3}
+
+Las pruebas automáticas corren con \cod{python manage.py test obras} sobre una base de datos PostgreSQL de prueba que se crea con los mismos scripts del esquema. En lugar de Supabase Storage usan un almacenamiento en memoria, y las pruebas del cliente de Storage simulan sus respuestas, así que no suben nada a internet. Con este incremento el sistema tiene 212 pruebas y todas pasan; la \cref{tab:pruebas3} resume las 34 que agrega el tercer incremento.
+
+{\small
+\begin{xltabular}{\linewidth}{|>{\raggedright\arraybackslash}p{3cm}|X|c|c|}
+\caption{Pruebas del tercer incremento}\label{tab:pruebas3}\\
+\hline
+\rowcolor{gray!25}\textbf{Grupo} & \textbf{Qué se comprueba} & \textbf{Pruebas} & \textbf{Resultado}\\\hline\endfirsthead
+\hline
+\rowcolor{gray!25}\textbf{Grupo} & \textbf{Qué se comprueba} & \textbf{Pruebas} & \textbf{Resultado}\\\hline\endhead
+CU-11 Repositorio & Subir, consultar y borrar un documento; se rechazan formatos no permitidos y archivos de más de 20\,MB; filtros por categoría y búsqueda. & 3 & Pasaron\\\hline
+Obra y contrato & Solo el administrador del sistema registra obras; editar obra y contrato; montos bloqueados con estimaciones; anticipos. & 4 & Pasaron\\\hline
+Evidencias: carga & Fotos y PDF del autor; el formato se reconoce por el contenido; límites de tamaño y cantidad; solo quien puede editar sube; borradores ajenos ocultos; un registro rechazado vuelve a revisión; una falla de Storage no deja registros. & 10 & Pasaron\\\hline
+Evidencias: consulta & El autor ve y descarga; un borrador solo lo ve su autor; otra obra no la ve; el detalle muestra la galería; quitar borra el registro y el archivo. & 5 & Pasaron\\\hline
+Evidencias en mensuales y notas & Reporte mensual; al borrar una nota se borran sus archivos; una nota firmada por otros ya no cambia. & 3 & Pasaron\\\hline
+Cliente de Storage & Subir, firmar URL y borrar; la clave antigua también va como Bearer; los errores HTTP se reportan. & 3 & Pasaron\\\hline
+CU-12 PDF del expediente & Se descarga con todo y sin contrato; respeta lo que cada quien ve; una sección que falla no tumba el PDF; el botón aparece en la obra; sin acceso no se descarga. & 6 & Pasaron\\\hline
+\multicolumn{2}{|r|}{\textbf{Total del incremento 3}} & \textbf{34} & \textbf{Pasaron}\\\hline
+\end{xltabular}}
+
+Las pruebas de la búsqueda de obras y del expediente en pantalla (CU-12) ya existían desde el primer incremento y siguen pasando; también se conservan las 178 de los incrementos anteriores.
+
+\chapter{Cronograma}\label{cap:cronograma3}
+
+La \cref{fig:cronograma3} muestra el cronograma con los tres incrementos. El tercero tomó menos de lo previsto porque buena parte de su código (el almacenamiento, la validación de archivos y el historial) ya se había construido para los documentos de soporte de las estimaciones, así que el trabajo se concentró en conectar las pantallas, el PDF del expediente, las pruebas y los documentos.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,
+  et/.style={font=\sffamily\scriptsize,anchor=east,inner sep=0pt},
+  sem/.style={font=\sffamily\tiny,text=black!60}]
+  \foreach \i/\f in {1/19 oct,2/26 oct,3/2 nov,4/9 nov,5/16 nov,6/23 nov,7/30 nov,8/7 dic,9/14 dic,10/21 dic}{
+    \node[sem] at (4.5+\i-0.5,0.35) {\f};
+    \draw[black!12] (4.5+\i-1,0.15) -- (4.5+\i-1,-8.2);}
+  \draw[black!12] (14.5,0.15) -- (14.5,-8.2);
+  \newcommand{\tarea}[5]{\node[et] at (4.3,-0.45*#1) {#2};
+    \fill[#5,rounded corners=1.5pt] (4.5+#3-1,-0.45*#1-0.17) rectangle ++(#4,0.34);}
+  \node[font=\sffamily\scriptsize\bfseries,anchor=west] at (0,-0.1) {Incremento 1 · entregado};
+  \tarea{1}{Análisis, diseño y programación}{1}{4.0}{guinda!75}
+  \tarea{2}{Pruebas y entrega}{4.5}{1.0}{guinda!75}
+  \node[font=\sffamily\scriptsize\bfseries,anchor=west] at (0,-1.45) {Incremento 2 · entregado};
+  \tarea{4}{Análisis de estimaciones}{5.4}{0.4}{azulinfo!70}
+  \tarea{5}{PDF, carátula y programación}{5.6}{1.0}{azulinfo!70}
+  \tarea{6}{Pruebas y documentos}{6.3}{0.9}{azulinfo!70}
+  \node[font=\sffamily\scriptsize\bfseries,anchor=west] at (0,-3.25) {Incremento 3 · listo};
+  \tarea{8}{Documentos y evidencias}{8.0}{0.3}{verdeok!70}
+  \tarea{9}{Expediente, PDF e historial}{8.0}{0.4}{verdeok!70}
+  \tarea{10}{Pruebas y documentos}{8.2}{0.4}{verdeok!70}
+  \node[font=\sffamily\scriptsize\bfseries,anchor=west] at (0,-5.05) {Cierre};
+  \tarea{12}{Documento final}{8.6}{1.2}{gristexto!60}
+  \tarea{13}{Presentación}{9.4}{0.6}{gristexto!60}
+  \draw[rojo,line width=0.8pt,dashed] (11.5,0.15) -- (11.5,-6.3);
+  \node[font=\sffamily\tiny\bfseries,text=rojo,anchor=north] at (11.5,-6.35) {hoy · 7 dic};
+\end{tikzpicture}
+\caption{Cronograma con los tres incrementos}\label{fig:cronograma3}
+\end{figure}

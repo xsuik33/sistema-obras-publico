@@ -1,0 +1,102 @@
+\chapter{Alcance del tercer incremento}\label{cap:alcance}
+
+El tercer incremento completa el expediente de cada obra. Con los dos primeros el sistema ya registra la operación diaria (reportes, bitácora y validaciones) y el control financiero (contrato, anticipos y estimaciones); este agrega lo que faltaba para que toda la información de una obra quede reunida y se pueda consultar en un solo lugar. El Superintendente, el Supervisor y el Residente pueden subir al repositorio de la obra sus contratos, planos, documentos técnicos, fotografías y facturas (CU-11), y adjuntar evidencias fotográficas a los reportes diarios, a los reportes mensuales y a las notas de bitácora. Cualquier persona con acceso a la obra, incluido el Directivo, consulta el expediente completo con sus indicadores de avance (CU-12), lo descarga en un PDF y revisa el historial de quién registró o cambió qué y cuándo.
+
+{\sloppy El incremento se publica en el mismo sitio y con la misma base de datos que los anteriores (\cod{https://sistema-obrasinc.onrender.com}), así que usa las mismas cuentas, obras, reportes, estimaciones y e.firmas. Los archivos se guardan en Supabase Storage, en el bucket privado \cod{evidencias}, que ya usaban los documentos de soporte de las estimaciones. El código vive en la rama \cod{incremento-3} del repositorio \cod{xsuik33/sistema-obras}; las ramas \cod{incremento-1} e \cod{incremento-2} se conservan tal como se entregaron.\par}
+
+\begin{table}[h]
+\centering\small
+\caption{Casos de uso del tercer incremento}\label{tab:cu-inc3}
+\rowcolors{2}{grisfondo}{white}
+\begin{tabularx}{\linewidth}{@{}>{\sffamily\bfseries}l X l@{}}
+\toprule
+\sffamily\bfseries Caso de uso & \sffamily\bfseries Nombre & \sffamily\bfseries Actor\\\midrule
+CU-11 & Subir documentos al repositorio & Superintendente, Supervisor, Residente\\
+CU-12 & Consultar información del proyecto & Todos los roles\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Además de los dos casos de uso, el incremento agrega dos funciones que los complementan: las evidencias de los reportes y de la bitácora, que se suben desde el propio registro con las mismas reglas que su edición, y el historial de la obra, que es la postcondición común de todos los casos de uso que modifican datos.
+
+\section{Plan de incrementos}
+
+La \cref{fig:incrementos3} muestra el plan completo. El tercer incremento se apoya en los dos anteriores porque el expediente reúne lo que ellos registran: sin reportes, bitácora y estimaciones no habría nada que consultar, y las evidencias se cuelgan de registros que ya existen. Con él se cubren los diecisiete casos de uso del sistema.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[
+  inc/.style={rectangle,rounded corners=4pt,draw=#1,fill=#1!6,line width=0.8pt,minimum width=4.4cm,minimum height=7.0cm},
+  mod/.style={rectangle,rounded corners=2.5pt,draw=black!25,fill=white,font=\sffamily\scriptsize,text width=3.8cm,align=center,minimum height=0.62cm,inner sep=2pt},
+  modact/.style={mod,draw=verdeok,line width=0.8pt,fill=verdeok!12},
+  tit/.style={font=\sffamily\small\bfseries,text=#1},
+  sub/.style={font=\sffamily\scriptsize,text=gristexto},
+  flecha/.style={-{Stealth[length=2.6mm]},line width=0.9pt,draw=black!55}]
+  \node[inc=guinda] (i1) at (0,-0.3) {};
+  \node[tit=guinda,anchor=north] at ([yshift=-6pt]i1.north) {Incremento 1};
+  \node[sub,anchor=north] at ([yshift=-22pt]i1.north) {Operación diaria · entregado};
+  \foreach \t [count=\k] in {CU-13 Cuentas y roles,CU-01 Catálogo,CU-03 Reportes diarios,CU-06 Validar diarios,CU-04 Reportes mensuales,CU-07 Validar mensuales,CU-09 Notas de bitácora,CU-10 Firmar notas,CU-14/15 Validaciones}
+    \node[mod] at (0,2.0-0.6*\k) {\t};
+  \node[inc=azulinfo] (i2) at (4.9,-0.3) {};
+  \node[tit=azulinfo,anchor=north] at ([yshift=-6pt]i2.north) {Incremento 2};
+  \node[sub,anchor=north] at ([yshift=-22pt]i2.north) {Control financiero · entregado};
+  \foreach \t [count=\k] in {Contrato y anticipos,CU-02 Crear estimaciones,CU-05 Validar (Supervisor),CU-08 Validar (Residente),CU-16 Estatus estimación,CU-17 Estatus estimación,PDF de la estimación}
+    \node[mod] at (4.9,2.0-0.6*\k) {\t};
+  \node[inc=verdeok,line width=1.4pt] (i3) at (9.8,-0.3) {};
+  \node[tit=verdeok,anchor=north] at ([yshift=-6pt]i3.north) {Incremento 3};
+  \node[sub,anchor=north] at ([yshift=-22pt]i3.north) {Expediente y consulta · actual};
+  \foreach \t [count=\k] in {CU-11 Repositorio de documentos,Evidencias de reportes y bitácora,CU-12 Expediente de la obra,PDF del expediente,Historial de la obra}
+    \node[modact] at (9.8,2.0-0.6*\k) {\t};
+  \draw[flecha] (i1.east) -- (i2.west);
+  \draw[flecha] (i2.east) -- (i3.west);
+  \node[rectangle,rounded corners=4pt,draw=gristexto,fill=grisfondo,line width=0.6pt,minimum width=13.8cm,minimum height=0.9cm,font=\sffamily\scriptsize,align=center] (base) at (4.9,-4.6)
+    {\textbf{Base común:} PostgreSQL y Storage en Supabase · inicio de sesión, permisos por rol y obra y e.firma del sistema\\avisos por correo (Brevo) · un solo sitio en Render};
+  \foreach \i in {i1,i2,i3} \draw[line width=0.6pt,draw=black!35] (\i.south) -- (\i.south |- base.north);
+\end{tikzpicture}
+\caption{El tercer incremento dentro del plan}\label{fig:incrementos3}
+\end{figure}
+
+\chapter{Roles y funciones}\label{cap:roles}
+
+Las reglas de las cuentas no cambian: cada persona tiene un solo rol en cada obra, cada rol lo tiene una sola persona por obra y el administrador es el del sistema. Lo que agrega este incremento es quién puede subir archivos y qué ve cada quien en el expediente.
+
+\section{Superintendente, Supervisor y Residente}
+Los tres roles de campo suben documentos al repositorio de la obra (CU-11): eligen el archivo, su categoría (contrato, reporte, documento técnico, plano, fotografía, factura, números generadores, croquis, prueba de laboratorio u otro), un nombre y una descripción. El sistema reconoce el formato por el contenido del archivo y no por su extensión, y acepta PDF, Word, Excel, imágenes JPG, PNG y WEBP y planos DWG de hasta 20\,MB. Cada quien puede borrar los documentos que subió. Además, quien puede editar un reporte o una nota de bitácora le adjunta sus evidencias fotográficas (JPG, PNG, WEBP o PDF de hasta 10\,MB, diez por envío); si el registro ya tenía decisiones, cambiar sus evidencias cuenta como corrección y vuelve a revisión, igual que al editarlo, y en un reporte aprobado o una nota firmada ya no se pueden cambiar.
+
+\section{Directivo}
+El Directivo es el actor principal de la consulta (CU-12). Busca sus obras por nombre, identificador, contrato, contratista o estado, abre el expediente y ve el contrato, el catálogo, las estimaciones, los reportes, la bitácora, los documentos, el avance físico y financiero programado contra el real y el historial. Puede descargar el expediente en PDF, pero no sube ni modifica nada.
+
+\section{Administrador}
+El Administrador ve todo el expediente, incluidos los borradores ajenos que los demás no ven. También puede subir documentos al repositorio, por ejemplo el contrato firmado o las fianzas, y borrar cualquier documento. Lo que no hace es adjuntar evidencias a reportes o notas, porque esos registros solo los editan los roles de campo que los elaboran.
+
+\begin{table}[h]
+\centering\footnotesize\sffamily
+\caption{Permisos por rol en el tercer incremento}\label{tab:permisos-inc3}
+\newcommand{\sip}{\textcolor{verdeok}{\textbf{\checkmark}}}
+\newcommand{\nop}{\textcolor{gristabla}{--}}
+\renewcommand{\arraystretch}{1.18}
+\begin{tabular}{@{}l*{5}{c}@{}}
+\toprule
+\textbf{Función} & \textbf{Admin.} & \textbf{Superint.} & \textbf{Supervisor} & \textbf{Residente} & \textbf{Directivo}\\\midrule
+Subir documentos al repositorio (CU-11) & \sip & \sip & \sip & \sip & \nop\\
+Borrar un documento & \sip & propio & propio & propio & \nop\\
+Adjuntar evidencias a lo que puede editar & \nop & \sip & \sip & \sip & \nop\\
+Consultar el expediente (CU-12) & \sip & \sip & \sip & \sip & \sip\\
+Descargar el expediente en PDF & \sip & \sip & \sip & \sip & \sip\\
+Consultar el historial de la obra & \sip & \sip & \sip & \sip & \sip\\
+Ver borradores ajenos en el expediente & \sip & \nop & \nop & \nop & \nop\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+El usuario de consulta (\cod{admin} con contraseña \cod{admin}) ve el expediente de todas las obras y descarga sus PDF, pero no sube ni borra nada.
+
+\input{secciones/funciones}
+\input{secciones/base_datos}
+
+\chapter{Casos de uso}\label{cap:casos}
+
+Las fichas siguientes describen los casos de uso del tercer incremento tal como quedaron implementados: primero la carga de documentos y después la consulta del expediente, que reúne todo lo que registran los tres incrementos.
+
+\input{secciones/formato_casos}
+\input{secciones/casos_uso}

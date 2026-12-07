@@ -1,0 +1,31 @@
+\casouso{CU-11}{Superintendente, Supervisor, Residente}{Subir documentos al repositorio}
+{Permite cargar documentos y archivos (contratos, reportes, documentos técnicos, planos, fotografías, facturas y evidencias) y asociarlos a la obra, para que formen parte de su expediente.}
+{\item El usuario abre el repositorio de documentos de la obra; el sistema muestra los documentos que puede ver, con filtro por categoría y búsqueda por nombre, descripción o folio de estimación.
+ \item El usuario elige el archivo y captura la categoría, el nombre y la descripción.
+ \item El usuario confirma la carga.
+ \item El sistema valida el formato y el tamaño, guarda el archivo en Storage y lo asocia a la obra con usuario y fecha.
+ \item El sistema registra la carga en el historial de la obra y muestra el documento en el repositorio.}
+{\item \textbf{3a. Archivo no permitido o demasiado grande:} el sistema rechaza la carga e indica el motivo (se aceptan PDF, Word, Excel, imágenes y DWG de hasta 20\,MB, reconocidos por su contenido).
+ \item \textbf{3b. Falla de carga:} el sistema informa el error y permite reintentar; no queda ningún registro a medias.
+ \item \textbf{Borrar un documento:} solo quien lo subió o el Administrador; los documentos de soporte de una estimación se borran desde la estimación. Queda registrado en el historial.
+ \item \textbf{Evidencias de un registro:} desde un reporte diario, un reporte mensual o una nota de bitácora, quien puede editarlo adjunta fotografías o PDF de hasta 10\,MB; si el registro ya tenía decisiones, vuelve a revisión o a firma.}
+{\item Sesión activa con rol de Superintendente, Supervisor o Residente en la obra, o como Administrador.
+ \item La obra está registrada.}
+{\item El documento queda disponible en el repositorio y en el expediente de la obra.
+ \item La carga queda registrada en el historial de la obra.}
+{RF-06, RF-20, RF-25}
+
+\casouso{CU-12}{Todos los roles}{Consultar información del proyecto}
+{Permite consultar el expediente de una obra: contrato, catálogo, reportes, estimaciones, bitácora, avances, documentos e historial, y descargarlo en PDF. Es el único caso de uso del Directivo, que solo consulta.}
+{\item El usuario ingresa al módulo de obras y busca por nombre, identificador, contrato, contratista o estado.
+ \item El sistema muestra las obras que coinciden con su avance real contra el programado.
+ \item El usuario selecciona una obra.
+ \item El sistema muestra el expediente con los indicadores y la gráfica de avance físico y financiero (programado contra real) y cada sección, según los permisos del rol.
+ \item Si el usuario lo pide, el sistema genera el PDF del expediente con la misma información, o muestra el historial de movimientos de la obra.}
+{\item \textbf{2a. Sin resultados:} el sistema informa que no hay coincidencias.
+ \item \textbf{4a. Información restringida para el rol:} el sistema oculta lo que el usuario no puede ver, por ejemplo los borradores ajenos; el PDF respeta la misma regla.
+ \item \textbf{4b. Error al cargar la información:} la sección afectada muestra un aviso y permite reintentar sin afectar al resto; en el PDF esa sección sale con un aviso.}
+{\item Sesión activa.
+ \item El usuario tiene acceso a la obra (un rol en ella, Administrador o usuario de consulta).}
+{\item El usuario visualiza o descarga la información; no se modifican datos.}
+{RF-02, RF-05, RF-11, RF-18, RF-21, RF-25}

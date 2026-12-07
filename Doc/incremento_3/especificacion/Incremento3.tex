@@ -1,0 +1,53 @@
+% Tercer incremento · versión formal
+\documentclass[11pt,letterpaper,oneside]{report}
+\input{preambulo}
+\begin{document}
+\begin{titlepage}
+\begin{tikzpicture}[remember picture,overlay]
+  \fill[black!85] (current page.north west) rectangle ([yshift=-1.6cm]current page.north east);
+  \fill[guinda] ([yshift=-2.2cm]current page.north west) -- ++(13.2,0) -- ++(1.6,-1.4) -- ++(-14.8,0) -- cycle;
+  \fill[black!85] ([xshift=13.6cm,yshift=-2.2cm]current page.north west) -- ++(8,0) -- ++(0,-1.4) -- ++(-6.4,0) -- cycle;
+  \fill[black!85] (current page.south east) -- ++(-6.5,0) -- ++(1.6,1.5) -- ++(4.9,0) -- cycle;
+  \fill[guinda] ([xshift=-7.2cm]current page.south east) -- ++(-2.2,0) -- ++(1.6,1.5) -- ++(2.2,0) -- cycle;
+\end{tikzpicture}
+\vspace*{3.4cm}
+\begin{minipage}[c]{0.6\linewidth}
+{\sffamily\bfseries\large INSTITUTO POLITÉCNICO NACIONAL\\[2pt]
+\normalsize ESCUELA SUPERIOR DE CÓMPUTO\\[2pt]
+INGENIERÍA EN SISTEMAS COMPUTACIONALES}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.32\linewidth}\raggedleft
+\includegraphics[width=\linewidth]{logos-ipn-escom.png}
+\end{minipage}
+
+\vspace{2.4cm}
+{\sffamily\small\color{guinda}\bfseries DOCUMENTO DE ESPECIFICACIÓN · TERCER INCREMENTO}\\[0.4em]
+{\sffamily\bfseries\LARGE\color{black!85}\setstretch{1.05}%
+Sistema Web para la Administración, Supervisión y Seguimiento de Obras Públicas\par}
+\vspace{0.6em}
+{\large conforme a la Ley de Obras Públicas y Servicios Relacionados con las Mismas\par}
+{\color{guinda}\rule{0.35\linewidth}{1.5pt}}
+
+\vspace{1.6cm}
+\begin{tabular}{@{}>{\sffamily\bfseries\small\color{gristexto}}ll@{}}
+Unidad de aprendizaje & Análisis y Diseño de Sistemas · 5CV5 \\[4pt]
+Integrantes & Alva León Leonardo Aldair \\
+            & González Ortiz Iker Saúl \\
+            & Hernández Ríos Cristian Sebastian \\
+            & Pérez Flores Arale \\
+            & Santiago Acosta Zareth Samai \\[4pt]
+Profesor & Ary Shared Rosas Castillo \\[4pt]
+Fecha & Diciembre de 2026 \\[4pt]
+Incremento & 3 · CU-11, CU-12
+\end{tabular}
+\end{titlepage}
+\pagenumbering{roman}
+\tableofcontents
+\listoffigures
+\listoftables
+\clearpage
+\pagenumbering{arabic}
+
+\input{secciones/contenido}
+\input{secciones/bocetos}
+\end{document}

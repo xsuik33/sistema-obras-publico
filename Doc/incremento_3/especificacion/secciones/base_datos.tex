@@ -1,0 +1,39 @@
+\chapter{Base de datos del incremento}\label{cap:bd}
+
+{\sloppy El tercer incremento no necesita ningún script nuevo: sus tablas ya estaban en el esquema (\cod{db/esquema\_obras.sql}) desde el primer incremento, y el bucket de Storage se creó para los documentos de soporte de las estimaciones. La tabla \cod{documentos} guarda los archivos del repositorio y los de soporte de las estimaciones, que se distinguen porque estos últimos tienen \cod{estimacion\_id}; la tabla \cod{evidencias} guarda las fotografías y una restricción obliga a que cada una pertenezca exactamente a un reporte diario, a un reporte mensual o a una nota; y el historial usa la tabla \cod{django\_admin\_log} de Django, ligada a la obra. La \cref{fig:er-inc3} muestra estas tablas y cómo se ligan con las de los incrementos anteriores, que aparecen en gris.\par}
+
+\tikzset{
+  ent/.style={rectangle split,rectangle split parts=2,draw=#1,line width=0.6pt,rounded corners=2pt,
+    rectangle split part fill={#1,white},text width=4.3cm,inner sep=3pt,font=\ttfamily\tiny,align=left},
+  ent/.default=guinda,
+  rel/.style={draw=black!55,line width=0.5pt},
+  card/.style={font=\sffamily\tiny\bfseries,text=black!70,inner sep=1pt},
+}
+\newcommand{\entidad}[5]{\node[ent=#3,anchor=north] (#1) at (#2) {\textcolor{white}{\sffamily\scriptsize\bfseries #4}\nodepart{two}#5};}
+\newcommand{\pk}{\textcolor{guinda}{\textbf{PK}}~}
+\newcommand{\fk}{\textcolor{azulinfo}{\textbf{FK}}~}
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \entidad{obr}{0,0}{gristexto}{obras}{\pk id\\nombre, ubicacion\\fechas oficiales}
+  \entidad{usu}{10.4,0}{gristexto}{usuarios}{\pk id\\nombre, apellidos, correo}
+  \entidad{est}{0,-6.2}{gristexto}{estimaciones}{\pk id\\folio, estatus}
+  \entidad{rd}{10.4,-3.0}{gristexto}{reportes\_diarios}{\pk id\\fecha\_reporte}
+  \entidad{rm}{10.4,-4.8}{gristexto}{reportes\_mensuales}{\pk id\\anio, mes}
+  \entidad{nb}{10.4,-6.6}{gristexto}{notas\_bitacora}{\pk id\\folio}
+  \entidad{doc}{0,-2.4}{verdeok}{documentos}{\pk id\\\fk obra\_id\\\fk estimacion\_id (opcional)\\\fk usuario\_subida\_id\\categoria, nombre\_archivo\\descripcion, ruta, fecha\_subida}
+  \entidad{evi}{5.2,-3.4}{verdeok}{evidencias}{\pk id\\\fk reporte\_diario\_id\\\fk reporte\_mensual\_id\\\fk nota\_bitacora\_id\\\fk usuario\_subida\_id\\tipo, ruta, descripcion\\fecha\_subida\\(exactamente un padre)}
+  \entidad{log}{5.2,0}{verdeok}{django\_admin\_log}{\pk id\\\fk user\_id\\object\_id (la obra)\\action\_flag, action\_time\\change\_message}
+  \draw[rel] (obr.south) -- node[card,right,pos=0.15]{1} node[card,right,pos=0.85]{N} (doc.north);
+  \draw[rel,dashed] (est.north) -- node[card,right,pos=0.15]{1} node[card,right,pos=0.85]{N} (doc.south);
+  \draw[rel] (obr.east) -- node[card,above,pos=0.15]{1} node[card,above,pos=0.85]{N} (log.west);
+  \draw[rel] (usu.west) -- node[card,above,pos=0.15]{1} node[card,above,pos=0.85]{N} (log.east);
+  \draw[rel] (rd.west) -- node[card,above,pos=0.15]{1} node[card,above,pos=0.85]{N} (evi.east |- rd.west);
+  \draw[rel] (rm.west) -- node[card,above,pos=0.15]{1} node[card,above,pos=0.85]{N} (evi.east |- rm.west);
+  \draw[rel] (nb.west) -- node[card,above,pos=0.15]{1} node[card,above,pos=0.85]{N} (evi.south east);
+\end{tikzpicture}
+\caption{Diagrama entidad-relación del tercer incremento (en gris, las tablas de los anteriores)}\label{fig:er-inc3}
+\end{figure}
+
+{\sloppy En el diagrama, la línea punteada indica que un documento puede pertenecer a una estimación (documento de soporte) o solo a la obra (repositorio general). Por claridad se omiten las llaves foráneas hacia \cod{usuarios} de quien sube cada documento y cada evidencia, que siguen el mismo patrón. Ninguna tabla guarda el archivo en sí: la columna \cod{ruta} apunta a su ubicación en el bucket, \cod{obras/<obra>/documentos/<id>.<ext>} para los documentos y \cod{obras/<obra>/<tipo>/<registro>/<id>.<ext>} para las evidencias.\par}

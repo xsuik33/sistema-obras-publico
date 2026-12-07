@@ -1,0 +1,41 @@
+\chapter{Funciones del sistema}\label{cap:funciones}
+
+Las reglas del incremento viven en cuatro módulos que ya usaban los incrementos anteriores y que aquí se completan: \cod{obras/documentos.py} para el repositorio, \cod{obras/evidencias.py} para las fotografías de reportes y notas, \cod{obras/consulta.py} para el expediente y \cod{obras/historial.py} para el historial. Los archivos no se guardan en la base de datos sino en Supabase Storage, a través de \cod{obras/almacenamiento.py}; la base solo guarda su ruta, quién los subió y cuándo.
+
+\newcommand{\funcion}[2]{{\ttfamily\footnotesize #1} & #2\\[2pt]}
+
+\section{Repositorio y evidencias (CU-11)}
+{\small
+\begin{xltabular}{\linewidth}{@{}>{\raggedright\arraybackslash}p{5.7cm}X@{}}
+\caption{Funciones del repositorio y de las evidencias}\label{tab:fn-repositorio}\\
+\toprule\sffamily\bfseries Función & \sffamily\bfseries Qué hace\\\midrule\endfirsthead
+\toprule\sffamily\bfseries Función & \sffamily\bfseries Qué hace\\\midrule\endhead
+\bottomrule\endfoot
+\funcion{documentos.validar(archivo)}{Reconoce el formato por los primeros bytes del archivo (PDF, Word, Excel, imagen o DWG) y revisa que no esté vacío ni pase de 20\,MB.}
+\funcion{documentos.guardar(obra, archivo,\newline usuario, categoria, \ldots)}{Valida, sube el archivo a Storage con un nombre único y registra el documento con su categoría, descripción, usuario y fecha.}
+\funcion{documentos.puede\_borrar(\newline usuario, doc)}{Solo quien lo subió o el Administrador.}
+\funcion{documentos.borrar(doc)}{Borra el registro y, al confirmar la transacción, el archivo en Storage.}
+\funcion{evidencias.validar(archivo)}{Acepta JPG, PNG, WEBP o PDF de hasta 10\,MB, reconocidos por su contenido.}
+\funcion{evidencias.puede\_modificar(\newline usuario, obra, registro)}{Las mismas reglas que «Editar» el reporte o la nota; un reporte aprobado o una nota firmada ya no cambian.}
+\funcion{evidencias.agregar(registro, archivos, \ldots)}{Sube hasta diez archivos y, si el registro ya tenía decisiones, lo reenvía a revisión o a firma.}
+\funcion{evidencias.quitar(evidencia, usuario)}{Quita una evidencia con las mismas reglas que al agregarla.}
+\funcion{almacenamiento.SupabaseStorage}{Sube, descarga y borra archivos en el bucket privado; para verlos genera una URL firmada que caduca a los cinco minutos.}
+\end{xltabular}}
+
+\section{Expediente, PDF e historial (CU-12)}
+{\small
+\begin{xltabular}{\linewidth}{@{}>{\raggedright\arraybackslash}p{5.7cm}X@{}}
+\caption{Funciones del expediente y del historial}\label{tab:fn-expediente}\\
+\toprule\sffamily\bfseries Función & \sffamily\bfseries Qué hace\\\midrule\endfirsthead
+\toprule\sffamily\bfseries Función & \sffamily\bfseries Qué hace\\\midrule\endhead
+\bottomrule\endfoot
+\funcion{consulta.buscar(usuario, texto, estado)}{Obras que el usuario puede ver, filtradas por nombre, identificador, contrato, contratista o estado.}
+\funcion{consulta.expediente(usuario, obra)}{Arma cada sección del expediente (contrato, catálogo, estimaciones, reportes, bitácora, documentos y avance) ocultando los borradores ajenos.}
+\funcion{consulta.\_seccion(nombre, funcion)}{Si una sección falla, la marca como no disponible sin tumbar el resto del expediente.}
+\funcion{consulta.avance(obra, contrato)}{Avance físico programado y real y avance financiero estimado y pagado.}
+\funcion{pdf.expediente\_pdf(\ldots)}{PDF del expediente con los datos de la obra, el equipo, el contrato, el avance, las estimaciones, los reportes, la bitácora, los documentos y los últimos movimientos.}
+\funcion{historial.registrar(actor, obra, \ldots)}{Guarda un movimiento con usuario, fecha y descripción; lo llaman todas las vistas que modifican datos.}
+\funcion{historial.de\_obra(obra, limite)}{Movimientos de la obra, del más reciente al más antiguo.}
+\end{xltabular}}
+
+{\sloppy Las vistas del incremento son \cod{documentos\_lista}, \cod{documento\_subir}, \cod{documento\_ver} y \cod{documento\_borrar} para el repositorio; \cod{evidencia\_subir}, \cod{evidencia\_ver} y \cod{evidencia\_borrar} para las evidencias; y \cod{obra\_detalle}, \cod{expediente\_pdf} y \cod{obra\_historial} para la consulta.\par}
