@@ -1227,6 +1227,17 @@ def obra_historial(request, obra):
     return render(request, "historial_obra.html", {"obra": obra, "movimientos": historial.de_obra(obra, limite=300)})
 
 
+@requiere_permiso(VER)
+def expediente_pdf(request, obra):
+    """Incremento 3 (CU-12): el expediente de la obra en PDF, con lo que el usuario puede ver."""
+    equipo = UsuarioProyectoRol.objects.filter(obra=obra).select_related("usuario", "rol").order_by("rol__nombre")
+    contenido = pdf.expediente_pdf(obra, expedientes.identificador(obra), expedientes.estado_obra(obra), equipo,
+                                   expedientes.expediente(request.user, obra), list(historial.de_obra(obra, limite=40)))
+    respuesta = HttpResponse(contenido, content_type="application/pdf")
+    respuesta["Content-Disposition"] = f'inline; filename="expediente-{expedientes.identificador(obra)}.pdf"'
+    return respuesta
+
+
 # ---------------------------------------------------------------------------
 # Obras, contratos y anticipos (RF-01, RF-03, RF-04)
 # ---------------------------------------------------------------------------

@@ -36,6 +36,7 @@
       <ul class="lista">{% for n in citada_por %}<li><span><a href="{% url 'nota_detalle' obra.pk n.pk %}">Nota {{ n.folio }}</a> · {{ n.tipo.nombre }}<br><span class="sub">{{ n.descripcion|truncatechars:90 }}</span></span></li>{% endfor %}</ul>
     </div>
     {% endif %}
+    {% include "_evidencias.html" %}
   </div>
   <div>
     <div class="tarjeta">

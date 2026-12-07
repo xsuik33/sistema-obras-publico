@@ -23,6 +23,7 @@
     <div class="tarjeta"><h2>Resumen del mes</h2><div class="texto lectura">{{ reporte.resumen|default:"—" }}</div></div>
     {% if reporte.observaciones %}<div class="tarjeta"><h2>Observaciones</h2><div class="texto lectura">{{ reporte.observaciones }}</div></div>{% endif %}
     {% include "_mensual_consolidado.html" %}
+    {% include "_evidencias.html" %}
   </div>
   <div>
     <div class="tarjeta">

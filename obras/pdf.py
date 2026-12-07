@@ -389,3 +389,140 @@ def estimacion_pdf(est, estado, c, conceptos, validaciones):
 
     doc.build(historia)
     return buffer.getvalue()
+
+
+def expediente_pdf(obra, identificador, estado, equipo, x, movimientos):
+    """
+    PDF del expediente de la obra (incremento 3, CU-12): datos generales, equipo, contrato, avance, estimaciones,
+    reportes, bitácora, documentos del repositorio e historial. `x` es consulta.expediente(usuario, obra), así que
+    respeta lo que el usuario puede ver; una sección que no se pudo cargar sale con un aviso.
+    """
+    base = getSampleStyleSheet()
+    normal = ParagraphStyle("n", parent=base["Normal"], fontSize=9, leading=12)
+    suave = ParagraphStyle("s", parent=normal, textColor=colors.HexColor("#667085"))
+    h1 = ParagraphStyle("h1", parent=base["Title"], fontSize=17, alignment=0, spaceAfter=2)
+    h2 = ParagraphStyle("h2", parent=base["Heading2"], fontSize=11.5, spaceBefore=10, spaceAfter=3)
+
+    def tabla(filas, anchos, derecha=()):
+        t = Table(filas, colWidths=anchos, repeatRows=1)
+        estilo = [("FONTSIZE", (0, 0), (-1, -1), 8.5), ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+                  ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#F2F4F7")),
+                  ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#d9dde4")), ("VALIGN", (0, 0), (-1, -1), "TOP")]
+        estilo += [("ALIGN", (c, 0), (c, -1), "RIGHT") for c in derecha]
+        t.setStyle(TableStyle(estilo))
+        return t
+
+    def seccion(titulo, clave, armar, vacio):
+        historia.append(_p(titulo, h2))
+        s = x.get(clave) or {"ok": False}
+        if not s["ok"]:
+            historia.append(_p(f"No se pudo cargar esta sección ({titulo.lower()}).", suave))
+            return
+        contenido = armar(s["datos"])
+        historia.extend(contenido if contenido else [_p(vacio, suave)])
+
+    def fecha(d):
+        return f"{d:%d/%m/%Y}" if d else "—"
+
+    buffer = BytesIO()
+    doc = SimpleDocTemplate(
+        buffer, pagesize=letter, leftMargin=1.8 * cm, rightMargin=1.8 * cm, topMargin=1.6 * cm, bottomMargin=1.6 * cm,
+        title=f"Expediente {obra.nombre}", author="Sistema de Obras",
+    )
+    historia = [
+        _p(f"Expediente de la obra · {obra.nombre}", h1),
+        _p(f"Identificador {identificador} · Estado: {estado} · Generado el "
+           f"{_local(timezone.now()):%d/%m/%Y %H:%M}", suave),
+        Spacer(1, 6),
+        tabla([["Dato", "Valor"],
+               ["Ubicación", _p(obra.ubicacion or "—", normal)],
+               ["Inicio oficial", fecha(obra.fecha_inicio_oficial)],
+               ["Fin oficial", fecha(obra.fecha_fin_oficial)],
+               ["Coordenadas", f"{obra.latitud}, {obra.longitud}" if obra.latitud is not None else "—"]],
+              [4.5 * cm, 13.4 * cm]),
+    ]
+
+    historia.append(_p("Equipo de la obra", h2))
+    filas = [["Rol", "Persona", "Correo"]] + [[a.rol.nombre, str(a.usuario), a.usuario.correo] for a in equipo]
+    historia.append(tabla(filas, [5 * cm, 6 * cm, 6.9 * cm]) if len(filas) > 1 else _p("Sin equipo asignado.", suave))
+
+    def _contrato(d):
+        if not d:
+            return None
+        c = d["c"]
+        partes = [tabla([["Dato", "Valor"],
+                         ["Número de contrato", c.numero_contrato], ["Contratista", c.contratista or "—"],
+                         ["RFC", c.contratista_rfc or "—"], ["Monto contratado", _dinero(c.monto_total_contratado)],
+                         ["Anticipo", f"{c.porcentaje_anticipo:g} % · {_dinero(c.monto_anticipo)}"],
+                         ["Fianza del anticipo", c.numero_fianza_anticipo or "—"],
+                         ["Vigencia", f"{fecha(c.fecha_inicio)} – {fecha(c.fecha_fin)}"]], [4.5 * cm, 13.4 * cm])]
+        if d["anticipos"]:
+            partes += [Spacer(1, 4), tabla([["Anticipo", "Monto", "Programado", "Estatus"]] +
+                                           [[a.tipo, _dinero(a.monto), fecha(a.fecha_programada), a.estatus]
+                                            for a in d["anticipos"]], [5 * cm, 4 * cm, 4 * cm, 4.9 * cm], derecha=(1,))]
+        return partes
+    seccion("Contrato", "contrato", _contrato, "La obra todavía no tiene contrato.")
+
+    def _avance(d):
+        filas = [["Indicador", "Valor"],
+                 ["Avance físico programado", f"{d['programado']} %" if d["programado"] is not None else "—"],
+                 ["Avance físico real", f"{d['real']} %" if d["real"] is not None else "—"],
+                 ["Desviación", d.get("texto") or "—"]]
+        f = d.get("financiero")
+        if f:
+            filas += [["Estimado aprobado", f"{_dinero(f['estimado'])} ({f['pct_estimado']} % del contrato)"],
+                      ["Neto pagado en estimaciones", _dinero(f["neto"])]]
+        return [tabla(filas, [6 * cm, 11.9 * cm])]
+    seccion(f"Avance al {fecha(timezone.localdate())}", "avance", _avance, "")
+
+    def _estimaciones(d):
+        if not d["lista"]:
+            return None
+        return [tabla([["Folio", "Tipo", "Periodo", "Importe", "Neto", "Estatus"]] +
+                      [[e.folio, e.tipo, f"{fecha(e.periodo_inicio)} – {fecha(e.fecha_corte)}", _dinero(e.subtotal),
+                        _dinero(e.monto_neto), e.estatus.nombre] for e in d["lista"]],
+                      [2 * cm, 2.6 * cm, 4.2 * cm, 3.1 * cm, 3.1 * cm, 2.9 * cm], derecha=(3, 4))]
+    seccion("Estimaciones", "estimaciones", _estimaciones, "Sin estimaciones.")
+
+    def _reportes(_):
+        filas = [["Reportes", "Total", "Por estatus"]]
+        for clave, nombre in (("diarios", "Diarios"), ("mensuales", "Mensuales")):
+            s = x.get(clave) or {"ok": False}
+            if s["ok"]:
+                conteo = ", ".join(f"{k}: {v}" for k, v in sorted(s["datos"]["conteo"].items())) or "—"
+                filas.append([nombre, str(s["datos"]["n"]), _p(conteo, normal)])
+            else:
+                filas.append([nombre, "—", _p("No se pudo cargar.", suave)])
+        return [tabla(filas, [3.5 * cm, 2 * cm, 12.4 * cm], derecha=(1,))]
+    seccion("Reportes de supervisión", "diarios", _reportes, "")
+
+    def _bitacora(d):
+        if not d["n"]:
+            return None
+        return [_p(f"{d['n']} notas · " + ", ".join(f"{k}: {v}" for k, v in sorted(d["conteo"].items())), normal),
+                Spacer(1, 3),
+                tabla([["Folio", "Tipo", "Descripción", "Estado"]] +
+                      [[str(n.folio), n.tipo.nombre, _p(n.descripcion[:160], normal), n.estado_firma]
+                       for n in d["recientes"]], [1.5 * cm, 3 * cm, 10.4 * cm, 3 * cm])]
+    seccion("Bitácora (notas más recientes)", "bitacora", _bitacora, "Sin notas de bitácora.")
+
+    def _documentos(d):
+        if not d["lista"]:
+            return None
+        return [tabla([["Documento", "Categoría", "Subió", "Fecha"]] +
+                      [[_p(doc.nombre_archivo, normal), doc.categoria, str(doc.usuario_subida),
+                        fecha(_local(doc.fecha_subida))] for doc in d["lista"]],
+                      [7.4 * cm, 3.6 * cm, 4.4 * cm, 2.5 * cm])]
+    seccion("Repositorio de documentos", "documentos", _documentos, "Sin documentos en el repositorio.")
+
+    historia.append(_p("Historial (movimientos más recientes)", h2))
+    if movimientos:
+        historia.append(tabla([["Fecha", "Usuario", "Movimiento"]] +
+                              [[f"{_local(m.action_time):%d/%m/%Y %H:%M}", str(m.user) if m.user else "—",
+                                _p(m.change_message or m.object_repr, normal)] for m in movimientos],
+                              [3 * cm, 4.4 * cm, 10.5 * cm]))
+    else:
+        historia.append(_p("Sin movimientos registrados.", suave))
+
+    doc.build(historia)
+    return buffer.getvalue()
