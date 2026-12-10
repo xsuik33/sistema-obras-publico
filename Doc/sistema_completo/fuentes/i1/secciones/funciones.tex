@@ -1,0 +1,94 @@
+\chapter{Funciones del sistema}\label{i1:cap:funciones}
+
+La aplicación está escrita en Python con Django y separa el trabajo en dos niveles. Las vistas (\cod{obras/views.py}) reciben cada petición del navegador, comprueban que el usuario tenga permiso en la obra y muestran la pantalla; las reglas del negocio viven en módulos aparte, uno por tema, para que la misma regla se aplique igual desde cualquier pantalla. Este capítulo describe las funciones que usa el primer incremento, agrupadas por módulo y en el orden en que intervienen en una obra.
+
+\newcommand{\funcion}[2]{{\ttfamily\scriptsize #1} & #2\\}
+
+\section{Permisos y cuentas}
+Antes de mostrar cualquier pantalla de una obra, la vista pasa por el decorador \cod{requiere\_permiso}, que consulta los roles del usuario en esa obra y rechaza la petición si ninguno da el permiso necesario. Las cuentas (CU-13) se administran con las funciones de \cod{cuentas.py}, que además dejan constancia de cada alta o cambio de rol.
+
+{\small
+\begin{xltabular}{\linewidth}{@{}>{\raggedright\arraybackslash}p{5.4cm}X@{}}
+\caption{Funciones de permisos (\cod{permisos.py}) y cuentas (\cod{cuentas.py})}\label{i1:tab:fn-permisos}\\
+\toprule\sffamily\bfseries Función & \sffamily\bfseries Qué hace\\\midrule\endfirsthead
+\toprule\sffamily\bfseries Función & \sffamily\bfseries Qué hace\\\midrule\endhead
+\bottomrule\endfoot
+\funcion{roles\_en(usuario, obra)}{Devuelve los roles que tiene el usuario en la obra.}
+\funcion{puede(usuario, obra, permiso)}{Indica si alguno de los roles del usuario en la obra da el permiso pedido. Los administradores del sistema tienen todos, menos el de crear reportes.}
+\funcion{es\_administrador(usuario, obra)}{Indica si la persona es administradora de esa obra o de todo el sistema.}
+\funcion{obras\_de(usuario)}{Lista solo las obras en las que el usuario participa.}
+\funcion{requiere\_permiso(permiso)}{Decorador de las vistas: exige sesión iniciada y el permiso en la obra de la dirección.}
+\funcion{puede\_administrar\_cuentas(\allowbreak usuario)}{Indica si la persona puede entrar a la sección Usuarios.}
+\funcion{obras\_administradas(usuario)}{Obras en las que la persona puede asignar roles.}
+\funcion{registrar\_accion(...)}{Guarda en el historial quién dio de alta una cuenta o cambió un rol, y cuándo.}
+\end{xltabular}}
+
+\section{Reportes diarios}
+El módulo \cod{reportes.py} contiene las reglas de CU-03 y CU-06: quién puede ver y editar un reporte, cómo pasa de borrador a revisión, cómo se registra la decisión del Residente y cómo se calcula el atraso contra el programa de obra. El cálculo del avance programado en una fecha cualquiera se hace interpolando en línea recta entre los puntos que capturó el Supervisor.
+
+{\small
+\begin{xltabular}{\linewidth}{@{}>{\raggedright\arraybackslash}p{5.4cm}X@{}}
+\caption{Funciones de los reportes diarios (\cod{reportes.py})}\label{i1:tab:fn-reportes}\\
+\toprule\sffamily\bfseries Función & \sffamily\bfseries Qué hace\\\midrule\endfirsthead
+\toprule\sffamily\bfseries Función & \sffamily\bfseries Qué hace\\\midrule\endhead
+\bottomrule\endfoot
+\funcion{puede\_ver(usuario, obra, reporte)}{Un borrador solo lo ven su autor y los administradores; lo enviado lo ve toda la obra.}
+\funcion{puede\_editar(usuario, obra, reporte)}{Permite editar al autor mientras el reporte no esté aprobado.}
+\funcion{enviar\_a\_revision(reporte, autor)}{Pasa el reporte a \estatus{Pendiente}, borra decisiones anteriores y avisa al Residente por correo.}
+\funcion{roles\_que\_decide(usuario, obra, reporte)}{Roles con los que el usuario puede aprobar o rechazar ese reporte en este momento.}
+\funcion{registrar\_decision(...)}{Guarda la aprobación o el rechazo con su comentario, recalcula el estatus y avisa al Supervisor.}
+\funcion{estado\_legible(reporte)}{Texto para la pantalla: quién aprobó, quién rechazó y quién falta.}
+\funcion{pendientes\_de(usuario)}{Reportes que esperan algo del usuario, separados en \enquote{por revisar} y \enquote{por corregir}.}
+\funcion{interpolar(puntos, fecha)}{Avance programado en una fecha, interpolando entre los puntos del programa.}
+\funcion{programado\_en(obra, fecha)}{Avance programado de la obra en esa fecha.}
+\funcion{desviacion(reporte)}{Diferencia entre el avance real del reporte y el programado a su fecha.}
+\funcion{dias\_atraso(obra, fecha, avance)}{Cuántos días va atrasado el avance real respecto al programa.}
+\funcion{atraso\_critico(...)}{Indica si el atraso obliga a documentar la causa en el reporte.}
+\funcion{avisar\_correccion(...)}{Avisa al Supervisor y a los validadores cuando el Administrador cambia una decisión (CU-14).}
+\end{xltabular}}
+
+\section{Reportes mensuales}
+El módulo \cod{mensuales.py} atiende CU-04 y CU-07. Su función central es \cod{consolidar}, que reúne los reportes diarios del mes en un resumen; cuando el Residente aprueba el reporte mensual, ese resumen se guarda tal cual en la base de datos para que las cifras ya no cambien aunque después se corrija algún reporte diario.
+
+{\small
+\begin{xltabular}{\linewidth}{@{}>{\raggedright\arraybackslash}p{5.4cm}X@{}}
+\caption{Funciones de los reportes mensuales (\cod{mensuales.py})}\label{i1:tab:fn-mensuales}\\
+\toprule\sffamily\bfseries Función & \sffamily\bfseries Qué hace\\\midrule\endfirsthead
+\toprule\sffamily\bfseries Función & \sffamily\bfseries Qué hace\\\midrule\endhead
+\bottomrule\endfoot
+\funcion{periodo(reporte)}{Primer y último día del mes que cubre el reporte.}
+\funcion{consolidar(reporte)}{Resume los reportes diarios del mes: avance físico al corte según el último reporte aprobado, días sin reporte y reportes sin aprobar, que muestra como advertencias.}
+\funcion{datos(reporte)}{Devuelve las cifras guardadas si el reporte ya se aprobó, o las calcula en ese momento si no.}
+\funcion{enviar\_a\_revision(reporte, autor)}{Pasa el reporte a \estatus{Pendiente} y avisa al Residente.}
+\funcion{registrar\_decision(...)}{Guarda la decisión del Residente y recalcula el estatus.}
+\funcion{puede\_editar(usuario, obra, reporte)}{Permite editar al autor mientras el reporte no esté aprobado.}
+\funcion{pendientes\_de(usuario)}{Reportes mensuales por revisar o por corregir del usuario.}
+\funcion{nombre\_mes(reporte)}{Nombre del mes y año para mostrarlo en pantalla y en el PDF.}
+\end{xltabular}}
+
+\section{Bitácora de obra}
+El módulo \cod{bitacora.py} atiende CU-09 y CU-10. Una nota necesita la firma de cada rol de campo que tenga al menos una persona activa en la obra; el folio lo asigna la base de datos y nunca se repite, aunque una nota se borre.
+
+{\small
+\begin{xltabular}{\linewidth}{@{}>{\raggedright\arraybackslash}p{5.4cm}X@{}}
+\caption{Funciones de la bitácora (\cod{bitacora.py})}\label{i1:tab:fn-bitacora}\\
+\toprule\sffamily\bfseries Función & \sffamily\bfseries Qué hace\\\midrule\endfirsthead
+\toprule\sffamily\bfseries Función & \sffamily\bfseries Qué hace\\\midrule\endhead
+\bottomrule\endfoot
+\funcion{crear\_nota(...)}{Guarda la nota, la firma su autor y avisa a los demás firmantes.}
+\funcion{roles\_requeridos(obra, vigentes)}{Roles cuya firma hace falta para que la nota quede firmada.}
+\funcion{roles\_que\_firma(usuario, obra, nota)}{Roles con los que el usuario puede firmar o rechazar la nota.}
+\funcion{registrar\_firma(...)}{Guarda la firma o el rechazo de un rol y recalcula el estado de la nota.}
+\funcion{firmas\_vigentes(nota)}{Última decisión de cada rol sobre la nota.}
+\funcion{estado\_legible(nota)}{Texto para la pantalla: quién firmó, quién rechazó y quién falta.}
+\funcion{puede\_editar(usuario, obra, nota)}{El autor puede editarla mientras nadie más la haya firmado, o para corregirla si se rechazó.}
+\funcion{guardar\_correccion(...)}{Guarda la edición; si la nota estaba rechazada vuelve a \estatus{Pendiente} y se piden las firmas de nuevo.}
+\funcion{puede\_borrar(usuario, obra, nota)}{El autor puede borrarla mientras nadie más haya decidido sobre ella.}
+\funcion{pendientes\_de(usuario)}{Notas por firmar o por corregir del usuario.}
+\end{xltabular}}
+
+\section{Servicios de apoyo}
+Dos módulos dan servicio a todos los anteriores. \cod{correo.py} envía los avisos por correo mediante la API de Brevo con la función \cod{notificar}, que nunca detiene la operación del usuario: si el correo falla, solo lo registra en el log. \cod{pdf.py} genera los PDF descargables con \cod{reporte\_diario\_pdf} y \cod{reporte\_mensual\_pdf}. Además, la vista \cod{salud} responde en \cod{/salud/} para que Render compruebe que el servicio y la base de datos están en línea.
+
+\section{Vistas por caso de uso}
+\begin{sloppypar}Cada caso de uso tiene sus propias vistas, que son las que llaman a las funciones anteriores. Las cuentas usan \cod{usuarios\_lista}, \cod{usuario\_nuevo}, \cod{usuario\_detalle} y \cod{roles\_obra}; el catálogo usa \cod{catalogo\_ver} y \cod{catalogo\_editar}; los reportes diarios usan \cod{reportes\_lista}, \cod{reporte\_nuevo}, \cod{reporte\_editar}, \cod{reporte\_detalle}, \cod{reporte\_validar} y \cod{reporte\_pdf}, junto con \cod{programa\_ver} y \cod{programa\_editar} para el programa de obra; los mensuales usan las vistas equivalentes \cod{mensuales\_lista}, \cod{mensual\_nuevo}, \cod{mensual\_editar}, \cod{mensual\_detalle}, \cod{mensual\_validar} y \cod{mensual\_pdf}; y la bitácora usa \cod{bitacora\_lista}, \cod{nota\_nueva}, \cod{nota\_detalle}, \cod{nota\_editar}, \cod{nota\_borrar} y \cod{nota\_firmar}. La sección Pendientes (\cod{pendientes}) junta lo que cada usuario tiene por hacer, y \cod{validaciones} y \cod{validacion\_cambiar} forman el módulo con el que el Administrador corrige decisiones.\end{sloppypar}

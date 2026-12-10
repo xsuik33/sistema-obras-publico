@@ -1,0 +1,121 @@
+\chapter{Despliegue}\label{i2c:cap:despliegue2}
+
+El segundo incremento se publica en el mismo sitio y con la misma base de datos que el primero, así que el diagrama de despliegue no cambia: el navegador entra por HTTPS al servicio web de Render, donde Gunicorn ejecuta Django; los datos viven en PostgreSQL en Supabase, los avisos salen por la API de Brevo y la e.firma se emite y se usa con el núcleo del mini proyecto \cod{servicio\_efirma}. Lo único que cambia es la rama que publica Render, que pasa de \cod{incremento-1} a \cod{incremento-2}, y el script \cod{db/cu02b\_efirma\_estimaciones.sql}, que se corre una vez en el editor SQL de Supabase. Los documentos de soporte de las estimaciones se guardan en Supabase Storage cuando el servicio tiene configuradas las variables \cod{SUPABASE\_URL} y \cod{SUPABASE\_SERVICE\_KEY}; sin ellas se guardan en el disco del servidor, que en el plan gratuito de Render se borra en cada despliegue.
+
+\chapter{Secuencia de una estimación}\label{i2c:cap:secuencia2}
+
+La \cref{i2c:fig:seq-estimacion} muestra el recorrido completo de una estimación. El Superintendente la captura y sube sus números generadores; al enviarla, el sistema comprueba que no falte nada, la deja \estatus{Pendiente} y avisa al Supervisor. El Supervisor la aprueba o la rechaza; después el Residente da la validación final de la misma forma. Cada decisión queda en \cod{validaciones\_estimaciones} con usuario, rol, fecha y comentarios, y el PDF la muestra. Las estimaciones no se firman con e.firma: esa firma es solo de la bitácora.
+
+\tikzset{
+  part/.style={draw=black!70,fill=grisfondo,font=\sffamily\scriptsize\bfseries,minimum width=2.1cm,minimum height=0.65cm,align=center},
+  vida/.style={draw=black!40,dashed,line width=0.5pt},
+  msj/.style={-{Stealth[length=2mm]},line width=0.6pt,draw=black!75},
+  resp/.style={-{Stealth[length=2mm]},line width=0.6pt,draw=black!55,dashed},
+  tm/.style={font=\sffamily\tiny,above,inner sep=1.5pt,align=center},
+  marco/.style={draw=black!50,line width=0.5pt},
+}
+\newcommand{\msg}[4]{\draw[msj] (#2,#1) -- node[tm]{#4} (#3,#1);}
+\newcommand{\rsp}[4]{\draw[resp] (#2,#1) -- node[tm]{#4} (#3,#1);}
+\newcommand{\self}[3]{\draw[msj] (#2,#1) -- ++(0.45,0) -- ++(0,-0.35) -- ++(-0.45,0); \node[font=\sffamily\tiny,anchor=west,align=left] at (#2+0.5,#1-0.17) {#3};}
+
+\begin{figure}[p]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \foreach \x/\n in {0/Superintendente,2.6/Supervisor,5.2/Residente,7.8/Django y\\estimaciones.py,10.6/pdf.py,13.2/PostgreSQL}
+    \node[part] at (\x,0) {\n};
+  \foreach \x in {0,2.6,5.2,7.8,10.6,13.2} \draw[vida] (\x,-0.33) -- (\x,-17.2);
+  \msg{-0.9}{0}{7.8}{captura periodo y cantidades por concepto}
+  \msg{-1.4}{7.8}{13.2}{INSERT estimación y renglones}
+  \self{-1.75}{13.2}{disparadores: importe,\\subtotal, IVA, neto}
+  \rsp{-2.6}{13.2}{7.8}{cifras calculadas}
+  \self{-2.9}{7.8}{recalcular(): amortización\\y retención por atraso}
+  \msg{-3.8}{0}{7.8}{sube números generadores}
+  \msg{-4.4}{0}{7.8}{«Enviar a revisión»}
+  \self{-4.75}{7.8}{faltantes\_para\_enviar() vacía}
+  \msg{-5.6}{7.8}{13.2}{estatus Pendiente}
+  \draw[msj,dotted] (7.8,-6.1) -- node[tm]{correo «Estimación por revisar»} (2.6,-6.1);
+  % Supervisor
+  \draw[marco] (-0.7,-6.5) rectangle (14.2,-8.9);
+  \node[font=\sffamily\tiny\bfseries,fill=white,draw=black!50,anchor=north west,inner sep=2pt] at (-0.7,-6.5) {alt};
+  \node[font=\sffamily\tiny,anchor=west] at (0.1,-6.77) {[el Supervisor aprueba]};
+  \msg{-7.2}{2.6}{7.8}{«Aprobar» + comentarios}
+  \msg{-7.8}{7.8}{13.2}{INSERT validación · estatus En revisión}
+  \draw[black!50,dashed] (-0.7,-8.6) -- (14.2,-8.6);
+  \node[font=\sffamily\tiny,anchor=west] at (0.1,-8.78) {[rechazo: regresa al Superintendente con el comentario]};
+  \draw[msj,dotted] (7.8,-9.4) -- node[tm]{correo «Estimación por validar»} (5.2,-9.4);
+  % Residente
+  \msg{-10.2}{5.2}{7.8}{«Aprobar» + comentarios}
+  \msg{-10.8}{7.8}{13.2}{INSERT validación · estatus Aprobado}
+  \draw[msj,dotted] (7.8,-11.9) -- node[tm]{correo «Estimación aprobada»} (0,-11.9);
+  % PDF
+  \msg{-12.9}{0}{7.8}{descarga el PDF}
+  \msg{-13.3}{7.8}{13.2}{conceptos, importes y validaciones}
+  \rsp{-13.7}{13.2}{7.8}{datos}
+  \msg{-14.1}{7.8}{10.6}{estimacion\_pdf(carátula, conceptos)}
+  \rsp{-14.5}{10.6}{7.8}{PDF}
+  \rsp{-15.0}{7.8}{0}{PDF con las dos aprobaciones}
+  % Administrador
+  \draw[marco] (-0.7,-15.4) rectangle (14.2,-16.9);
+  \node[font=\sffamily\tiny\bfseries,fill=white,draw=black!50,anchor=north west,inner sep=2pt] at (-0.7,-15.4) {opt};
+  \node[font=\sffamily\tiny,anchor=west] at (0.1,-15.67) {[el Administrador corrige una decisión (CU-16 / CU-17)]};
+  \node[font=\sffamily\tiny,anchor=west,align=left] at (0.1,-16.3) {cambia el estatus con motivo obligatorio; se registra como validación\\y se avisa por correo al Superintendente, al Supervisor y al Residente};
+\end{tikzpicture}}
+\caption{Secuencia de creación, revisión y PDF de una estimación}\label{i2c:fig:seq-estimacion}
+\end{figure}
+
+\chapter{Pruebas del incremento}\label{i2c:cap:pruebas2}
+
+El incremento se comprueba con las mismas pruebas automáticas del primero más las de las estimaciones. Cada prueba crea una base de datos PostgreSQL temporal con el esquema completo y los scripts incrementales, actúa como un usuario con un rol concreto y revisa el resultado. En la ejecución del 25 de noviembre de 2026 corrieron \textbf{171 pruebas y todas pasaron}: las 149 del primer incremento, que confirman que no se rompió nada, y las 22 de las estimaciones que resume el \cref{i2c:tab:pruebas2}.
+
+{\small
+\begin{xltabular}{\linewidth}{|>{\raggedright\arraybackslash}p{2.8cm}|X|c|c|}
+\caption{Pruebas de las estimaciones (\cod{obras/tests/test\_estimaciones.py})}\label{i2c:tab:pruebas2}\\
+\hline
+\rowcolor{gray!25}\textbf{Grupo} & \textbf{Qué se comprueba} & \textbf{Pruebas} & \textbf{Resultado}\\\hline\endfirsthead
+\hline
+\rowcolor{gray!25}\textbf{Grupo} & \textbf{Qué se comprueba} & \textbf{Pruebas} & \textbf{Resultado}\\\hline\endhead
+CU-02 Captura & Cálculo de importes, amortización e IVA al guardar; corte anterior al inicio y cantidades inválidas; el administrador no crea estimaciones; el excedente exige una nota de bitácora firmada; solo una estimación abierta por contrato; el borrador es privado; los documentos se validan por su contenido. & 7 & Pasaron\\\hline
+CU-05 y CU-08 Flujo & Flujo completo con rechazo del Supervisor, corrección y reenvío (ya no existe «con observaciones»), y aprobación del Residente con sus correos; rechazo del Residente. & 2 & Pasaron\\\hline
+CU-16 y CU-17 & El Administrador cambia una decisión desde Validaciones solo con motivo. & 1 & Pasaron\\\hline
+Retención por atraso & Se retiene cuando la obra va atrasada y se devuelve cuando se recupera; un atraso no imputable no retiene. & 2 & Pasaron\\\hline
+Aprobación y PDF & Supervisor y Residente aprueban sin e.firma y sin PIN; el detalle no pide PIN; el rechazo regresa al Superintendente; el PDF se descarga. & 4 & Pasaron\\\hline
+Periodo y amortización & Un periodo de más de un mes se acepta; una normal no se traslapa con otra normal y las extraordinarias y adicionales sí; la amortización capturada se respeta, vacía usa el porcentaje, cero es válida y no puede pasar del saldo; al editar se guardan el tipo y la amortización. & 8 & Pasaron\\\hline
+Carátula & Los datos de la carátula (RFC, fianza del anticipo, tipo, acumulados, saldos y amortización acumulada) salen bien con una y con dos estimaciones; el saldo de cada concepto; el detalle muestra la carátula; el RFC se valida; los tipos son Normal, Adicional o Extraordinaria. & 5 & Pasaron\\\hline
+\multicolumn{2}{|r|}{\textbf{Total del incremento 2}} & \textbf{29} & \textbf{Pasaron}\\\hline
+\end{xltabular}}
+
+\chapter{Cronograma}\label{i2c:cap:cronograma2}
+
+La \cref{i2c:fig:cronograma2} actualiza el cronograma. El primer incremento se entregó el 19 de noviembre y el segundo queda listo el 25 de noviembre; el tercero y el cierre conservan las fechas propuestas, que se ajustarán a las que marque el profesor.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,
+  et/.style={font=\sffamily\scriptsize,anchor=east,inner sep=0pt},
+  sem/.style={font=\sffamily\tiny,text=black!60}]
+  \foreach \i/\f in {1/19 oct,2/26 oct,3/2 nov,4/9 nov,5/16 nov,6/23 nov,7/30 nov,8/7 dic,9/14 dic,10/21 dic}{
+    \node[sem] at (4.5+\i-0.5,0.35) {\f};
+    \draw[black!12] (4.5+\i-1,0.15) -- (4.5+\i-1,-8.2);}
+  \draw[black!12] (14.5,0.15) -- (14.5,-8.2);
+  \newcommand{\tarea}[5]{\node[et] at (4.3,-0.45*#1) {#2};
+    \fill[#5,rounded corners=1.5pt] (4.5+#3-1,-0.45*#1-0.17) rectangle ++(#4,0.34);}
+  \node[font=\sffamily\scriptsize\bfseries,anchor=west] at (0,-0.1) {Incremento 1 · entregado};
+  \tarea{1}{Análisis, diseño y programación}{1}{4.0}{guinda!75}
+  \tarea{2}{Pruebas y entrega}{4.5}{1.0}{guinda!75}
+  \node[font=\sffamily\scriptsize\bfseries,anchor=west] at (0,-1.45) {Incremento 2 · listo};
+  \tarea{4}{Análisis de estimaciones}{5.4}{0.4}{azulinfo!70}
+  \tarea{5}{PDF, carátula y programación}{5.6}{0.6}{azulinfo!70}
+  \tarea{6}{Pruebas y documentos}{6.0}{0.3}{azulinfo!70}
+  \node[font=\sffamily\scriptsize\bfseries,anchor=west] at (0,-3.25) {Incremento 3};
+  \tarea{8}{Documentos y evidencias}{7.2}{1.0}{verdeok!70}
+  \tarea{9}{Expediente e historial}{7.8}{1.0}{verdeok!70}
+  \tarea{10}{Pruebas y publicación}{8.6}{0.7}{verdeok!70}
+  \node[font=\sffamily\scriptsize\bfseries,anchor=west] at (0,-5.05) {Cierre};
+  \tarea{12}{Documento final}{8.8}{1.2}{gristexto!60}
+  \tarea{13}{Presentación}{9.6}{0.5}{gristexto!60}
+  \draw[rojo,line width=0.8pt,dashed] (9.85,0.15) -- (9.85,-6.3);
+  \node[font=\sffamily\tiny\bfseries,text=rojo,anchor=north] at (9.85,-6.35) {hoy · 25 nov};
+\end{tikzpicture}
+\caption{Cronograma actualizado con el segundo incremento}\label{i2c:fig:cronograma2}
+\end{figure}

@@ -1,0 +1,118 @@
+\casouso{CU-13}{Administrador}{Crear cuentas para cada rol}
+{Permite crear cuentas, asignar su rol en cada obra y definir la contraseña inicial; también modificar o desactivar cuentas.}
+{\item El Administrador abre el módulo de usuarios y elige una cuenta nueva.
+ \item Captura nombre, apellidos, correo, contraseña inicial y, opcionalmente, la obra y el rol.
+ \item Confirma.
+ \item El sistema valida los datos, guarda la cuenta, aplica los permisos del rol y registra la acción.}
+{\item \textbf{3a. Correo ya registrado o datos inválidos:} el sistema indica el error y no guarda la cuenta.
+ \item \textbf{Modificar o desactivar:} el Administrador cambia datos, roles o estado; una cuenta desactivada ya no puede iniciar sesión.}
+{\item Sesión activa con rol de Administrador.}
+{\item La cuenta queda creada o actualizada con los permisos de su rol.
+ \item La acción queda en el historial de la cuenta.}
+{RF-23, RF-24}
+
+\casouso{CU-01}{Superintendente}{Crear catálogo de conceptos}
+{Permite registrar el catálogo de conceptos de la obra (clave, capítulo, descripción, unidad, cantidad y precio unitario), que sirve de base para el seguimiento de los trabajos y las estimaciones.}
+{\item El Superintendente abre el catálogo de la obra.
+ \item El sistema muestra el contrato y la tabla de captura.
+ \item El Superintendente captura cada concepto; el sistema calcula el importe de cada renglón y el total.
+ \item El Superintendente confirma el registro.
+ \item El sistema valida los datos, guarda el catálogo y lo asocia a la obra; muestra la diferencia entre el total del catálogo y el monto del contrato.}
+{\item \textbf{4a. Datos incompletos o inválidos:} el sistema marca los campos con error y no guarda hasta que se corrijan.
+ \item \textbf{4b. Clave repetida:} el sistema avisa que la clave ya existe y solicita otra.
+ \item \textbf{Catálogo en uso:} si ya hay estimaciones con el catálogo, no se puede modificar; los cambios se tramitan como reprogramación o trabajo adicional, sin modificar los montos del contrato.}
+{\item Sesión activa con rol de Superintendente.
+ \item La obra y su contrato están registrados.}
+{\item El catálogo queda guardado y asociado a la obra.
+ \item Los conceptos quedan disponibles para las estimaciones del incremento 2.}
+{RF-07, RF-08}
+
+\casouso{CU-03}{Supervisor}{Crear reportes diarios}
+{Permite registrar el reporte diario de la obra con el avance físico real, la jornada, el clima, las actividades, las incidencias, las notas de bitácora del día.}
+{\item El Supervisor abre los reportes diarios de la obra y elige uno nuevo.
+ \item El sistema muestra el formulario con la fecha del día.
+ \item El Supervisor captura la jornada (inicio y fin), el clima, la temperatura, el avance físico real, las actividades y las observaciones, y elige en un menú desplegable las notas de bitácora relacionadas.
+ \item El sistema calcula la desviación contra el programa (atraso o adelanto, en puntos y en días) y el resumen financiero.
+ \item El Supervisor guarda el borrador y lo envía a revisión.
+ \item El sistema lo guarda como \estatus{Pendiente}, avisa al Residente y permite descargar el PDF.}
+{\item \textbf{4a. Atraso crítico:} si el avance va un día o más detrás del programa, el sistema exige documentar la causa y si se solicita reprogramación o retención.
+ \item \textbf{6a. Información incompleta o incorrecta:} el sistema indica cada campo con error (jornada, clima, temperatura entre $-20$ y 55\,°C, actividades, avance entre 0 y 100\,\%) y no guarda hasta que se corrija.
+ \item \textbf{Fecha futura o repetida:} en cuanto se elige la fecha, el sistema avisa si es posterior al día actual, anterior al inicio de la obra o si ya existe un reporte de la obra para ese día, y no lo guarda.
+ \item \textbf{Avance menor al anterior:} el avance físico es acumulado; no puede ser menor que el de un reporte de un día anterior ni mayor que el de uno posterior.}
+{\item Sesión activa con rol de Supervisor (el Administrador no elabora reportes).
+ \item La obra está registrada; para calcular la desviación, tiene programa de obra.}
+{\item El reporte queda en el historial de la obra y se avisa a los validadores.
+ \item Al aprobarse, el avance físico actualiza el seguimiento del contrato.}
+{RF-09, RF-11, RF-16, RF-22}
+
+\casouso{CU-06}{Residente}{Validar reportes diarios}
+{Permite al Residente revisar los reportes diarios del Supervisor y aprobarlos o rechazarlos; decide una sola vez.}
+{\item El validador abre un reporte \estatus{Pendiente} desde su bandeja.
+ \item El sistema muestra avance, desviación, actividades, y notas vinculadas.
+ \item El validador revisa la información.
+ \item El validador aprueba o rechaza con comentarios.
+ \item El sistema registra la decisión con usuario, rol, fecha y comentarios.}
+{\item \textbf{4a. Reporte rechazado:} regresa al Supervisor con el motivo; al corregirlo vuelve a revisión.}
+{\item Sesión activa con rol de Residente.
+ \item Existe un reporte diario enviado a revisión.}
+{\item El reporte queda \estatus{Aprobado} o \estatus{Rechazado}.
+ \item Se avisa al Supervisor del resultado.}
+{RF-17}
+
+\casouso{CU-09}{Superintendente, Supervisor, Residente}{Hacer notas de bitácora}
+{Permite registrar notas en la bitácora de la obra (instrucciones, solicitudes, avances, incidencias y otras), con su tipo y nota relacionada.}
+{\item El usuario abre la bitácora de la obra y elige una nota nueva.
+ \item El usuario captura el tipo, la descripción y, si responde a otra, la nota relacionada.
+ \item El usuario confirma el registro.
+ \item El sistema asigna el folio consecutivo, guarda la nota firmada por su autor y queda pendiente de las demás firmas.}
+{\item \textbf{3a. Datos incompletos:} el sistema indica la información faltante y no guarda la nota.
+ \item \textbf{Corrección:} el autor puede editarla o borrarla mientras nadie más la haya firmado; el folio borrado no se reutiliza.}
+{\item Sesión activa con rol de Superintendente, Supervisor o Residente.
+ \item La obra está registrada.}
+{\item La nota queda en la bitácora con estado \estatus{Pendiente}.
+ \item Se avisa a los demás firmantes.}
+{RF-12, RF-22}
+
+\casouso{CU-10}{Superintendente, Supervisor, Residente}{Firmar notas de bitácora}
+{Permite firmar o rechazar una nota de bitácora para dejar constancia de que se revisó y si se está de acuerdo con su contenido.}
+{\item El usuario consulta las notas pendientes de firma.
+ \item El usuario abre una nota y revisa su contenido.
+ \item El usuario firma o la rechaza con motivo.
+ \item El sistema registra la firma con usuario, rol, fecha y hora, y actualiza el estado.}
+{\item \textbf{3a. Usuario no autorizado:} el sistema no permite firmar e informa el motivo.
+ \item \textbf{3b. Nota rechazada:} regresa al autor; al corregirla se reinician las firmas.
+ \item \textbf{Firma pendiente:} la nota permanece \estatus{Pendiente} y sigue en la bandeja de quien debe firmar.}
+{\item Sesión activa con rol de Superintendente, Supervisor o Residente.
+ \item Existe una nota pendiente de firma.}
+{\item Con todas las firmas queda \estatus{Firmada} y ya no puede modificarse.
+ \item Cada firma queda en el historial.}
+{RF-13}
+
+\casouso{CU-04}{Supervisor}{Crear reportes mensuales}
+{Permite consolidar los reportes diarios de un mes en un reporte mensual con el avance acumulado y la bitácora del periodo.}
+{\item El Supervisor elige el mes a reportar.
+ \item El sistema consolida los reportes diarios, el avance físico y financiero acumulado y las notas de bitácora del periodo, y muestra las advertencias.
+ \item El Supervisor agrega el resumen, las observaciones.
+ \item El Supervisor revisa la vista previa y lo envía.
+ \item El sistema lo guarda como \estatus{Pendiente}, avisa a los validadores y permite descargar el PDF. Al aprobarse, las cifras quedan congeladas.}
+{\item \textbf{2a. Faltan reportes diarios en el periodo:} el sistema lo advierte con los días faltantes; el Supervisor decide si los completa antes de continuar.
+ \item \textbf{3a. Información incompleta:} el Supervisor completa los datos o guarda el reporte como borrador.}
+{\item Sesión activa con rol de Supervisor.
+ \item Existen reportes diarios registrados en el mes.}
+{\item El reporte mensual queda \estatus{Pendiente} y se avisa a los validadores.}
+{RF-16, RF-19}
+
+\casouso{CU-07}{Residente}{Validar reportes mensuales}
+{Permite al Residente revisar y validar los reportes mensuales del Supervisor.}
+{\item El validador abre un reporte mensual pendiente.
+ \item El sistema muestra el consolidado del mes, las observaciones.
+ \item El validador revisa la información.
+ \item El validador aprueba o rechaza con comentarios.
+ \item El sistema registra la decisión con usuario, rol, fecha y comentarios.}
+{\item \textbf{4a. Reporte rechazado:} regresa al Supervisor con el motivo para su corrección.}
+{\item Sesión activa con rol de Residente.
+ \item Existe un reporte mensual enviado a revisión.}
+{\item El reporte queda \estatus{Aprobado} o \estatus{Rechazado}; al aprobarse se congelan sus cifras.
+ \item Se avisa al Supervisor y, si se aprueba, a los Directivos.}
+{RF-17}
+

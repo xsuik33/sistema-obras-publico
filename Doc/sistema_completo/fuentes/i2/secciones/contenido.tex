@@ -1,0 +1,150 @@
+\chapter{Alcance del segundo incremento}\label{i2:cap:alcance}
+
+El segundo incremento agrega el control financiero de la obra sobre lo que dejó funcionando el primero. Con él, el Superintendente presenta las estimaciones de los trabajos ejecutados en cada periodo, el Supervisor las revisa, el Residente les da la validación final y el Administrador puede corregir una decisión dejando el motivo. Cada decisión queda registrada con quién la tomó, su rol, la fecha y sus comentarios, y cada estimación se puede descargar en un PDF con su carátula, sus conceptos, sus importes y sus aprobaciones. La e.firma del sistema se queda solo en la bitácora; las estimaciones no se firman con ella. El incremento también incluye la captura del contrato y de sus anticipos, que son la base de los importes, y los documentos de soporte de cada estimación, como los números generadores.
+
+{\sloppy El incremento se publica en el mismo sitio y con la misma base de datos que el primero (\cod{https://sistema-obrasinc.onrender.com}), así que usa las mismas cuentas, obras, catálogos de conceptos, reportes y e.firmas; solo se agregan las pantallas y las tablas de las estimaciones. El código vive en la rama \cod{incremento-2} del repositorio \cod{xsuik33/sistema-obras}, y la rama \cod{incremento-1} se conserva tal como se entregó.\par}
+
+\begin{table}[h]
+\centering\small
+\caption{Casos de uso del segundo incremento}\label{i2:tab:cu-inc2}
+\rowcolors{2}{grisfondo}{white}
+\begin{tabularx}{\linewidth}{@{}>{\sffamily\bfseries}l X l@{}}
+\toprule
+\sffamily\bfseries Caso de uso & \sffamily\bfseries Nombre & \sffamily\bfseries Actor\\\midrule
+CU-02 & Crear estimaciones & Superintendente\\
+CU-05 & Validar estimaciones del Superintendente & Supervisor\\
+CU-08 & Validar estimaciones del Supervisor & Residente\\
+CU-16 & Cambiar estatus de validaciones de estimaciones del Superintendente & Administrador\\
+CU-17 & Cambiar estatus de validaciones de estimaciones del Residente & Administrador\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Contenido de la estimación}
+
+Cada estimación lleva una carátula con los datos generales del contrato y los importes del periodo, y el detalle de cada concepto estimado. La \cref{i2:tab:contenido-est} enumera lo que debe llevar y de dónde sale cada dato: los que vienen del contrato o de la propia estimación son \emph{consultas}, y los acumulados y saldos son \emph{cálculos} que el sistema hace al mostrarla o al generar el PDF. Los acumulados toman en cuenta las estimaciones anteriores del mismo contrato, que siempre están aprobadas porque solo puede haber una abierta a la vez.
+
+{\small
+\begin{xltabular}{\linewidth}{|c|>{\raggedright\arraybackslash}p{4.3cm}|c|X|}
+\caption{Datos de la estimación y su origen}\label{i2:tab:contenido-est}\\
+\hline
+\rowcolor{gray!25}\textbf{\#} & \textbf{Dato} & \textbf{Origen} & \textbf{De dónde sale}\\\hline\endfirsthead
+\hline
+\rowcolor{gray!25}\textbf{\#} & \textbf{Dato} & \textbf{Origen} & \textbf{De dónde sale}\\\hline\endhead
+\rowcolor{gray!10}\multicolumn{4}{|l|}{\textbf{Carátula}}\\\hline
+1 & No. de contrato & Consulta & \cod{contratos.numero\_contrato}\\\hline
+2 & Razón social del contratista & Consulta & \cod{contratos.contratista}\\\hline
+3 & RFC del contratista & Consulta & \cod{contratos.contratista\_rfc}\\\hline
+4 & No. de fianza del anticipo & Consulta & \cod{contratos.numero\_fianza\_anticipo}\\\hline
+5 & Fecha & Consulta & Fecha de presentación de la estimación (la de hoy mientras es borrador).\\\hline
+6 & No. de estimación & Consulta & \cod{estimaciones.numero\_estimacion} y su folio \cod{EST-001}\ldots\\\hline
+7 & Tipo de estimación & Consulta & Normal, Adicional o Extraordinaria (\cod{estimaciones.tipo}).\\\hline
+8 & Monto del anticipo & Consulta & \cod{contratos.monto\_anticipo} (monto del contrato por el porcentaje de anticipo).\\\hline
+9 & Monto del contrato & Consulta & \cod{contratos.monto\_total\_contratado}\\\hline
+10 & Importe estimado & Cálculo & Suma de los importes de los conceptos (cantidad estimada por precio unitario).\\\hline
+11 & Acumulado anterior & Consulta & Suma del importe de las estimaciones anteriores del contrato.\\\hline
+12 & Acumulado actual & Cálculo & Acumulado anterior más el importe estimado.\\\hline
+13 & Saldo por estimar & Cálculo & Monto del contrato menos el acumulado actual.\\\hline
+14 & Amortización del anticipo & Consulta & \cod{estimaciones.amortizacion\_anticipo} (importe por el porcentaje de anticipo).\\\hline
+ & Amortización acumulada anterior & Consulta & Suma de la amortización de las estimaciones anteriores.\\\hline
+ & Amortización acumulada actual & Cálculo & Acumulada anterior más la de esta estimación.\\\hline
+ & Saldo por amortizar & Cálculo & Monto del anticipo menos la amortización acumulada actual.\\\hline
+ & IVA & Cálculo & Importe menos amortización, por el porcentaje de IVA del contrato.\\\hline
+ & Retención por atraso & Cálculo & Porcentaje de retención por atraso sobre el importe atrasado contra el programa (LOPSRM, art.~46 Bis).\\\hline
+ & Retención SFP & Cálculo & Importe por el porcentaje del contrato para la Secretaría de la Función Pública (cinco al millar, 0.5\,\%).\\\hline
+ & Total & Cálculo & Importe $-$ amortización $+$ IVA $-$ retención SFP $-$ retención por atraso $+$ devolución de retención.\\\hline
+\rowcolor{gray!10}\multicolumn{4}{|l|}{\textbf{Detalle de cada concepto}}\\\hline
+ & Nombre & Consulta & Clave, descripción y unidad del catálogo de conceptos.\\\hline
+ & Acumulado anterior & Consulta & Cantidad estimada del concepto en estimaciones anteriores.\\\hline
+ & Estimado & Captura & Cantidad ejecutada en el periodo; es lo único que captura el Superintendente.\\\hline
+ & Acumulado actual & Cálculo & Acumulado anterior más lo estimado.\\\hline
+ & Saldo & Cálculo & Cantidad contratada menos el acumulado actual.\\\hline
+ & Precio unitario & Consulta & Precio del catálogo de conceptos.\\\hline
+ & Importe & Cálculo & Estimado por precio unitario.\\\hline
+\end{xltabular}}
+
+\section{Plan de incrementos}
+
+La \cref{i2:fig:incrementos2} muestra dónde queda este incremento dentro del plan. El primero está entregado y sigue funcionando sin cambios; el segundo se apoya en él, porque una estimación necesita el catálogo de conceptos para calcular sus importes, los reportes diarios aprobados para comparar el avance físico y la bitácora para justificar los excedentes; el tercero completará el expediente con el repositorio general de documentos, las evidencias fotográficas, la consulta para los directivos, el catálogo de personal y maquinaria de la institución (CU-18) y los conceptos adicionales y extraordinarios (CU-19).
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[
+  inc/.style={rectangle,rounded corners=4pt,draw=#1,fill=#1!6,line width=0.8pt,minimum width=4.4cm,minimum height=7.0cm},
+  mod/.style={rectangle,rounded corners=2.5pt,draw=black!25,fill=white,font=\sffamily\scriptsize,text width=3.8cm,align=center,minimum height=0.62cm,inner sep=2pt},
+  modact/.style={mod,draw=azulinfo,line width=0.8pt,fill=azulinfo!12},
+  tit/.style={font=\sffamily\small\bfseries,text=#1},
+  sub/.style={font=\sffamily\scriptsize,text=gristexto},
+  flecha/.style={-{Stealth[length=2.6mm]},line width=0.9pt,draw=black!55}]
+  \node[inc=guinda] (i1) at (0,-0.3) {};
+  \node[tit=guinda,anchor=north] at ([yshift=-6pt]i1.north) {Incremento 1};
+  \node[sub,anchor=north] at ([yshift=-22pt]i1.north) {Operación diaria · entregado};
+  \foreach \t [count=\k] in {CU-13 Cuentas y roles,CU-01 Catálogo,CU-03 Reportes diarios,CU-06 Validar diarios,CU-04 Reportes mensuales,CU-07 Validar mensuales,CU-09 Notas de bitácora,CU-10 Firmar notas,CU-14/15 Validaciones}
+    \node[mod] at (0,2.0-0.6*\k) {\t};
+  \node[inc=azulinfo,line width=1.4pt] (i2) at (4.9,-0.3) {};
+  \node[tit=azulinfo,anchor=north] at ([yshift=-6pt]i2.north) {Incremento 2};
+  \node[sub,anchor=north] at ([yshift=-22pt]i2.north) {Control financiero · actual};
+  \foreach \t [count=\k] in {Contrato y anticipos,CU-02 Crear estimaciones,CU-05 Validar (Supervisor),CU-08 Validar (Residente),CU-16 Estatus estimación,CU-17 Estatus estimación,PDF con e.firma}
+    \node[modact] at (4.9,2.0-0.6*\k) {\t};
+  \node[inc=verdeok] (i3) at (9.8,-0.3) {};
+  \node[tit=verdeok,anchor=north] at ([yshift=-6pt]i3.north) {Incremento 3};
+  \node[sub,anchor=north] at ([yshift=-22pt]i3.north) {Expediente y consulta};
+  \foreach \t [count=\k] in {CU-11 Documentos,Evidencias (Storage),CU-12 Expediente,Historial de la obra,CU-18 Personal y maquinaria,CU-19 Conceptos adicionales}
+    \node[mod] at (9.8,2.0-0.6*\k) {\t};
+  \draw[flecha] (i1.east) -- (i2.west);
+  \draw[flecha] (i2.east) -- (i3.west);
+  \node[rectangle,rounded corners=4pt,draw=gristexto,fill=grisfondo,line width=0.6pt,minimum width=13.8cm,minimum height=0.9cm,font=\sffamily\scriptsize,align=center] (base) at (4.9,-4.6)
+    {\textbf{Base común:} PostgreSQL en Supabase · inicio de sesión, permisos por rol y obra y e.firma del sistema\\avisos por correo (Brevo) · un solo sitio en Render};
+  \foreach \i in {i1,i2,i3} \draw[line width=0.6pt,draw=black!35] (\i.south) -- (\i.south |- base.north);
+\end{tikzpicture}
+\caption{El segundo incremento dentro del plan}\label{i2:fig:incrementos2}
+\end{figure}
+
+\chapter{Roles y funciones}\label{i2:cap:roles}
+
+Las reglas de las cuentas no cambian respecto al primer incremento: cada persona tiene un solo rol en cada obra, cada rol lo tiene una sola persona por obra, y el administrador es el del sistema. Lo que cambia es lo que cada rol puede hacer con las estimaciones.
+
+\section{Superintendente (contratista)}
+El Superintendente presenta las estimaciones (CU-02). Elige el tipo de estimación (Normal, Adicional o Extraordinaria) y el periodo, que puede ser de cualquier duración pero, en una estimación normal, no puede traslaparse con el de otra normal (las extraordinarias y adicionales sí pueden cubrir esas fechas), y captura la cantidad ejecutada de cada concepto del catálogo; el sistema calcula en pantalla los importes y los acumulados, y al guardar calcula la amortización del anticipo (o usa la que capture el Superintendente, sin pasar del saldo por amortizar), el IVA, la retención por derechos y, si la obra va atrasada a la fecha de corte, la retención por atraso. Si un concepto rebasa lo contratado, el renglón debe citar la nota de bitácora firmada que autorizó el excedente. Antes de enviarla adjunta los documentos de soporte, de los cuales los números generadores son obligatorios. Solo puede haber una estimación abierta por contrato, y mientras está en validación sus cifras quedan bloqueadas; si la rechazan, la corrige y la reenvía.
+
+\section{Supervisor}
+El Supervisor hace la primera revisión (CU-05). Recibe un aviso por correo cuando hay una estimación por revisar, la compara con el avance real y con la bitácora, y la aprueba o la rechaza; para rechazarla el comentario es obligatorio. Su decisión queda registrada con su nombre, rol, fecha y comentarios.
+
+\section{Residente de obra}
+El Residente da la validación final (CU-08) a las estimaciones que ya aprobó el Supervisor. Las aprueba de la misma forma que el Supervisor o las rechaza con el motivo. Una estimación aprobada por el Residente cuenta para el avance financiero de la obra y se puede descargar en PDF con las dos aprobaciones.
+
+\section{Administrador}
+El Administrador registra el contrato de cada obra con sus montos, porcentajes de IVA, retención y anticipo, fianza y garantía, el RFC del contratista, el número de fianza del anticipo y las ministraciones del anticipo. Los montos del contrato se bloquean en cuanto existe una estimación. Desde el módulo de Validaciones puede cambiar la decisión del Supervisor (CU-16) o del Residente (CU-17) sobre una estimación, siempre con un motivo que queda en el historial y se avisa por correo; esas correcciones no llevan e.firma porque no son una aprobación propia.
+
+\section{Directivo}
+El Directivo consulta las estimaciones de sus obras, su estado y su PDF, y ve el avance financiero junto al físico, pero no captura ni valida.
+
+\begin{table}[h]
+\centering\footnotesize\sffamily
+\caption{Permisos por rol en el segundo incremento}\label{i2:tab:permisos-inc2}
+\newcommand{\sip}{\textcolor{verdeok}{\textbf{\checkmark}}}
+\newcommand{\nop}{\textcolor{gristabla}{--}}
+\renewcommand{\arraystretch}{1.18}
+\begin{tabular}{@{}l*{5}{c}@{}}
+\toprule
+\textbf{Función} & \textbf{Admin.} & \textbf{Superint.} & \textbf{Supervisor} & \textbf{Residente} & \textbf{Directivo}\\\midrule
+Registrar contrato y anticipos & \sip & \nop & \nop & \nop & \nop\\
+Crear y corregir estimaciones (CU-02) & \nop & \sip & \nop & \nop & \nop\\
+Subir documentos de soporte & \nop & \sip & \nop & \nop & \nop\\
+Revisar estimaciones (CU-05) & \nop & \nop & \sip & \nop & \nop\\
+Validar estimaciones (CU-08) & \nop & \nop & \nop & \sip & \nop\\
+Cambiar estatus con motivo (CU-16, CU-17) & \sip & \nop & \nop & \nop & \nop\\
+Consultar estimaciones y su PDF & \sip & \sip & \sip & \sip & \sip\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\input{secciones/funciones}
+\input{secciones/base_datos}
+
+\chapter{Casos de uso}\label{i2:cap:casos}
+
+Las fichas siguientes describen los casos de uso del segundo incremento tal como quedaron implementados, en el orden en que se usan: el Superintendente crea la estimación, el Supervisor la revisa, el Residente la valida y el Administrador puede corregir una decisión.
+
+\input{secciones/formato_casos}
+\input{secciones/casos_uso}

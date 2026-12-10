@@ -100,3 +100,4 @@ BEGIN
     EXECUTE 'CREATE POLICY app_total ON firmas_notas_bitacora FOR ALL TO obras_app USING (true) WITH CHECK (true)';
   END IF;
 END $$;
+

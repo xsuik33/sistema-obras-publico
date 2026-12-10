@@ -1,0 +1,103 @@
+\chapter{Interfaz de usuario}\label{i2:cap:interfaz-inc2}
+
+% Paleta «Concreto y señalización» (mismos valores que obras/templates/base.html)
+\definecolor{pFondo}{HTML}{F3F2EF}
+\definecolor{pTarjeta}{HTML}{FFFFFF}
+\definecolor{pHundido}{HTML}{EFEDE9}
+\definecolor{pTexto}{HTML}{1E2124}
+\definecolor{pSuave}{HTML}{5B5F64}
+\definecolor{pBorde}{HTML}{E1DFDA}
+\definecolor{pAcento}{HTML}{0E6170}
+\definecolor{pAcentoSuave}{HTML}{E2EFF0}
+\definecolor{pResalte}{HTML}{D99A00}
+\definecolor{pResalteSuave}{HTML}{FBF0CF}
+\definecolor{pInfo}{HTML}{2F5F9E}
+\definecolor{pOk}{HTML}{127A3E}
+\definecolor{pAviso}{HTML}{8A5A00}
+\definecolor{pError}{HTML}{B42318}
+\definecolor{pOscFondo}{HTML}{131415}
+\definecolor{pOscTarjeta}{HTML}{1B1D1F}
+\definecolor{pOscTexto}{HTML}{ECEBE8}
+\definecolor{pOscAcento}{HTML}{4FB3BF}
+\definecolor{pOscResalte}{HTML}{F0B429}
+\newcommand{\muestra}[1]{\tikz\fill[#1,draw=black!25,rounded corners=1.5pt] (0,0) rectangle (0.9,0.42);}
+
+
+
+Este capítulo presenta la interfaz del segundo incremento, que conserva el diseño del primero, en dos partes: la paleta de colores que usa el sitio y los bocetos de cada una de sus páginas. Todas las pantallas comparten la misma estructura: una barra superior oscura con el nombre del sistema, las secciones a las que el rol del usuario tiene acceso y su nombre, y debajo un área de trabajo donde el contenido se agrupa en tarjetas. El sitio se adapta a computadora y a teléfono y tiene modo claro y oscuro.
+
+\section{Paleta de colores}
+
+La paleta se llama «Concreto y señalización» porque toma sus colores de una obra pública: los grises del concreto para fondos y textos, un verde petróleo como color de la marca y de las acciones principales, y el amarillo de la señalización vial para llamar la atención sobre lo que está pendiente. Los estados de los registros usan colores propios (azul para información, verde para lo aprobado, ámbar para lo que está en revisión y rojo para lo rechazado), de modo que un reporte o una nota se reconoce por su color antes de leer su estatus. Todos los pares de texto y fondo cumplen el contraste mínimo de 4.5 a 1 que pide la norma WCAG 2.1 nivel AA. La \cref{i2:tab:paleta-inc2} reúne los valores; en el código están definidos como variables CSS en \cod{obras/templates/base.html}, así que cambiar un color en un solo lugar lo cambia en todo el sistema.
+
+\begin{table}[h]
+\centering\small
+\caption{Paleta de colores del sistema}\label{i2:tab:paleta-inc2}
+\renewcommand{\arraystretch}{1.35}
+\begin{tabularx}{\linewidth}{@{}c>{\ttfamily\small}l>{\ttfamily\small}lX@{}}
+\toprule
+\sffamily\bfseries Color & \normalfont\sffamily\bfseries Variable & \normalfont\sffamily\bfseries Claro / oscuro & \sffamily\bfseries Uso\\\midrule
+\muestra{pAcento} & -{}-acento & \#0E6170 / \#4FB3BF & Marca, botones principales, enlaces y pestaña activa.\\
+\muestra{pResalte} & -{}-resalte & \#D99A00 / \#F0B429 & Contador de pendientes y avisos que requieren atención.\\
+\muestra{pTexto} & -{}-texto & \#1E2124 / \#ECEBE8 & Texto principal y barra superior.\\
+\muestra{pSuave} & -{}-suave & \#5B5F64 / \#A6A8AB & Texto secundario, etiquetas y fechas.\\
+\muestra{pFondo} & -{}-fondo & \#F3F2EF / \#131415 & Fondo general de la página.\\
+\muestra{pTarjeta} & -{}-tarjeta & \#FFFFFF / \#1B1D1F & Fondo de tarjetas, tablas y formularios.\\
+\muestra{pBorde} & -{}-borde & \#E1DFDA / \#2C2F32 & Bordes y separadores.\\
+\muestra{pInfo} & -{}-info & \#2F5F9E / \#8AB4F8 & Estado informativo (borrador, pendiente).\\
+\muestra{pOk} & -{}-ok & \#127A3E / \#4CC38A & Estado aprobado o firmado.\\
+\muestra{pAviso} & -{}-aviso & \#8A5A00 / \#E3B341 & Estado en revisión y atraso.\\
+\muestra{pError} & -{}-error & \#B42318 / \#FF7B72 & Estado rechazado y errores de captura.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+La tipografía es IBM Plex Sans para todo el texto de la interfaz e IBM Plex Mono para folios, claves de concepto e importes, porque sus cifras tienen el mismo ancho y las columnas numéricas quedan alineadas. Las esquinas de las tarjetas son redondeadas (12 píxeles) y llevan una sombra muy ligera; no hay degradados ni imágenes decorativas, para que la atención quede en los datos de la obra.
+
+
+
+
+% ---------------- Primitivas de boceto ----------------
+\tikzset{
+  wfmarco/.style={draw=black!70,line width=0.7pt,fill=white,rounded corners=2pt},
+  wfcaja/.style={draw=black!45,line width=0.5pt,fill=white},
+  wfgris/.style={fill=black!18},
+  wfboton/.style={fill=black!65,rounded corners=1.5pt},
+  wfboton2/.style={draw=black!55,line width=0.5pt,fill=white,rounded corners=1.5pt},
+  wfet/.style={font=\sffamily\tiny,text=black!70,anchor=west,inner sep=0pt},
+  wftit/.style={font=\sffamily\scriptsize\bfseries,text=black!85,anchor=west,inner sep=0pt},
+}
+% Marco de navegador con barra superior. #1 = sección activa
+\newcommand{\wfmarco}[1]{%
+  \draw[wfmarco] (0,0) rectangle (7.4,5.3);
+  \fill[black!75,rounded corners=2pt] (0,5.3) rectangle (7.4,4.95); \fill[black!75] (0,4.95) rectangle (7.4,5.1);
+  \fill[white] (0.15,5.05) rectangle (0.35,5.2);
+  \node[font=\sffamily\tiny\bfseries,text=white,anchor=west,inner sep=0pt] at (0.42,5.125) {Sistema de Obras};
+  \node[font=\sffamily\tiny,text=white,anchor=west,inner sep=0pt] at (2.0,5.125) {#1};
+  \fill[white] (7.15,5.125) circle (0.07); \fill[white!70!black] (6.6,5.09) rectangle (6.95,5.16);}
+% \wftexto{x}{y}{ancho}: línea de texto simulada
+\newcommand{\wftexto}[3]{\fill[wfgris,rounded corners=0.5pt] (#1,#2) rectangle ++(#3,0.08);}
+% \wfcampo{x}{y}{ancho}{etiqueta}
+\newcommand{\wfcampo}[4]{\node[wfet] at (#1,#2+0.42) {#4}; \draw[wfcaja,rounded corners=1pt] (#1,#2) rectangle ++(#3,0.3);}
+% \wfboton{x}{y}{ancho}{texto}  y  \wfbotonb (secundario)
+\newcommand{\wfboton}[4]{\fill[wfboton] (#1,#2) rectangle ++(#3,0.28); \node[font=\sffamily\tiny\bfseries,text=white,inner sep=0pt] at (#1+#3/2,#2+0.14) {#4};}
+\newcommand{\wfbotonb}[4]{\draw[wfboton2] (#1,#2) rectangle ++(#3,0.28); \node[font=\sffamily\tiny,text=black!75,inner sep=0pt] at (#1+#3/2,#2+0.14) {#4};}
+% \wftabla{x}{y arriba}{ancho}{filas}{columnas}
+\newcommand{\wftabla}[5]{%
+  \fill[black!10] (#1,#2) rectangle ++(#3,-0.25);
+  \draw[wfcaja] (#1,#2) rectangle ++(#3,-0.25-0.25*#4);
+  \foreach \r in {1,...,#4} \draw[black!25,line width=0.3pt] (#1,#2-0.25*\r) -- ++(#3,0);
+  \pgfmathsetmacro{\anchocol}{#3/#5}
+  \foreach \c in {1,...,#5}{\fill[black!35] (#1+\anchocol*\c-\anchocol+0.08,#2-0.16) rectangle ++(\anchocol*0.5,0.07);
+    \foreach \r in {1,...,#4} \fill[wfgris] (#1+\anchocol*\c-\anchocol+0.08,#2-0.25*\r-0.16) rectangle ++(\anchocol*0.6,0.06);}}
+% \wftarjeta{x}{y}{ancho}{alto}
+\newcommand{\wftarjeta}[4]{\draw[wfcaja,rounded corners=1.5pt] (#1,#2) rectangle ++(#3,#4);}
+% \wfchip{x}{y}  distintivo de estatus
+\newcommand{\wfchip}[2]{\draw[black!50,line width=0.4pt,rounded corners=2pt] (#1,#2) rectangle ++(0.55,0.17);}
+% Encabezado de página: título y ruta
+\newcommand{\wfencabezado}[2]{\node[font=\sffamily\tiny,text=black!55,anchor=west,inner sep=0pt] at (0.25,4.72) {#1}; \node[wftit] at (0.25,4.5) {#2};}
+% Un boceto con su pie: \boceto{seccion activa}{dibujo}{pie}{etiqueta}
+\newcommand{\boceto}[4]{\begin{minipage}[t]{0.485\linewidth}\centering
+  \begin{tikzpicture}[x=1cm,y=1cm,scale=0.98]\wfmarco{#1}#2\end{tikzpicture}
+  \captionof{figure}{#3}\label{i2:#4}\end{minipage}}
+

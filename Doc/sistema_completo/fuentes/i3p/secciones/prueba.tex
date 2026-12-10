@@ -1,0 +1,48 @@
+\newcommand{\ok}[1]{\par\noindent{\color{verdeok}\sffamily\bfseries\small Debe verse:} #1\par}
+\newcommand{\mal}[1]{\par\noindent{\color{rojo}\sffamily\bfseries\small Debe fallar:} #1\par}
+
+\chapter{Prueba completa del tercer incremento}
+\sloppy
+
+Esta prueba recorre el expediente de la obra ESCOM de principio a fin: la carga de documentos al repositorio, las evidencias de un reporte y de una nota, la consulta del expediente, su PDF y el historial. Cada integrante entra con su propia cuenta; el Supervisor, el Residente, el Superintendente y el Directivo de la obra deben ser personas distintas. En cada paso se indica lo que debe verse para darlo por bueno y, cuando aplica, lo que debe fallar a propósito. El sitio es \cod{https://sistema-obrasinc.onrender.com}; antes de empezar, el servicio de Render debe apuntar a la rama \cod{incremento-3}.
+
+\section{Repositorio de documentos (Supervisor)}
+El Supervisor entra a \emph{ESCOM $\rightarrow$ Documentos}, elige un PDF (por ejemplo un plano), la categoría \estatus{Plano}, un nombre y una descripción, y pulsa «Subir». Después prueba con un archivo de texto al que le cambió la extensión a \cod{.pdf}, y con un archivo de más de 20\,MB. Por último usa el filtro por categoría y la búsqueda por nombre.
+\mal{el archivo de texto disfrazado de PDF y el de más de 20\,MB se rechazan con el motivo.}
+\ok{«quedó en el repositorio de la obra»; el documento aparece con su categoría, quién lo subió y la fecha, y el filtro y la búsqueda lo encuentran.}
+
+\section{Borrado de documentos}
+El Residente intenta borrar el documento que subió el Supervisor; después el Supervisor lo borra. Antes de borrarlo, conviene subir otro para seguir con la prueba.
+\mal{el Residente no tiene el botón para borrar un documento ajeno.}
+\ok{el Supervisor sí lo borra y el movimiento queda en el historial; el Administrador también puede borrar cualquier documento.}
+
+\section{Evidencias de un reporte diario (Supervisor)}
+El Supervisor crea un reporte diario de ESCOM, que queda en borrador, y en la sección \emph{Evidencias} sube dos fotografías JPG o PNG. Después intenta subir un archivo que no sea imagen ni PDF y once archivos a la vez. Lo envía a revisión; el Residente lo rechaza con un comentario y el Supervisor le agrega otra foto.
+\mal{el archivo que no es imagen ni PDF, uno de más de 10\,MB y más de diez archivos por envío.}
+\ok{las fotos se ven como miniaturas y se abren en grande; al agregar la foto al reporte rechazado, este vuelve a revisión, igual que si lo hubiera editado; cuando el reporte queda aprobado ya no se pueden agregar ni quitar evidencias.}
+
+\section{Evidencias de una nota de bitácora}
+El Superintendente crea una nota de bitácora y le adjunta una foto. Cuando los demás la firman con su e.firma, intenta quitarle la foto.
+\ok{la foto aparece en la nota mientras está pendiente de firmas.}
+\mal{en una nota firmada por los demás ya no se pueden cambiar las evidencias.}
+
+\section{Búsqueda de obras (Directivo)}
+El Directivo entra a \emph{Obras} y busca por el número de contrato (\cod{C001}), por el nombre del contratista y por una palabra que no exista.
+\ok{con el contrato o el contratista aparece ESCOM con su avance real contra el programado.}
+\mal{con la palabra que no existe el sistema dice que no hay coincidencias.}
+
+\section{Expediente de la obra (Directivo)}
+El Directivo abre ESCOM.
+\ok{el expediente muestra los indicadores, la gráfica de avance físico y financiero y las secciones de contrato, catálogo, estimaciones, reportes, bitácora y documentos; no aparece ningún botón para subir ni editar, y un reporte o una estimación en borrador de otra persona no aparece.}
+
+\section{PDF del expediente}
+Desde el expediente, el Directivo pulsa «Expediente PDF»; el Administrador hace lo mismo.
+\ok{el PDF trae los datos de la obra, el equipo con sus roles, el contrato con RFC, fianza y anticipos, el avance, la lista de estimaciones con su importe y estatus, el conteo de reportes, las últimas notas de bitácora, los documentos del repositorio y los últimos movimientos del historial con hora de México; el del Administrador incluye los borradores que el Directivo no ve.}
+
+\section{Historial de la obra}
+Desde el expediente, cualquiera pulsa «Historial».
+\ok{aparecen, del más reciente al más antiguo, las cargas y los borrados de documentos de esta prueba, con el usuario y la fecha de cada movimiento.}
+
+\section{Usuario de consulta}
+Se entra con el usuario \cod{admin} y la contraseña \cod{admin}.
+\ok{puede ver el repositorio, las evidencias, el expediente y el historial de todas las obras y descargar el PDF del expediente, pero no aparece ningún botón para subir ni borrar.}

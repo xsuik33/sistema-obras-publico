@@ -1,0 +1,101 @@
+\input{secciones/paleta_macros}
+
+\section{Bocetos de las páginas}
+
+Los bocetos siguientes muestran la distribución de las páginas que agrega el segundo incremento, con la misma convención del primero: rectángulos grises para el texto, cuadros con línea para los campos, rectángulos oscuros para los botones y cuadrículas para las tablas. Siguen el recorrido de una estimación: el Administrador registra el contrato y sus anticipos, el Superintendente captura la estimación y sube sus documentos, el Supervisor y el Residente la aprueban, cualquiera la descarga en PDF y el Administrador puede corregir una decisión.
+
+\begin{figure}[p]
+\boceto{\underline{Obras}\quad Pendientes\quad Validaciones\quad Usuarios}{%
+  \wfencabezado{Puente Norte $\rightarrow$ Contrato}{Contrato de la obra}
+  \wftarjeta{0.25}{1.55}{6.9}{2.7}
+  \wfcampo{0.45}{3.4}{2.1}{Número de contrato}\wfcampo{2.7}{3.4}{4.25}{Contratista}
+  \wfcampo{0.45}{2.6}{1.3}{Firma}\wfcampo{1.9}{2.6}{1.3}{Inicio}\wfcampo{3.35}{2.6}{1.3}{Fin}\wfcampo{4.8}{2.6}{2.15}{Monto contratado}
+  \wfcampo{0.45}{1.75}{1.5}{\% IVA}\wfcampo{2.1}{1.75}{1.5}{\% Retención}\wfcampo{3.75}{1.75}{1.5}{\% Anticipo}\wfcampo{5.4}{1.75}{1.55}{\% Ret. atraso}
+  \node[wftit,font=\sffamily\tiny\bfseries] at (0.25,1.3) {Ministraciones del anticipo};
+  \wftabla{0.25}{1.15}{6.9}{2}{4}
+  \wfboton{5.85}{0.12}{1.3}{+ Anticipo}
+}{Contrato y anticipos: montos, porcentajes y ministraciones}{fig:wf2-contrato}\hfill
+\boceto{\underline{Obras}\quad Pendientes\quad Validaciones\quad Usuarios}{%
+  \wfencabezado{Puente Norte $\rightarrow$ Estimaciones}{Estimaciones}
+  \wfboton{5.35}{4.38}{1.8}{Nueva estimación}
+  \foreach \i in {0,1,2}{\wftarjeta{0.25+2.37*\i}{3.4}{2.2}{0.7}\wftexto{0.38+2.37*\i}{3.85}{1.2}\fill[black!45] (0.38+2.37*\i,3.5) rectangle ++(1.1,0.2);}
+  \wftabla{0.25}{3.2}{6.9}{10}{5}
+}{Lista de estimaciones con folio, periodo, importe y estatus; arriba, el avance financiero}{fig:wf2-lista}
+\end{figure}
+
+\begin{figure}[p]
+\boceto{\underline{Obras}\quad Pendientes\quad Validaciones\quad Usuarios}{%
+  \wfencabezado{Estimaciones $\rightarrow$ Nueva}{Nueva estimación · EST-003}
+  \wftarjeta{0.25}{3.45}{6.9}{0.8}
+  \wfcampo{0.45}{3.55}{1.6}{Periodo inicio}\wfcampo{2.2}{3.55}{1.6}{Fecha de corte}\wfcampo{3.95}{3.55}{1.3}{Tipo}\wfcampo{5.4}{3.55}{1.55}{Amortización}
+  \node[wftit,font=\sffamily\tiny\bfseries] at (0.25,3.2) {Cantidades ejecutadas por concepto};
+  \wftabla{0.25}{3.05}{6.9}{7}{6}
+  \foreach \r in {1,...,7}{\draw[wfcaja,rounded corners=0.5pt] (5.0,3.05-0.25*\r-0.2) rectangle ++(0.9,0.17);}
+  \draw[black!55,dashed,rounded corners=1pt] (0.25,0.65) rectangle (4.3,0.95); \node[wfet] at (0.35,0.8) {Excedente: cita la nota de bitácora firmada};
+  \wfboton{5.55}{0.2}{1.6}{Guardar}\wfbotonb{4.4}{0.2}{1.05}{Cancelar}
+}{Captura de la estimación (CU-02): cantidades por concepto con importes en pantalla}{fig:wf2-captura}\hfill
+\boceto{\underline{Obras}\quad Pendientes\quad Validaciones\quad Usuarios}{%
+  \wfencabezado{Estimaciones $\rightarrow$ EST-003}{EST-003 · Pendiente}
+  \wfbotonb{4.95}{4.38}{0.9}{PDF}\wfbotonb{5.95}{4.38}{1.2}{Editar}
+  \wftarjeta{0.25}{2.1}{4.3}{2.15}
+  \wftabla{0.4}{4.1}{4.0}{5}{4}
+  \wftarjeta{4.7}{2.1}{2.45}{2.15}
+  \node[wftit,font=\sffamily\tiny\bfseries] at (4.85,4.0) {Importes};
+  \foreach \r in {0,...,5}{\wftexto{4.85}{3.65-0.27*\r}{1.0}\wftexto{6.25}{3.65-0.27*\r}{0.75}}
+  \wftarjeta{0.25}{0.2}{6.9}{1.7}
+  \node[wftit,font=\sffamily\tiny\bfseries] at (0.45,1.68) {Documentos de soporte};
+  \foreach \r in {0,1,2}{\wftexto{0.45}{1.35-0.3*\r}{2.6}\wfchip{3.3}{1.31-0.3*\r}}
+  \wfcampo{4.3}{0.85}{2.65}{Categoría}\wfboton{5.65}{0.3}{1.3}{Subir}
+}{Detalle de la estimación: conceptos, importes y documentos (los números generadores son obligatorios)}{fig:wf2-detalle}
+\end{figure}
+
+\begin{figure}[p]
+\boceto{Obras\quad \underline{Pendientes}\quad Validaciones\quad Usuarios}{%
+  \wfencabezado{Estimaciones $\rightarrow$ EST-003}{Revisión de la estimación}
+  \wftarjeta{0.25}{2.6}{4.3}{1.65}
+  \foreach \r in {0,...,3}{\wftexto{0.4}{3.95-0.33*\r}{1.2}\wftexto{1.8}{3.95-0.33*\r}{2.5}}
+  \wftarjeta{4.7}{2.6}{2.45}{1.65}
+  \node[wftit,font=\sffamily\tiny\bfseries] at (4.85,4.0) {Revisión};
+  \node[wfet] at (4.85,3.6) {Supervisor};\wfchip{6.45}{3.52}
+  \node[wfet] at (4.85,3.15) {Residente};\wfchip{6.45}{3.07}
+  \wftarjeta{0.25}{0.2}{6.9}{2.2}
+  \node[wftit,font=\sffamily\tiny\bfseries] at (0.45,2.15) {Tu decisión como Supervisor};
+  \wfcampo{0.45}{1.4}{3.0}{Resultado}
+  \draw[wfcaja,rounded corners=1pt] (3.65,0.75) rectangle (6.95,1.7); \node[wfet] at (3.75,1.57) {Comentarios};
+  
+  \wfboton{5.45}{0.3}{1.5}{Registrar}
+}{Revisión del Supervisor (CU-05) o del Residente (CU-08): resultado y comentarios}{fig:wf2-validar}\hfill
+\boceto{}{%
+  \draw[wfcaja] (1.6,0.15) rectangle (5.8,4.75);
+  \node[font=\sffamily\scriptsize\bfseries,anchor=west] at (1.8,4.5) {Estimación EST-003 · Normal};
+  \wftexto{1.8}{4.2}{3.2}\wftexto{1.8}{4.02}{2.4}
+  \wftabla{1.8}{3.8}{3.8}{6}{5}
+  \foreach \r in {0,...,4}{\wftexto{3.6}{1.95-0.18*\r}{1.0}\wftexto{4.75}{1.95-0.18*\r}{0.7}}
+  \foreach \r in {0,1}{\draw[black!45,line width=0.4pt] (1.8,0.95-0.38*\r) rectangle ++(3.8,0.32);
+    \wftexto{1.9}{1.13-0.38*\r}{2.5}\fill[black!25] (1.9,0.99-0.38*\r) rectangle ++(3.5,0.05);}
+}{PDF de la estimación: carátula, conceptos, importes y aprobaciones}{fig:wf2-pdf}
+\end{figure}
+
+\begin{figure}[p]
+\boceto{Obras\quad Pendientes\quad \underline{Validaciones}\quad Usuarios}{%
+  \wfencabezado{Administración}{Validaciones · estimaciones}
+  \draw[wfcaja,rounded corners=1pt] (0.25,3.85) rectangle (2.4,4.15); \node[wfet] at (0.35,4.0) {Estimaciones $\triangledown$};
+  \draw[wfcaja,rounded corners=1pt] (2.55,3.85) rectangle (4.4,4.15); \node[wfet] at (2.65,4.0) {Obra $\triangledown$};
+  \wftabla{0.25}{3.6}{6.9}{6}{5}
+  \wftarjeta{0.25}{0.2}{6.9}{1.5}
+  \node[wftit,font=\sffamily\tiny\bfseries] at (0.45,1.48) {Cambiar la decisión del Supervisor o del Residente};
+  \draw[wfcaja,rounded corners=1pt] (0.45,0.9) rectangle (2.4,1.2); \node[wfet] at (0.55,1.05) {Nuevo estatus $\triangledown$};
+  \draw[wfcaja,rounded corners=1pt] (2.55,0.35) rectangle (5.5,1.2); \node[wfet] at (2.65,1.07) {Motivo (obligatorio)};
+  \wfboton{5.7}{0.36}{1.25}{Guardar}
+}{Validaciones del Administrador para estimaciones (CU-16 y CU-17), con motivo obligatorio}{fig:wf2-validaciones}\hfill
+\boceto{Obras\quad \underline{Pendientes}\quad Validaciones\quad Usuarios}{%
+  \wfencabezado{Inicio}{Mis pendientes}
+  \foreach \i in {0,1,2,3}{\wftarjeta{0.25+1.75*\i}{3.55}{1.6}{0.7}\wftexto{0.38+1.75*\i}{4.0}{1.1}\fill[black!45] (0.38+1.75*\i,3.65) rectangle ++(0.35,0.22);}
+  \node[wftit,font=\sffamily\tiny\bfseries] at (0.25,3.3) {Estimaciones por revisar};
+  \wftabla{0.25}{3.15}{6.9}{3}{4}
+  \node[wftit,font=\sffamily\tiny\bfseries] at (0.25,1.95) {Reportes por revisar};
+  \wftabla{0.25}{1.8}{6.9}{2}{4}
+  \node[wftit,font=\sffamily\tiny\bfseries] at (0.25,0.85) {Por enviar o corregir};
+  \wftabla{0.25}{0.7}{6.9}{1}{4}
+}{Pendientes: ahora también las estimaciones por revisar y por corregir}{fig:wf2-pendientes}
+\end{figure}

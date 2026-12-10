@@ -1,0 +1,135 @@
+\chapter{Despliegue y secuencias}\label{i1c:cap:despliegue}
+
+\section{Diagrama de despliegue}
+El incremento corre en tres servicios en la nube, cada uno en su propio nodo (\cref{i1c:fig:despliegue}). El usuario solo necesita un navegador: entra por HTTPS al servicio web de Render, donde Gunicorn ejecuta la aplicación Django y WhiteNoise entrega las hojas de estilo y los íconos. La aplicación guarda y consulta los datos en PostgreSQL, alojado en Supabase, a través de su pooler de sesiones en el puerto 5432 con SSL obligatorio y con el usuario \cod{obras\_app}, que puede leer y escribir pero no cambiar tablas. Los avisos por correo salen por la API HTTP de Brevo, porque el plan gratuito de Render bloquea el envío por SMTP. El código vive en GitHub, y cada vez que se sube un cambio a la rama \cod{incremento-1} Render vuelve a construir y publicar el servicio.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[
+  nodo/.style={draw=black!70,fill=grisfondo,line width=0.7pt,minimum width=#1,minimum height=2.3cm,inner sep=4pt},
+  nodo/.default=3.6cm,
+  comp/.style={draw=black!55,fill=white,rounded corners=2pt,font=\sffamily\scriptsize,align=center,minimum width=2.9cm,minimum height=0.55cm},
+  tit/.style={font=\sffamily\scriptsize\bfseries,anchor=north west,inner sep=3pt,align=left},
+  con/.style={line width=0.7pt,draw=black!60},
+  et/.style={font=\sffamily\tiny,fill=white,inner sep=1.5pt,align=center}]
+  % caras 3D de los nodos
+  \newcommand{\cubo}[1]{\fill[black!12] (#1.north west) -- ++(0.25,0.25) -- ([shift={(0.25,0.25)}]#1.north east) -- (#1.north east) -- cycle;
+    \fill[black!22] (#1.north east) -- ++(0.25,0.25) -- ([shift={(0.25,0.25)}]#1.south east) -- (#1.south east) -- cycle;
+    \draw[black!70,line width=0.7pt] (#1.north west) -- ++(0.25,0.25) -- ([shift={(0.25,0.25)}]#1.north east) -- ([shift={(0.25,0.25)}]#1.south east) -- (#1.south east) (#1.north east) -- ++(0.25,0.25);}
+  \node[nodo] (cli) at (-0.9,0) {}; \cubo{cli}
+  \node[tit] at (cli.north west) {«dispositivo»\\Computadora o teléfono};
+  \node[comp] at ([yshift=-0.35cm]cli.center) {Navegador web\\(HTML, CSS)};
+  \node[nodo=4.6cm] (ren) at (5.2,0) {}; \cubo{ren}
+  \node[tit] at (ren.north west) {«nodo» Render · Web Service\\Python 3 · plan gratuito};
+  \node[comp,minimum width=3.8cm] at ([yshift=-0.05cm]ren.center) {Gunicorn + Django};
+  \node[comp,minimum width=3.8cm] at ([yshift=-0.75cm]ren.center) {WhiteNoise · archivos estáticos};
+  \node[nodo] (sup) at (11.3,0) {}; \cubo{sup}
+  \node[tit] at (sup.north west) {«nodo» Supabase\\us-east-1};
+  \node[comp] at ([yshift=-0.35cm]sup.center) {PostgreSQL\\(esquema public)};
+  \node[nodo,minimum height=1.6cm] (bre) at (5.2,-3.4) {}; \cubo{bre}
+  \node[tit] at (bre.north west) {«servicio» Brevo};
+  \node[comp] at ([yshift=-0.25cm]bre.center) {API de correo};
+  \node[nodo,minimum height=1.6cm] (git) at (5.2,3.4) {}; \cubo{git}
+  \node[tit] at (git.north west) {«repositorio» GitHub};
+  \node[comp] at ([yshift=-0.25cm]git.center) {rama \cod{incremento-1}};
+  \draw[con] (cli.east) -- node[et]{HTTPS\\443} (ren.west);
+  \draw[con] (ren.east) -- node[et]{TCP 5432\\SSL} (sup.west);
+  \draw[con] (ren.south) -- node[et]{HTTPS (API)} (bre.north);
+  \draw[con,dashed,-{Stealth[length=2mm]}] (git.south) -- node[et]{despliegue\\automático} (ren.north);
+\end{tikzpicture}
+\caption{Diagrama de despliegue del primer incremento}\label{i1c:fig:despliegue}
+\end{figure}
+
+\section{Diagramas de secuencia}
+Los diagramas de secuencia muestran, en orden, los mensajes que intercambian el usuario, la aplicación, la base de datos y el servicio de correo durante los dos procesos centrales del incremento. En el reporte diario (\cref{i1c:fig:seq-reporte}) el Supervisor captura y envía el reporte, el sistema comprueba la fecha y el avance antes de guardarlo, avisa al Residente, y el Residente lo aprueba o lo rechaza; en ambos casos el resultado se registra como una validación nueva y se avisa al Supervisor. En la bitácora (\cref{i1c:fig:seq-nota}) el autor registra la nota, la base de datos le asigna el folio, la nota queda firmada por su autor y se avisa a los demás roles; cuando el último rol firma, la nota pasa a \estatus{Firmada} y se avisa al autor.
+
+% Primitivas de secuencia
+\tikzset{
+  part/.style={draw=black!70,fill=grisfondo,font=\sffamily\scriptsize\bfseries,minimum width=2.3cm,minimum height=0.65cm,align=center},
+  vida/.style={draw=black!40,dashed,line width=0.5pt},
+  msj/.style={-{Stealth[length=2mm]},line width=0.6pt,draw=black!75},
+  resp/.style={-{Stealth[length=2mm]},line width=0.6pt,draw=black!55,dashed},
+  tm/.style={font=\sffamily\tiny,above,inner sep=1.5pt,align=center},
+  act/.style={fill=white,draw=black!60,line width=0.5pt},
+  marco/.style={draw=black!50,line width=0.5pt},
+}
+% \msg{y}{x1}{x2}{texto}
+\newcommand{\msg}[4]{\draw[msj] (#2,#1) -- node[tm]{#4} (#3,#1);}
+\newcommand{\rsp}[4]{\draw[resp] (#2,#1) -- node[tm]{#4} (#3,#1);}
+\newcommand{\self}[3]{\draw[msj] (#2,#1) -- ++(0.5,0) -- ++(0,-0.35) -- ++(-0.5,0); \node[font=\sffamily\tiny,anchor=west,align=left] at (#2+0.55,#1-0.17) {#3};}
+
+\begin{figure}[p]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \foreach \x/\n in {0/Supervisor,3.3/Django\\(vistas),6.6/reportes.py,9.9/PostgreSQL,13.2/Brevo}
+    \node[part] at (\x,0) {\n};
+  \node[part] at (1.65,-12.6) {Residente};
+  \foreach \x in {0,3.3,6.6,9.9,13.2} \draw[vida] (\x,-0.33) -- (\x,-17.6);
+  \draw[vida] (1.65,-12.93) -- (1.65,-17.6);
+  % creación
+  \msg{-0.9}{0}{3.3}{abre «Nuevo reporte»}
+  \rsp{-1.4}{3.3}{0}{formulario con la fecha del día}
+  \msg{-2.1}{0}{3.3}{captura fecha, jornada, clima,\\avance y notas; «Enviar»}
+  \msg{-2.8}{3.3}{6.6}{validar fecha y avance}
+  \msg{-3.3}{6.6}{9.9}{¿reporte ese día? ¿avance anterior?}
+  \rsp{-3.8}{9.9}{6.6}{resultado}
+  \draw[marco] (-0.6,-4.15) rectangle (14.0,-5.65);
+  \node[font=\sffamily\tiny\bfseries,fill=white,draw=black!50,anchor=north west,inner sep=2pt] at (-0.6,-4.15) {alt};
+  \node[font=\sffamily\tiny,anchor=west] at (0.2,-4.42) {[fecha futura, repetida o avance menor]};
+  \rsp{-4.85}{3.3}{0}{formulario con el error en el campo; no se guarda}
+  \draw[black!50,dashed] (-0.6,-5.1) -- (14.0,-5.1);
+  \node[font=\sffamily\tiny,anchor=west] at (0.2,-5.35) {[datos válidos] (continúa abajo)};
+  \msg{-6.1}{3.3}{6.6}{guardar y enviar\_a\_revision()}
+  \msg{-6.6}{6.6}{9.9}{INSERT reporte · estatus Pendiente}
+  \self{-7.0}{6.6}{desviacion() y dias\_atraso()\\contra el programa}
+  \msg{-7.9}{6.6}{13.2}{notificar(Residente): «Reporte diario por revisar»}
+  \rsp{-8.5}{6.6}{3.3}{reporte guardado}
+  \rsp{-9.0}{3.3}{0}{detalle del reporte · estatus Pendiente}
+  \draw[msj,dotted] (13.2,-9.6) -- node[tm]{correo con enlace al reporte} (1.65,-9.6) -- (1.65,-12.27);
+  % validación
+  \msg{-13.6}{1.65}{3.3}{abre el reporte desde Pendientes}
+  \rsp{-14.1}{3.3}{1.65}{detalle y formulario de decisión}
+  \msg{-14.8}{1.65}{3.3}{«Aprobar» o «Rechazar» + comentario}
+  \msg{-15.4}{3.3}{6.6}{registrar\_decision()}
+  \msg{-15.9}{6.6}{9.9}{INSERT validación · UPDATE estatus}
+  \msg{-16.5}{6.6}{13.2}{notificar(Supervisor): «Reporte aprobado / rechazado»}
+  \rsp{-17.1}{3.3}{1.65}{estatus actualizado}
+\end{tikzpicture}
+\caption{Secuencia de creación y validación de un reporte diario (CU-03 y CU-06)}\label{i1c:fig:seq-reporte}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \foreach \x/\n in {0/Autor\\(rol de campo),3.3/Django\\(vistas),6.6/bitacora.py,9.9/PostgreSQL,13.2/Brevo}
+    \node[part] at (\x,0) {\n};
+  \node[part] at (1.65,-8.1) {Otro firmante};
+  \foreach \x in {0,3.3,6.6,9.9,13.2} \draw[vida] (\x,-0.33) -- (\x,-15.0);
+  \draw[vida] (1.65,-8.43) -- (1.65,-15.0);
+  \msg{-0.9}{0}{3.3}{«Nueva nota»: tipo, contenido,\\nota relacionada}
+  \msg{-1.6}{3.3}{6.6}{crear\_nota()}
+  \msg{-2.1}{6.6}{9.9}{INSERT nota}
+  \self{-2.4}{9.9}{disparador: folio =\\último folio + 1}
+  \rsp{-3.2}{9.9}{6.6}{nota con folio}
+  \msg{-3.7}{6.6}{9.9}{INSERT firma del autor}
+  \self{-4.1}{6.6}{roles\_requeridos():\\roles con gente en la obra}
+  \msg{-5.0}{6.6}{13.2}{notificar(roles que faltan): «Nota por firmar»}
+  \rsp{-5.5}{3.3}{0}{nota registrada · Pendiente}
+  \draw[msj,dotted] (13.2,-6.1) -- node[tm]{correo con el contenido de la nota} (1.65,-6.1) -- (1.65,-7.77);
+  \msg{-9.1}{1.65}{3.3}{abre la nota · «Firmar» o «Rechazar»}
+  \msg{-9.7}{3.3}{6.6}{registrar\_firma()}
+  \msg{-10.2}{6.6}{9.9}{INSERT firma · UPDATE estado\_firma}
+  \draw[marco] (-0.6,-10.55) rectangle (14.0,-14.2);
+  \node[font=\sffamily\tiny\bfseries,fill=white,draw=black!50,anchor=north west,inner sep=2pt] at (-0.6,-10.55) {alt};
+  \node[font=\sffamily\tiny,anchor=west] at (0.2,-10.82) {[firmaron todos los roles requeridos]};
+  \msg{-11.4}{6.6}{13.2}{notificar(autor): «Nota firmada»}
+  \draw[black!50,dashed] (-0.6,-11.75) -- (14.0,-11.75);
+  \node[font=\sffamily\tiny,anchor=west] at (0.2,-12.0) {[rechazada, con motivo]};
+  \msg{-12.6}{6.6}{13.2}{notificar(autor): «Nota rechazada» + motivo}
+  \draw[black!50,dashed] (-0.6,-12.95) -- (14.0,-12.95);
+  \node[font=\sffamily\tiny,anchor=west] at (0.2,-13.2) {[faltan firmas]};
+  \node[font=\sffamily\tiny,anchor=west] at (3.6,-13.7) {la nota sigue Pendiente para los demás roles};
+  \rsp{-14.6}{3.3}{1.65}{estado de firmas actualizado}
+\end{tikzpicture}
+\caption{Secuencia de registro y firma de una nota de bitácora (CU-09 y CU-10)}\label{i1c:fig:seq-nota}
+\end{figure}

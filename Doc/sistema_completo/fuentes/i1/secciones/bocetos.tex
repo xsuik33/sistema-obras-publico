@@ -1,0 +1,293 @@
+\chapter{Interfaz de usuario}\label{i1:cap:interfaz-inc1}
+
+% Paleta «Concreto y señalización» (mismos valores que obras/templates/base.html)
+\definecolor{pFondo}{HTML}{F3F2EF}
+\definecolor{pTarjeta}{HTML}{FFFFFF}
+\definecolor{pHundido}{HTML}{EFEDE9}
+\definecolor{pTexto}{HTML}{1E2124}
+\definecolor{pSuave}{HTML}{5B5F64}
+\definecolor{pBorde}{HTML}{E1DFDA}
+\definecolor{pAcento}{HTML}{0E6170}
+\definecolor{pAcentoSuave}{HTML}{E2EFF0}
+\definecolor{pResalte}{HTML}{D99A00}
+\definecolor{pResalteSuave}{HTML}{FBF0CF}
+\definecolor{pInfo}{HTML}{2F5F9E}
+\definecolor{pOk}{HTML}{127A3E}
+\definecolor{pAviso}{HTML}{8A5A00}
+\definecolor{pError}{HTML}{B42318}
+\definecolor{pOscFondo}{HTML}{131415}
+\definecolor{pOscTarjeta}{HTML}{1B1D1F}
+\definecolor{pOscTexto}{HTML}{ECEBE8}
+\definecolor{pOscAcento}{HTML}{4FB3BF}
+\definecolor{pOscResalte}{HTML}{F0B429}
+\newcommand{\muestra}[1]{\tikz\fill[#1,draw=black!25,rounded corners=1.5pt] (0,0) rectangle (0.9,0.42);}
+
+
+
+Este capítulo presenta la interfaz del primer incremento en dos partes: la paleta de colores que usa el sitio y los bocetos de cada una de sus páginas. Todas las pantallas comparten la misma estructura: una barra superior oscura con el nombre del sistema, las secciones a las que el rol del usuario tiene acceso y su nombre, y debajo un área de trabajo donde el contenido se agrupa en tarjetas. El sitio se adapta a computadora y a teléfono y tiene modo claro y oscuro.
+
+\section{Paleta de colores}
+
+La paleta se llama «Concreto y señalización» porque toma sus colores de una obra pública: los grises del concreto para fondos y textos, un verde petróleo como color de la marca y de las acciones principales, y el amarillo de la señalización vial para llamar la atención sobre lo que está pendiente. Los estados de los registros usan colores propios (azul para información, verde para lo aprobado, ámbar para lo que está en revisión y rojo para lo rechazado), de modo que un reporte o una nota se reconoce por su color antes de leer su estatus. Todos los pares de texto y fondo cumplen el contraste mínimo de 4.5 a 1 que pide la norma WCAG 2.1 nivel AA. La \cref{i1:tab:paleta-inc1} reúne los valores; en el código están definidos como variables CSS en \cod{obras/templates/base.html}, así que cambiar un color en un solo lugar lo cambia en todo el sistema.
+
+\begin{table}[h]
+\centering\small
+\caption{Paleta de colores del sistema}\label{i1:tab:paleta-inc1}
+\renewcommand{\arraystretch}{1.35}
+\begin{tabularx}{\linewidth}{@{}c>{\ttfamily\small}l>{\ttfamily\small}lX@{}}
+\toprule
+\sffamily\bfseries Color & \normalfont\sffamily\bfseries Variable & \normalfont\sffamily\bfseries Claro / oscuro & \sffamily\bfseries Uso\\\midrule
+\muestra{pAcento} & -{}-acento & \#0E6170 / \#4FB3BF & Marca, botones principales, enlaces y pestaña activa.\\
+\muestra{pResalte} & -{}-resalte & \#D99A00 / \#F0B429 & Contador de pendientes y avisos que requieren atención.\\
+\muestra{pTexto} & -{}-texto & \#1E2124 / \#ECEBE8 & Texto principal y barra superior.\\
+\muestra{pSuave} & -{}-suave & \#5B5F64 / \#A6A8AB & Texto secundario, etiquetas y fechas.\\
+\muestra{pFondo} & -{}-fondo & \#F3F2EF / \#131415 & Fondo general de la página.\\
+\muestra{pTarjeta} & -{}-tarjeta & \#FFFFFF / \#1B1D1F & Fondo de tarjetas, tablas y formularios.\\
+\muestra{pBorde} & -{}-borde & \#E1DFDA / \#2C2F32 & Bordes y separadores.\\
+\muestra{pInfo} & -{}-info & \#2F5F9E / \#8AB4F8 & Estado informativo (borrador, pendiente).\\
+\muestra{pOk} & -{}-ok & \#127A3E / \#4CC38A & Estado aprobado o firmado.\\
+\muestra{pAviso} & -{}-aviso & \#8A5A00 / \#E3B341 & Estado en revisión y atraso.\\
+\muestra{pError} & -{}-error & \#B42318 / \#FF7B72 & Estado rechazado y errores de captura.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+La tipografía es IBM Plex Sans para todo el texto de la interfaz e IBM Plex Mono para folios, claves de concepto e importes, porque sus cifras tienen el mismo ancho y las columnas numéricas quedan alineadas. Las esquinas de las tarjetas son redondeadas (12 píxeles) y llevan una sombra muy ligera; no hay degradados ni imágenes decorativas, para que la atención quede en los datos de la obra.
+
+
+
+\section{Bocetos de las páginas}
+
+Los bocetos siguientes muestran la distribución de cada página del incremento, sin colores ni datos reales, para que se vea qué contiene cada pantalla y dónde va cada elemento. Los rectángulos grises representan texto, los cuadros con líneas son campos de captura, los rectángulos oscuros son botones y las cuadrículas son tablas. Están ordenados en el recorrido normal de uso: el Administrador entra, crea las cuentas y prepara la obra; el Superintendente captura el catálogo; el Supervisor registra el programa y los reportes; el Residente los valida, y todos participan en la bitácora.
+
+% ---------------- Primitivas de boceto ----------------
+\tikzset{
+  wfmarco/.style={draw=black!70,line width=0.7pt,fill=white,rounded corners=2pt},
+  wfcaja/.style={draw=black!45,line width=0.5pt,fill=white},
+  wfgris/.style={fill=black!18},
+  wfboton/.style={fill=black!65,rounded corners=1.5pt},
+  wfboton2/.style={draw=black!55,line width=0.5pt,fill=white,rounded corners=1.5pt},
+  wfet/.style={font=\sffamily\tiny,text=black!70,anchor=west,inner sep=0pt},
+  wftit/.style={font=\sffamily\scriptsize\bfseries,text=black!85,anchor=west,inner sep=0pt},
+}
+% Marco de navegador con barra superior. #1 = sección activa
+\newcommand{\wfmarco}[1]{%
+  \draw[wfmarco] (0,0) rectangle (7.4,5.3);
+  \fill[black!75,rounded corners=2pt] (0,5.3) rectangle (7.4,4.95); \fill[black!75] (0,4.95) rectangle (7.4,5.1);
+  \fill[white] (0.15,5.05) rectangle (0.35,5.2);
+  \node[font=\sffamily\tiny\bfseries,text=white,anchor=west,inner sep=0pt] at (0.42,5.125) {Sistema de Obras};
+  \node[font=\sffamily\tiny,text=white,anchor=west,inner sep=0pt] at (2.0,5.125) {#1};
+  \fill[white] (7.15,5.125) circle (0.07); \fill[white!70!black] (6.6,5.09) rectangle (6.95,5.16);}
+% \wftexto{x}{y}{ancho}: línea de texto simulada
+\newcommand{\wftexto}[3]{\fill[wfgris,rounded corners=0.5pt] (#1,#2) rectangle ++(#3,0.08);}
+% \wfcampo{x}{y}{ancho}{etiqueta}
+\newcommand{\wfcampo}[4]{\node[wfet] at (#1,#2+0.42) {#4}; \draw[wfcaja,rounded corners=1pt] (#1,#2) rectangle ++(#3,0.3);}
+% \wfboton{x}{y}{ancho}{texto}  y  \wfbotonb (secundario)
+\newcommand{\wfboton}[4]{\fill[wfboton] (#1,#2) rectangle ++(#3,0.28); \node[font=\sffamily\tiny\bfseries,text=white,inner sep=0pt] at (#1+#3/2,#2+0.14) {#4};}
+\newcommand{\wfbotonb}[4]{\draw[wfboton2] (#1,#2) rectangle ++(#3,0.28); \node[font=\sffamily\tiny,text=black!75,inner sep=0pt] at (#1+#3/2,#2+0.14) {#4};}
+% \wftabla{x}{y arriba}{ancho}{filas}{columnas}
+\newcommand{\wftabla}[5]{%
+  \fill[black!10] (#1,#2) rectangle ++(#3,-0.25);
+  \draw[wfcaja] (#1,#2) rectangle ++(#3,-0.25-0.25*#4);
+  \foreach \r in {1,...,#4} \draw[black!25,line width=0.3pt] (#1,#2-0.25*\r) -- ++(#3,0);
+  \pgfmathsetmacro{\anchocol}{#3/#5}
+  \foreach \c in {1,...,#5}{\fill[black!35] (#1+\anchocol*\c-\anchocol+0.08,#2-0.16) rectangle ++(\anchocol*0.5,0.07);
+    \foreach \r in {1,...,#4} \fill[wfgris] (#1+\anchocol*\c-\anchocol+0.08,#2-0.25*\r-0.16) rectangle ++(\anchocol*0.6,0.06);}}
+% \wftarjeta{x}{y}{ancho}{alto}
+\newcommand{\wftarjeta}[4]{\draw[wfcaja,rounded corners=1.5pt] (#1,#2) rectangle ++(#3,#4);}
+% \wfchip{x}{y}  distintivo de estatus
+\newcommand{\wfchip}[2]{\draw[black!50,line width=0.4pt,rounded corners=2pt] (#1,#2) rectangle ++(0.55,0.17);}
+% Encabezado de página: título y ruta
+\newcommand{\wfencabezado}[2]{\node[font=\sffamily\tiny,text=black!55,anchor=west,inner sep=0pt] at (0.25,4.72) {#1}; \node[wftit] at (0.25,4.5) {#2};}
+% Un boceto con su pie: \boceto{seccion activa}{dibujo}{pie}{etiqueta}
+\newcommand{\boceto}[4]{\begin{minipage}[t]{0.485\linewidth}\centering
+  \begin{tikzpicture}[x=1cm,y=1cm,scale=0.98]\wfmarco{#1}#2\end{tikzpicture}
+  \captionof{figure}{#3}\label{i1:#4}\end{minipage}}
+
+% ---------------- Bocetos ----------------
+\begin{figure}[p]
+\boceto{}{%
+  \wftarjeta{2.2}{0.6}{3.0}{3.9}
+  \draw[black!60] (3.45,3.95) rectangle (3.95,4.3); \draw[black!40] (3.45,3.95) -- (3.95,4.3) (3.45,4.3) -- (3.95,3.95);
+  \wftexto{2.85}{3.65}{1.7}
+  \wfcampo{2.45}{2.75}{2.5}{Correo}
+  \wfcampo{2.45}{1.95}{2.5}{Contraseña}
+  \wfboton{2.45}{1.1}{2.5}{Entrar}
+  \node[font=\sffamily\tiny,text=black!55,inner sep=0pt] at (3.7,0.82) {¿Olvidaste tu contraseña? Pide ayuda al Administrador};
+}{Inicio de sesión}{fig:wf-login}\hfill
+\boceto{\underline{Obras}\quad Pendientes\quad Validaciones\quad Usuarios}{%
+  \wfencabezado{Inicio}{Mis obras}
+  \draw[wfcaja,rounded corners=1pt] (0.25,3.85) rectangle (4.6,4.15); \node[wfet] at (0.35,4.0) {Buscar por nombre o clave\ldots};
+  \draw[wfcaja,rounded corners=1pt] (4.75,3.85) rectangle (5.9,4.15); \node[wfet] at (4.85,4.0) {Estado $\triangledown$};
+  \wfboton{6.0}{3.86}{1.15}{Nueva obra}
+  \foreach \i/\j in {0/0,1/0,2/0,0/1,1/1,2/1}{
+    \wftarjeta{0.25+2.37*\i}{2.05-1.75*\j}{2.2}{1.55}
+    \node[wftit,font=\sffamily\tiny\bfseries] at (0.38+2.37*\i,3.38-1.75*\j) {Obra \the\numexpr\i+3*\j+1\relax};
+    \wftexto{0.38+2.37*\i}{3.08-1.75*\j}{1.5}
+    \wftexto{0.38+2.37*\i}{2.88-1.75*\j}{1.1}
+    \fill[black!12] (0.38+2.37*\i,2.5-1.75*\j) rectangle ++(1.94,0.08); \fill[black!55] (0.38+2.37*\i,2.5-1.75*\j) rectangle ++(1.1,0.08);
+    \wfchip{1.75+2.37*\i}{2.2-1.75*\j}}
+}{Mis obras, con buscador y una tarjeta por obra}{fig:wf-obras}
+\end{figure}
+
+\begin{figure}[p]
+\boceto{\underline{Obras}\quad Pendientes\quad Validaciones\quad Usuarios}{%
+  \wfencabezado{Obras $\rightarrow$ Puente Norte}{Expediente de la obra}
+  \wftexto{0.25}{4.2}{3.2}
+  \wfbotonb{4.2}{4.38}{1.2}{Editar obra}\wfbotonb{5.5}{4.38}{1.65}{Gestionar equipo}
+  \foreach \i in {0,1,2}{\wftarjeta{0.25+2.37*\i}{3.25}{2.2}{0.75}\wftexto{0.38+2.37*\i}{3.75}{0.9}\fill[black!45] (0.38+2.37*\i,3.4) rectangle ++(0.8,0.2);}
+  \foreach \i/\t in {0/Catálogo,1/Diarios,2/Mensuales,3/Bitácora,4/Programa}{\wftarjeta{0.25+1.41*\i}{2.45}{1.3}{0.6}
+    \draw[black!50] (0.36+1.41*\i,2.57) rectangle ++(0.32,0.32); \node[wfet] at (0.75+1.41*\i,2.75) {\t};}
+  \foreach \i in {0,1}{\wftarjeta{0.25+3.55*\i}{0.2}{3.4}{2.05}\wftexto{0.38+3.55*\i}{2.05}{1.6}
+    \foreach \r in {0,1,2,3}{\wftexto{0.38+3.55*\i}{1.7-0.4*\r}{1.4}\wftexto{0.38+3.55*\i}{1.56-0.4*\r}{0.9}\wfchip{2.95+3.55*\i}{1.6-0.4*\r}}}
+}{Expediente de la obra: indicadores de avance, accesos a los módulos y registros recientes}{fig:wf-expediente}\hfill
+\boceto{Obras\quad Pendientes\quad Validaciones\quad \underline{Usuarios}}{%
+  \wfencabezado{Administración}{Usuarios}
+  \draw[wfcaja,rounded corners=1pt] (0.25,3.85) rectangle (4.6,4.15); \node[wfet] at (0.35,4.0) {Buscar usuario\ldots};
+  \wfboton{5.85}{3.86}{1.3}{Nuevo usuario}
+  \wftabla{0.25}{3.6}{6.9}{9}{4}
+  \node[font=\sffamily\tiny,text=black!55,inner sep=0pt,anchor=west] at (0.3,3.52) {};
+}{Usuarios (CU-13): lista con nombre, correo, roles y si la cuenta está activa}{fig:wf-usuarios}
+\end{figure}
+
+\begin{figure}[p]
+\boceto{Obras\quad Pendientes\quad Validaciones\quad \underline{Usuarios}}{%
+  \wfencabezado{Usuarios $\rightarrow$ Nuevo}{Nuevo usuario}
+  \wftarjeta{0.25}{0.3}{6.9}{3.95}
+  \wfcampo{0.5}{3.3}{3.0}{Nombre}\wfcampo{3.9}{3.3}{3.0}{Apellidos}
+  \wfcampo{0.5}{2.45}{3.0}{Correo}\wfcampo{3.9}{2.45}{3.0}{Contraseña inicial}
+  \node[wfet] at (0.5,2.0) {Roles por obra};
+  \foreach \r in {0,1}{\draw[wfcaja,rounded corners=1pt] (0.5,1.5-0.45*\r) rectangle ++(3.0,0.3); \node[wfet] at (0.6,1.65-0.45*\r) {Obra $\triangledown$};
+    \draw[wfcaja,rounded corners=1pt] (3.65,1.5-0.45*\r) rectangle ++(2.4,0.3); \node[wfet] at (3.75,1.65-0.45*\r) {Rol $\triangledown$};}
+  \wfbotonb{6.2}{1.51}{0.7}{+ Rol}
+  \wfboton{5.4}{0.45}{1.5}{Crear cuenta}\wfbotonb{4.2}{0.45}{1.05}{Cancelar}
+}{Alta de una cuenta con su rol en cada obra (CU-13)}{fig:wf-usuario-nuevo}\hfill
+\boceto{\underline{Obras}\quad Pendientes\quad Validaciones\quad Usuarios}{%
+  \wfencabezado{Puente Norte $\rightarrow$ Equipo}{Gestionar equipo de la obra}
+  \wftabla{0.25}{4.2}{6.9}{6}{3}
+  \foreach \r in {1,...,6}\draw[black!50,line width=0.4pt] (6.55,4.2-0.25*\r-0.2) -- ++(0.15,0.15) (6.55,4.2-0.25*\r-0.05) -- ++(0.15,-0.15);
+  \wftarjeta{0.25}{0.3}{6.9}{1.85}
+  \node[wftit,font=\sffamily\tiny\bfseries] at (0.45,1.9) {Asignar persona};
+  \wfcampo{0.45}{0.85}{2.8}{Usuario}\wfcampo{3.4}{0.85}{2.0}{Rol}
+  \wfboton{5.6}{0.86}{1.35}{Asignar}
+}{Equipo de la obra: quién participa y con qué rol}{fig:wf-equipo}
+\end{figure}
+
+\begin{figure}[p]
+\boceto{\underline{Obras}\quad Pendientes\quad Validaciones\quad Usuarios}{%
+  \wfencabezado{Puente Norte $\rightarrow$ Catálogo}{Catálogo de conceptos}
+  \wfboton{5.65}{4.38}{1.5}{Editar catálogo}
+  \foreach \c [count=\k from 0] in {0,1}{\wftarjeta{0.25+1.75*\k}{3.6}{1.6}{0.55}\wftexto{0.38+1.75*\k}{3.95}{0.8}\fill[black!45] (0.38+1.75*\k,3.7) rectangle ++(0.9,0.15);}
+  \wftabla{0.25}{3.4}{6.9}{11}{6}
+}{Catálogo de conceptos (CU-01): clave, descripción, unidad, cantidad, precio e importe por capítulo}{fig:wf-catalogo}\hfill
+\boceto{\underline{Obras}\quad Pendientes\quad Validaciones\quad Usuarios}{%
+  \wfencabezado{Puente Norte $\rightarrow$ Programa}{Programa de obra}
+  \wfboton{5.65}{4.38}{1.5}{Editar programa}
+  \wftarjeta{0.25}{1.75}{6.9}{2.5}
+  \draw[black!45,line width=0.4pt] (0.6,2.0) -- (0.6,4.05) (0.6,2.0) -- (6.9,2.0);
+  \draw[black!70,line width=0.8pt] (0.6,2.0) -- (1.8,2.3) -- (3.0,2.9) -- (4.3,3.5) -- (5.6,3.8) -- (6.8,3.95);
+  \draw[black!45,line width=0.8pt,dashed] (0.6,2.0) -- (1.8,2.2) -- (3.0,2.6) -- (4.0,3.0);
+  \node[wfet] at (4.4,2.35) {\textbf{---} programado \quad \textbf{- -} real};
+  \wftabla{0.25}{1.55}{6.9}{4}{3}
+}{Programa de obra: gráfica de avance programado contra real y sus puntos}{fig:wf-programa}
+\end{figure}
+
+\begin{figure}[p]
+\boceto{\underline{Obras}\quad Pendientes\quad Validaciones\quad Usuarios}{%
+  \wfencabezado{Puente Norte $\rightarrow$ Reportes diarios}{Reportes diarios}
+  \wfboton{5.55}{4.38}{1.6}{Nuevo reporte}
+  \foreach \i in {0,...,3}{\wfchip{0.25+0.65*\i}{4.0}}
+  \wftabla{0.25}{3.8}{6.9}{12}{5}
+}{Lista de reportes diarios con su fecha, supervisor, avance y estatus (CU-03)}{fig:wf-diarios}\hfill
+\boceto{\underline{Obras}\quad Pendientes\quad Validaciones\quad Usuarios}{%
+  \wfencabezado{Reportes diarios $\rightarrow$ Nuevo}{Nuevo reporte diario}
+  \wftarjeta{0.25}{0.2}{6.9}{4.05}
+  \wfcampo{0.45}{3.35}{1.5}{Fecha}\wfcampo{2.1}{3.35}{1.5}{Jornada}\wfcampo{3.75}{3.35}{1.5}{Clima}\wfcampo{5.4}{3.35}{1.55}{Temp.\ °C}
+  \node[font=\sffamily\tiny,text=black!80,anchor=west,inner sep=0pt] at (0.45,3.2) {\textit{! No se permiten fechas futuras ni repetidas}};
+  \node[wfet] at (0.45,2.95) {Actividades realizadas};
+  \draw[wfcaja,rounded corners=1pt] (0.45,2.1) rectangle (4.4,2.85);
+  \wfcampo{4.6}{2.55}{2.35}{Avance físico real (\%)}
+  \draw[black!55,dashed,rounded corners=1pt] (4.6,2.1) rectangle (6.95,2.45); \node[wfet] at (4.68,2.27) {Aviso de atraso};
+  \node[wfet] at (0.45,1.85) {Notas de bitácora relacionadas};
+  \draw[wfcaja,rounded corners=1pt] (0.45,1.45) rectangle (4.4,1.75); \node[wfet] at (0.55,1.6) {Seleccionar notas $\triangledown$};
+  \wfcampo{4.6}{1.45}{2.35}{Observaciones}
+  \wfboton{5.25}{0.4}{1.7}{Enviar a revisión}\wfbotonb{3.75}{0.4}{1.35}{Guardar borrador}
+}{Formulario del reporte diario (CU-03)}{fig:wf-diario-form}
+\end{figure}
+
+\begin{figure}[p]
+\boceto{\underline{Obras}\quad Pendientes\quad Validaciones\quad Usuarios}{%
+  \wfencabezado{Reportes diarios $\rightarrow$ 18 nov 2026}{Reporte diario}
+  \wfbotonb{4.85}{4.38}{1.0}{PDF}\wfbotonb{5.95}{4.38}{1.2}{Editar}
+  \wftarjeta{0.25}{1.55}{4.3}{2.7}
+  \foreach \r in {0,...,6}{\wftexto{0.4}{3.95-0.33*\r}{1.0}\wftexto{1.6}{3.95-0.33*\r}{2.6}}
+  \wftarjeta{4.7}{1.55}{2.45}{2.7}
+  \node[wftit,font=\sffamily\tiny\bfseries] at (4.85,4.0) {Validación};
+  \foreach \r in {0,1,2}{\wftexto{4.85}{3.6-0.4*\r}{1.2}\wfchip{6.4}{3.56-0.4*\r}}
+  \wftarjeta{0.25}{0.2}{6.9}{1.2}
+  \node[wftit,font=\sffamily\tiny\bfseries] at (0.45,1.18) {Decisión del Residente};
+  \draw[wfcaja,rounded corners=1pt] (0.45,0.35) rectangle (4.3,0.95); \node[wfet] at (0.55,0.82) {Comentario (obligatorio si se rechaza)};
+  \wfboton{4.5}{0.62}{1.2}{Aprobar}\wfbotonb{5.8}{0.62}{1.2}{Rechazar}
+}{Detalle del reporte diario y su validación por el Residente (CU-06)}{fig:wf-diario-validar}\hfill
+\boceto{\underline{Obras}\quad Pendientes\quad Validaciones\quad Usuarios}{%
+  \wfencabezado{Puente Norte $\rightarrow$ Reportes mensuales}{Nuevo reporte mensual}
+  \wftarjeta{0.25}{2.45}{6.9}{1.8}
+  \wfcampo{0.45}{3.4}{1.6}{Mes}\wfcampo{2.2}{3.4}{1.6}{Año}\wfcampo{3.95}{3.4}{1.6}{Fecha de corte}
+  \wfcampo{0.45}{2.6}{6.5}{Resumen del periodo}
+  \wftarjeta{0.25}{0.75}{6.9}{1.55}
+  \node[wftit,font=\sffamily\tiny\bfseries] at (0.45,2.08) {Consolidado de reportes diarios (calculado)};
+  \foreach \i in {0,1,2}{\wftexto{0.45+2.25*\i}{1.75}{1.2}\fill[black!45] (0.45+2.25*\i,1.4) rectangle ++(0.9,0.2);}
+  \draw[black!55,dashed,rounded corners=1pt] (0.45,0.88) rectangle (6.95,1.18); \node[wfet] at (0.55,1.03) {Advertencias: días sin reporte o reportes sin aprobar};
+  \wfboton{5.25}{0.25}{1.7}{Enviar a revisión}\wfbotonb{3.75}{0.25}{1.35}{Guardar borrador}
+}{Reporte mensual con el consolidado del mes (CU-04); su validación (CU-07) es igual a la del diario}{fig:wf-mensual}
+\end{figure}
+
+\begin{figure}[p]
+\boceto{\underline{Obras}\quad Pendientes\quad Validaciones\quad Usuarios}{%
+  \wfencabezado{Puente Norte $\rightarrow$ Bitácora}{Bitácora de obra}
+  \wfboton{5.65}{4.38}{1.5}{Nueva nota}
+  \draw[wfcaja,rounded corners=1pt] (0.25,3.85) rectangle (3.6,4.15); \node[wfet] at (0.35,4.0) {Buscar en la bitácora\ldots};
+  \draw[wfcaja,rounded corners=1pt] (3.75,3.85) rectangle (5.2,4.15); \node[wfet] at (3.85,4.0) {Tipo $\triangledown$};
+  \foreach \r in {0,...,4}{\wftarjeta{0.25}{2.95-0.7*\r}{6.9}{0.6}
+    \node[font=\ttfamily\tiny,text=black!70,anchor=west,inner sep=0pt] at (0.4,3.36-0.7*\r) {N.\ 0\the\numexpr17-\r\relax};
+    \wftexto{1.2}{3.33-0.7*\r}{3.5}\wftexto{1.2}{3.12-0.7*\r}{2.2}\wfchip{6.4}{3.17-0.7*\r}}
+}{Bitácora: notas con folio, tipo, autor y estado de firmas (CU-09)}{fig:wf-bitacora}\hfill
+\boceto{\underline{Obras}\quad Pendientes\quad Validaciones\quad Usuarios}{%
+  \wfencabezado{Bitácora $\rightarrow$ Nota 017}{Nota de bitácora 017}
+  \wftarjeta{0.25}{1.8}{4.3}{2.45}
+  \wftexto{0.4}{3.95}{1.4}\wftexto{0.4}{3.7}{2.2}
+  \foreach \r in {0,...,4}{\wftexto{0.4}{3.3-0.25*\r}{3.9}}
+  \wftexto{0.4}{2.0}{2.0}
+  \wftarjeta{4.7}{1.8}{2.45}{2.45}
+  \node[wftit,font=\sffamily\tiny\bfseries] at (4.85,4.0) {Firmas};
+  \foreach \r/\t in {0/Superintendente,1/Supervisor,2/Residente}{\node[wfet] at (4.85,3.6-0.45*\r) {\t};\wfchip{6.45}{3.52-0.45*\r}}
+  \wftarjeta{0.25}{0.2}{6.9}{1.45}
+  \node[wftit,font=\sffamily\tiny\bfseries] at (0.45,1.43) {Firmar como Supervisor};
+  \draw[wfcaja,rounded corners=1pt] (0.45,0.35) rectangle (4.3,1.15); \node[wfet] at (0.55,1.02) {Comentario (obligatorio si se rechaza)};
+  \wfboton{4.5}{0.8}{1.2}{Firmar}\wfbotonb{5.8}{0.8}{1.2}{Rechazar}
+}{Detalle de una nota y firma por cada rol (CU-10)}{fig:wf-nota}
+\end{figure}
+
+\begin{figure}[p]
+\boceto{Obras\quad \underline{Pendientes}\quad Validaciones\quad Usuarios}{%
+  \wfencabezado{Inicio}{Mis pendientes}
+  \foreach \i in {0,1,2}{\wftarjeta{0.25+2.37*\i}{3.55}{2.2}{0.7}\wftexto{0.38+2.37*\i}{4.0}{1.3}\fill[black!45] (0.38+2.37*\i,3.65) rectangle ++(0.35,0.22);}
+  \node[wftit,font=\sffamily\tiny\bfseries] at (0.25,3.3) {Reportes por revisar};
+  \wftabla{0.25}{3.15}{6.9}{3}{4}
+  \node[wftit,font=\sffamily\tiny\bfseries] at (0.25,1.95) {Notas por firmar};
+  \wftabla{0.25}{1.8}{6.9}{2}{4}
+  \node[wftit,font=\sffamily\tiny\bfseries] at (0.25,0.85) {Por enviar o corregir};
+  \wftabla{0.25}{0.7}{6.9}{1}{4}
+}{Pendientes: todo lo que espera una acción del usuario}{fig:wf-pendientes}\hfill
+\boceto{Obras\quad Pendientes\quad \underline{Validaciones}\quad Usuarios}{%
+  \wfencabezado{Administración}{Validaciones}
+  \draw[wfcaja,rounded corners=1pt] (0.25,3.85) rectangle (2.1,4.15); \node[wfet] at (0.35,4.0) {Tipo $\triangledown$};
+  \draw[wfcaja,rounded corners=1pt] (2.25,3.85) rectangle (4.1,4.15); \node[wfet] at (2.35,4.0) {Obra $\triangledown$};
+  \wftabla{0.25}{3.6}{6.9}{6}{5}
+  \wftarjeta{0.25}{0.2}{6.9}{1.5}
+  \node[wftit,font=\sffamily\tiny\bfseries] at (0.45,1.48) {Cambiar estatus};
+  \draw[wfcaja,rounded corners=1pt] (0.45,0.9) rectangle (2.4,1.2); \node[wfet] at (0.55,1.05) {Nuevo estatus $\triangledown$};
+  \draw[wfcaja,rounded corners=1pt] (2.55,0.35) rectangle (5.5,1.2); \node[wfet] at (2.65,1.07) {Motivo (obligatorio)};
+  \wfboton{5.7}{0.36}{1.25}{Guardar}
+}{Validaciones del Administrador: corregir una decisión con motivo (CU-14 y CU-15)}{fig:wf-validaciones}
+\end{figure}

@@ -1,0 +1,255 @@
+% Casos de prueba derivados de los flujos de CU-13 a CU-17 (Administrador)
+\newcommand{\caso}[8]{% id, CU, flujo, objetivo, precondiciones, pasos, datos, esperado
+\needspace{9\baselineskip}\vspace{0.5em}%
+{\small\renewcommand{\arraystretch}{1.25}\setlength{\arrayrulewidth}{0.5pt}\arrayrulecolor{black!55}%
+\begin{xltabular}{\linewidth}{|>{\sffamily\bfseries\raggedright\arraybackslash}p{3.1cm}|>{\raggedright\arraybackslash}X|}
+\hline
+Caso de prueba & \textcolor{guinda}{\sffamily\bfseries #1}\\\hline
+Caso de uso & #2\\\hline
+Flujo que prueba & #3\\\hline
+Objetivo & #4\\\hline
+Precondiciones & #5\\\hline
+Pasos & \begin{enumerate}[nosep,leftmargin=*,before=\vspace{-0.5\baselineskip}]#6\end{enumerate}\\\hline
+Datos de entrada & #7\\\hline
+Resultado esperado & #8\\\hline
+Resultado obtenido & \rule{0pt}{1.4em}$\square$ Correcto \quad $\square$ Incorrecto \quad Observaciones: \hrulefill\\\hline
+\end{xltabular}\arrayrulecolor{black}}\vspace{0.3em}}
+
+\chapter{Pruebas de los casos de uso del Administrador}
+\sloppy
+
+Este documento reúne las pruebas de los cinco casos de uso cuyo actor es el Administrador: la creación de cuentas (CU-13) y los cambios de estatus de las validaciones de reportes diarios, reportes mensuales y estimaciones (CU-14 a CU-17). Cada caso de prueba sale de un flujo descrito en la especificación: el flujo principal se prueba una vez con datos correctos y cada flujo alternativo se prueba provocando a propósito la situación que lo dispara. Además se agregan pruebas de acceso, porque todas estas pantallas son exclusivas del Administrador y un usuario con otro rol no debe poder abrirlas.
+
+Las pruebas se hacen en el sitio \cod{https://sistema-obrasinc.onrender.com} sobre la obra ESCOM. Se necesita una cuenta de Administrador, una de Supervisor, una de Superintendente y una de Residente asignadas a esa obra, y un navegador en ventana privada para iniciar sesión con una segunda cuenta sin cerrar la primera. Quien ejecuta la prueba marca el resultado obtenido y anota cualquier diferencia con lo esperado. Un caso se da por bueno solo si se cumplen todos los puntos del resultado esperado.
+
+\begin{table}[h]
+\centering\small
+\caption{Resumen de casos de prueba por caso de uso}\label{pa:tab:resumen-pruebas}
+\renewcommand{\arraystretch}{1.12}
+\rowcolors{2}{grisfondo}{white}
+\begin{tabularx}{\linewidth}{@{}>{\sffamily\bfseries\color{guinda}}lXcc@{}}
+\toprule
+\normalfont\sffamily\bfseries CU & \sffamily\bfseries Caso de uso & \sffamily\bfseries Principal & \sffamily\bfseries Alternativos y acceso\\\midrule
+CU-13 & Crear cuentas para cada rol & 1 & 8\\
+CU-14 & Cambiar estatus de validaciones de reportes diarios & 1 & 4\\
+CU-15 & Cambiar estatus de validaciones de reportes mensuales & 1 & 2\\
+CU-16 & Cambiar estatus de validaciones de estimaciones del Superintendente & 1 & 2\\
+CU-17 & Cambiar estatus de validaciones de estimaciones del Residente & 1 & 2\\\midrule
+\multicolumn{2}{@{}l}{\sffamily\bfseries Total} & 5 & 18\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ---------------------------------------------------------------------------
+\section{CU-13 · Crear cuentas para cada rol}
+El flujo principal crea una cuenta con su rol en una obra. El flujo alternativo 3a (correo ya registrado o datos inválidos) se prueba con tres situaciones distintas: correo repetido, contraseñas que no coinciden y un rol que ya está ocupado en la obra. El flujo alternativo de modificar o desactivar se prueba por separado para los datos, la desactivación, los roles y la contraseña.
+
+\caso{PA-13-01}{CU-13}{Flujo principal}
+{Comprobar que el Administrador crea una cuenta con su rol en una obra.}
+{Sesión de Administrador. En ESCOM no hay nadie con el rol Directivo.}
+{\item Entrar a \emph{Usuarios} y pulsar «Nueva cuenta».
+ \item Capturar nombre, apellidos, correo y la contraseña dos veces.
+ \item Elegir el rol Directivo y marcar la obra ESCOM.
+ \item Pulsar «Crear cuenta».}
+{Nombre \cod{Prueba}, apellidos \cod{Directivo Uno}, correo \cod{directivo.prueba@obras.mx}, contraseña \cod{Obras2026!}.}
+{El sistema muestra «Cuenta creada para Prueba Directivo Uno» y abre el detalle de la cuenta con el rol «Directivo · ESCOM». La cuenta aparece en la lista de usuarios como activa y su historial registra «Cuenta creada con rol «Directivo». Obras: ESCOM». Con esos datos se puede iniciar sesión en la ventana privada y se ve la obra ESCOM.}
+
+\caso{PA-13-02}{CU-13}{Alternativo 3a · correo ya registrado}
+{Comprobar que no se crean dos cuentas con el mismo correo.}
+{Existe la cuenta de PA-13-01.}
+{\item En «Nueva cuenta», capturar los datos con el mismo correo de PA-13-01, ahora en mayúsculas.
+ \item Pulsar «Crear cuenta».}
+{Correo \cod{DIRECTIVO.PRUEBA@obras.mx}.}
+{El formulario se vuelve a mostrar con el mensaje «Ya existe una cuenta con ese correo.» junto al campo y no se crea ninguna cuenta nueva.}
+
+\caso{PA-13-03}{CU-13}{Alternativo 3a · datos inválidos}
+{Comprobar que se rechazan contraseñas que no coinciden, campos vacíos y correos mal escritos.}
+{Sesión de Administrador.}
+{\item En «Nueva cuenta», escribir dos contraseñas distintas y pulsar «Crear cuenta».
+ \item Dejar vacío el nombre y pulsar «Crear cuenta».
+ \item Escribir un correo sin arroba y pulsar «Crear cuenta».}
+{Contraseñas \cod{Obras2026!} y \cod{Obras2027!}; correo \cod{directivo.obras.mx}.}
+{En cada intento el formulario indica el campo con error («Las contraseñas no coinciden.», campo obligatorio o correo no válido), conserva lo demás que se capturó y no guarda la cuenta.}
+
+\caso{PA-13-04}{CU-13}{Alternativo 3a · rol ya ocupado en la obra}
+{Comprobar que una obra no tiene dos personas con el mismo rol.}
+{ESCOM ya tiene Supervisor.}
+{\item En «Nueva cuenta», capturar datos válidos, elegir el rol Supervisor y marcar ESCOM.
+ \item Pulsar «Crear cuenta».}
+{Correo \cod{supervisor2.prueba@obras.mx}.}
+{El sistema indica que en ESCOM ya hay alguien con el rol «Supervisor» y no crea la cuenta.}
+
+\caso{PA-13-05}{CU-13}{Alternativo · modificar datos}
+{Comprobar que el Administrador corrige los datos de una cuenta y el cambio queda registrado.}
+{Existe la cuenta de PA-13-01.}
+{\item En \emph{Usuarios}, buscar \cod{directivo.prueba} y abrir la cuenta.
+ \item Cambiar los apellidos y pulsar «Guardar».}
+{Apellidos \cod{Directivo Corregido}.}
+{Aparece «Datos guardados.», la lista muestra los apellidos nuevos y el historial de la cuenta registra «Datos actualizados: apellidos.». Si se intenta poner el correo de otra cuenta existente, se rechaza con «Ya existe una cuenta con ese correo.».}
+
+\caso{PA-13-06}{CU-13}{Alternativo · desactivar la cuenta}
+{Comprobar que una cuenta desactivada ya no inicia sesión y que el Administrador no puede desactivarse a sí mismo.}
+{Existe la cuenta de PA-13-01.}
+{\item Abrir la cuenta, desmarcar «Cuenta activa» y guardar.
+ \item En la ventana privada, intentar iniciar sesión con esa cuenta.
+ \item Volver a marcar «Cuenta activa», guardar e iniciar sesión otra vez.
+ \item Abrir la cuenta propia del Administrador, desmarcar «Cuenta activa» y guardar.}
+{Contraseña \cod{Obras2026!}.}
+{Al desactivarla aparece «Cuenta desactivada.» en el historial y el inicio de sesión se rechaza; al reactivarla vuelve a entrar. Con la cuenta propia aparece «No puedes desactivar tu propia cuenta.» y no se guarda el cambio.}
+
+\caso{PA-13-07}{CU-13}{Alternativo · agregar y quitar roles}
+{Comprobar que se asignan y retiran roles por obra, sin dejar dos roles a la misma persona en una obra ni dos personas con el mismo rol.}
+{Existe la cuenta de PA-13-01 con el rol Directivo en ESCOM y hay una segunda obra.}
+{\item En el detalle de la cuenta, agregar el rol Directivo en la segunda obra.
+ \item Intentar agregarle el rol Residente en ESCOM.
+ \item Intentar agregarle el rol Supervisor en una obra que ya tiene Supervisor.
+ \item Quitar el rol de la segunda obra.}
+{Obra y rol elegidos en las listas.}
+{El paso 1 muestra «Se asignó «Directivo» en …». El paso 2 se rechaza porque ya tiene un rol en ESCOM y el paso 3 porque ese rol ya lo tiene otra persona en la obra. El paso 4 muestra «Se retiró «Directivo» de …». Cada asignación y cada retiro quedan en el historial.}
+
+\caso{PA-13-08}{CU-13}{Alternativo · restablecer la contraseña}
+{Comprobar que el Administrador asigna una contraseña nueva a una cuenta.}
+{Existe la cuenta de PA-13-01.}
+{\item En el detalle de la cuenta, escribir la contraseña nueva dos veces y pulsar «Restablecer».
+ \item Iniciar sesión en la ventana privada con la contraseña anterior y después con la nueva.}
+{Contraseña nueva \cod{Escom2026!}.}
+{Aparece «Contraseña restablecida.» y queda en el historial. La contraseña anterior ya no sirve y la nueva sí. Si las dos contraseñas no coinciden, no se cambia.}
+
+\caso{PA-13-09}{CU-13}{Precondición · acceso de otro rol}
+{Comprobar que solo el Administrador gestiona cuentas.}
+{Sesión de Supervisor en la ventana privada.}
+{\item Escribir en la barra de direcciones \cod{/usuarios/} y después \cod{/usuarios/nuevo/}.}
+{Ninguno.}
+{En el menú no aparece \emph{Usuarios} y las dos direcciones responden con acceso denegado (403).}
+
+% ---------------------------------------------------------------------------
+\section{CU-14 · Cambiar estatus de validaciones de reportes diarios}
+Los reportes diarios los valida el Residente. El Administrador puede cambiar esa decisión a Pendiente, Aprobado o Rechazado, siempre con motivo. El flujo alternativo 4a se prueba dejando el motivo vacío; se agregan pruebas para un borrador, para los filtros y para el acceso de otro rol.
+
+\caso{PA-14-01}{CU-14}{Flujo principal}
+{Comprobar que el Administrador cambia la decisión del Residente sobre un reporte diario y que el cambio queda registrado y avisado.}
+{El Supervisor envió un reporte diario de ESCOM y el Residente lo aprobó.}
+{\item Entrar a \emph{Validaciones}, pestaña \emph{Reportes diarios}.
+ \item Localizar el reporte; se ve su estatus \estatus{Aprobado} y la decisión del Residente.
+ \item Pulsar «Cambiar», elegir el rol Residente y el estatus \estatus{Rechazado}.
+ \item Escribir el motivo y confirmar.}
+{Motivo \cod{Se aprobó por error; faltan las fotos del colado.}}
+{Aparece «Estatus actualizado. ESCOM · …: …» y el reporte queda \estatus{Rechazado}. En la pantalla de cambio, el historial muestra la decisión con el usuario Administrador, la fecha y el motivo. El Supervisor y el Residente reciben el aviso de la corrección y el Supervisor ya puede editar el reporte.}
+
+\caso{PA-14-02}{CU-14}{Alternativo 4a · falta el motivo}
+{Comprobar que no se cambia el estatus sin motivo.}
+{Existe el reporte de PA-14-01.}
+{\item Abrir «Cambiar» en el reporte, elegir rol y estatus y dejar vacío «Motivo del cambio».
+ \item Confirmar.}
+{Motivo vacío.}
+{El formulario marca «Motivo del cambio» como obligatorio, el estatus del reporte no cambia y no se agrega nada al historial.}
+
+\caso{PA-14-03}{CU-14}{Alternativo · regresar la decisión a Pendiente}
+{Comprobar que el Administrador puede devolver un reporte a revisión.}
+{El reporte de PA-14-01 tiene una decisión del Residente.}
+{\item Abrir «Cambiar», elegir el rol Residente y el estatus \estatus{Pendiente}, escribir el motivo y confirmar.
+ \item Entrar como Residente y abrir el reporte.}
+{Motivo \cod{Volver a revisar con las fotos nuevas.}}
+{El reporte queda \estatus{Pendiente} y el Residente vuelve a tener los botones para aprobar o rechazar.}
+
+\caso{PA-14-04}{CU-14}{Precondición · reporte en borrador}
+{Comprobar que un borrador no tiene validaciones que cambiar.}
+{El Supervisor tiene un reporte diario en borrador.}
+{\item Revisar la pestaña \emph{Reportes diarios} de \emph{Validaciones}.
+ \item Escribir a mano la dirección de cambio de ese reporte.}
+{Dirección \cod{/validaciones/diarios/<id del borrador>/}.}
+{El borrador no aparece en la lista y la dirección regresa a Validaciones con el mensaje «Un borrador todavía no tiene validaciones.».}
+
+\caso{PA-14-05}{CU-14}{Precondición · filtros y acceso}
+{Comprobar que los filtros funcionan y que solo el Administrador entra a Validaciones.}
+{Hay reportes de ESCOM con distintos estatus.}
+{\item Filtrar por la obra ESCOM y por el estatus \estatus{Rechazado}.
+ \item En la ventana privada, como Residente, abrir \cod{/validaciones/}.}
+{Obra ESCOM, estatus Rechazado.}
+{La lista muestra solo los reportes rechazados de ESCOM. El Residente no ve \emph{Validaciones} en el menú y la dirección le niega el acceso.}
+
+% ---------------------------------------------------------------------------
+\section{CU-15 · Cambiar estatus de validaciones de reportes mensuales}
+El reporte mensual consolida los diarios del mes y, al aprobarse, sus cifras se congelan. Además del flujo principal y del 4a, se prueba que al sacar un mensual de \estatus{Aprobado} sus cifras se liberan.
+
+\caso{PA-15-01}{CU-15}{Flujo principal}
+{Comprobar que el Administrador cambia la decisión del Residente sobre un reporte mensual.}
+{El Supervisor envió el reporte mensual de ESCOM y está \estatus{Pendiente}.}
+{\item Entrar a \emph{Validaciones}, pestaña \emph{Reportes mensuales}.
+ \item Pulsar «Cambiar» en el reporte, elegir el rol Residente y el estatus \estatus{Aprobado}.
+ \item Escribir el motivo y confirmar.}
+{Motivo \cod{El Residente lo revisó en sitio y pidió registrarlo.}}
+{Aparece «Estatus actualizado» con el nombre del mes, el reporte queda \estatus{Aprobado}, el historial guarda usuario, fecha y motivo, y se avisa al Supervisor y al Residente. El detalle del mensual indica que sus cifras quedaron congeladas.}
+
+\caso{PA-15-02}{CU-15}{Alternativo 4a · falta el motivo}
+{Comprobar que no se cambia el estatus de un mensual sin motivo.}
+{Existe el reporte de PA-15-01.}
+{\item Abrir «Cambiar», elegir rol y estatus, dejar vacío el motivo y confirmar.}
+{Motivo vacío.}
+{Se marca «Motivo del cambio» como obligatorio y el estatus no cambia.}
+
+\caso{PA-15-03}{CU-15}{Alternativo · regresar a revisión libera las cifras}
+{Comprobar que un mensual que deja de estar aprobado vuelve a calcular sus cifras.}
+{El reporte de PA-15-01 está \estatus{Aprobado}.}
+{\item Anotar el total del mensual.
+ \item Como Administrador, regresarlo a \estatus{Pendiente} con motivo.
+ \item Como Supervisor, editar un reporte diario aprobado del mismo mes (o corregir una cantidad) y abrir otra vez el mensual.}
+{Motivo \cod{Se corrigió un reporte diario del mes.}}
+{El mensual queda \estatus{Pendiente}, deja de decir que sus cifras están congeladas y muestra el consolidado recalculado con el cambio del paso 3.}
+
+% ---------------------------------------------------------------------------
+\section{CU-16 · Cambiar estatus de validaciones de estimaciones del Superintendente}
+La estimación que crea el Superintendente la revisa primero el Supervisor, con tres posibles decisiones: Pendiente, Aprobado o Rechazado. Aquí se prueba el cambio de esa decisión y que el estatus general de la estimación se recalcule bien.
+
+\caso{PA-16-01}{CU-16}{Flujo principal}
+{Comprobar que el Administrador cambia la decisión del Supervisor sobre una estimación.}
+{El Superintendente envió una estimación de ESCOM y el Supervisor la aprobó, así que espera al Residente.}
+{\item Entrar a \emph{Validaciones}, pestaña \emph{Estimaciones}.
+ \item Localizar la estimación; se ven las decisiones del Supervisor y del Residente.
+ \item Pulsar «Cambiar», elegir el rol Supervisor y el estatus \estatus{Rechazado}.
+ \item Escribir el motivo y confirmar.}
+{Motivo \cod{Faltan los números generadores del concepto 3.}}
+{Aparece «Estatus actualizado» y la estimación queda \estatus{Rechazado}. El historial registra el cambio con usuario, fecha y motivo. Se avisa al Superintendente, al Supervisor y al Residente, y el Superintendente puede corregirla.}
+
+\caso{PA-16-02}{CU-16}{Alternativo 4a · falta el motivo}
+{Comprobar que no se cambia la decisión del Supervisor sin motivo.}
+{Existe la estimación de PA-16-01.}
+{\item Abrir «Cambiar», elegir el rol Supervisor y un estatus, dejar vacío el motivo y confirmar.}
+{Motivo vacío.}
+{Se marca el motivo como obligatorio y la estimación conserva su estatus.}
+
+\caso{PA-16-03}{CU-16}{Alternativo · rechazo del Supervisor}
+{Comprobar que un rechazo del Supervisor deja la estimación rechazada aunque el Residente no haya decidido.}
+{La estimación de PA-16-01 está enviada.}
+{\item Abrir «Cambiar», elegir el rol Supervisor, el estatus \estatus{Rechazado} y escribir el motivo.
+ \item Confirmar y revisar el estatus general.}
+{Motivo \cod{Los volúmenes no coinciden con la bitácora.}}
+{La estimación queda \estatus{Rechazado}. Si después se cambia la decisión del Supervisor a \estatus{Aprobado}, la estimación pasa a esperar la validación final del Residente.}
+
+% ---------------------------------------------------------------------------
+\section{CU-17 · Cambiar estatus de validaciones de estimaciones del Residente}
+El Residente da la validación final de una estimación que ya aprobó el Supervisor. Estas pruebas cambian esa última decisión.
+
+\caso{PA-17-01}{CU-17}{Flujo principal}
+{Comprobar que el Administrador cambia la decisión del Residente sobre una estimación.}
+{Una estimación de ESCOM tiene la aprobación del Supervisor y el Residente la rechazó.}
+{\item Entrar a \emph{Validaciones}, pestaña \emph{Estimaciones}.
+ \item Pulsar «Cambiar», elegir el rol Residente y el estatus \estatus{Aprobado}.
+ \item Escribir el motivo y confirmar.}
+{Motivo \cod{El rechazo se capturó en la estimación equivocada.}}
+{La estimación queda \estatus{Aprobado}, porque ya tenía la aprobación del Supervisor. El historial guarda usuario, fecha y motivo, y se avisa al Residente, al Superintendente y al Supervisor.}
+
+\caso{PA-17-02}{CU-17}{Alternativo 4a · falta el motivo}
+{Comprobar que no se cambia la decisión del Residente sin motivo.}
+{Existe la estimación de PA-17-01.}
+{\item Abrir «Cambiar», elegir el rol Residente y un estatus, dejar vacío el motivo y confirmar.}
+{Motivo vacío.}
+{Se marca el motivo como obligatorio y la estimación conserva su estatus.}
+
+\caso{PA-17-03}{CU-17}{Alternativo · regresar a la validación final}
+{Comprobar que, al regresar a Pendiente la decisión del Residente, la estimación vuelve a esperarlo.}
+{La estimación de PA-17-01 está \estatus{Aprobado}.}
+{\item Abrir «Cambiar», elegir el rol Residente y el estatus \estatus{Pendiente}, escribir el motivo y confirmar.
+ \item Entrar como Residente y abrir la estimación.}
+{Motivo \cod{Revisar otra vez la amortización del anticipo.}}
+{La estimación indica que está aprobada por el Supervisor y espera la validación final del Residente, y el Residente vuelve a tener los botones para decidir.}

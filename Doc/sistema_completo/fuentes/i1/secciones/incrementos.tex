@@ -1,0 +1,43 @@
+\section{Plan de incrementos}
+
+El desarrollo se divide en tres incrementos que se apoyan en la misma base: la base de datos completa en PostgreSQL, el inicio de sesión con roles por obra y el despliegue en Render y Supabase. Cada incremento agrega módulos sobre lo anterior sin cambiar lo que ya funciona, como muestra la \cref{i1:fig:incrementos}. El primero, que es el que describe este documento, deja operando el trabajo diario de la obra; el segundo agrega la parte financiera, que depende del catálogo y de los reportes aprobados del primero; y el tercero completa el expediente con documentos, evidencias y la consulta para los directivos, además del catálogo de personal y maquinaria (CU-18) y de los conceptos adicionales y extraordinarios (CU-19).
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[
+  inc/.style={rectangle,rounded corners=4pt,draw=#1,fill=#1!6,line width=0.8pt,minimum width=4.4cm,minimum height=7.0cm},
+  mod/.style={rectangle,rounded corners=2.5pt,draw=black!25,fill=white,font=\sffamily\scriptsize,text width=3.8cm,align=center,minimum height=0.62cm,inner sep=2pt},
+  tit/.style={font=\sffamily\small\bfseries,text=#1},
+  sub/.style={font=\sffamily\scriptsize,text=gristexto},
+  flecha/.style={-{Stealth[length=2.6mm]},line width=0.9pt,draw=black!55}]
+  % Incremento 1
+  \node[inc=guinda] (i1) at (0,-0.3) {};
+  \node[tit=guinda,anchor=north] at ([yshift=-6pt]i1.north) {Incremento 1};
+  \node[sub,anchor=north] at ([yshift=-22pt]i1.north) {Operación diaria · actual};
+  \foreach \t [count=\k] in {CU-13 Cuentas y roles,CU-01 Catálogo,CU-03 Reportes diarios,CU-06 Validar diarios,CU-04 Reportes mensuales,CU-07 Validar mensuales,CU-09 Notas de bitácora,CU-10 Firmar notas,CU-14/15 Validaciones}
+    \node[mod] at (0,2.0-0.6*\k) {\t};
+  % Incremento 2
+  \node[inc=azulinfo] (i2) at (4.9,-0.3) {};
+  \node[tit=azulinfo,anchor=north] at ([yshift=-6pt]i2.north) {Incremento 2};
+  \node[sub,anchor=north] at ([yshift=-22pt]i2.north) {Control financiero};
+  \foreach \t [count=\k] in {Contrato y anticipos,CU-02 Crear estimaciones,CU-05 Validar (Supervisor),CU-08 Validar (Residente),CU-16 Estatus estimación,CU-17 Estatus estimación}
+    \node[mod] at (4.9,2.0-0.6*\k) {\t};
+  % Incremento 3
+  \node[inc=verdeok] (i3) at (9.8,-0.3) {};
+  \node[tit=verdeok,anchor=north] at ([yshift=-6pt]i3.north) {Incremento 3};
+  \node[sub,anchor=north] at ([yshift=-22pt]i3.north) {Expediente y consulta};
+  \foreach \t [count=\k] in {CU-11 Documentos,Evidencias (Storage),CU-12 Expediente,Historial de la obra,CU-18 Personal y maquinaria,CU-19 Conceptos adicionales}
+    \node[mod] at (9.8,2.0-0.6*\k) {\t};
+  \draw[flecha] (i1.east) -- (i2.west);
+  \draw[flecha] (i2.east) -- (i3.west);
+  % Base común
+  \node[rectangle,rounded corners=4pt,draw=gristexto,fill=grisfondo,line width=0.6pt,minimum width=13.8cm,minimum height=0.9cm,font=\sffamily\scriptsize,align=center] (base) at (4.9,-4.6)
+    {\textbf{Base común:} PostgreSQL en Supabase con el esquema completo · inicio de sesión y permisos por rol y obra\\avisos por correo (Brevo) · despliegue en Render};
+  \foreach \i in {i1,i2,i3} \draw[line width=0.6pt,draw=black!35] (\i.south) -- (\i.south |- base.north);
+\end{tikzpicture}
+\caption{Diagrama a bloques de los incrementos}\label{i1:fig:incrementos}
+\end{figure}
+
+\begin{aclaracion}[Estado]
+El incremento 1 está terminado y publicado; además de sus ocho casos de uso incluye el módulo de Validaciones (CU-14 y CU-15), con el que el Administrador corrige la decisión de un reporte diario o mensual dejando el motivo, porque depende directamente de esos reportes. La división de los incrementos 2 y 3 es la propuesta del equipo y puede ajustarse; el código de esos módulos ya existe en la rama \cod{main}, así que cada incremento se publica habilitando sus pantallas.
+\end{aclaracion}
