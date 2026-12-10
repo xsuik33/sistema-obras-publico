@@ -1,4 +1,3 @@
-"""Cambio en CU-13: un solo rol por persona en cada obra y sin rol Administrador por obra."""
 from django.db import IntegrityError, transaction
 from django.test import TestCase, override_settings
 from django.urls import reverse
@@ -7,6 +6,7 @@ from obras.cuentas import puede_administrar_cuentas
 from obras.models import Obra, Rol, Usuario, UsuarioProyectoRol
 
 
+# Cambio en CU-13: un solo rol por persona en cada obra y sin rol Administrador por obra.
 @override_settings(ADMIN_EMAILS=["admin@obras.test"], SITE_URL="")
 class RolesObraTests(TestCase):
     @classmethod

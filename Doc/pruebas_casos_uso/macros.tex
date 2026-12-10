@@ -1,0 +1,40 @@
+\newcommand{\caso}[8]{% id, CU, flujo, objetivo, precondiciones, pasos, datos, esperado
+\needspace{9\baselineskip}\vspace{0.5em}%
+{\small\renewcommand{\arraystretch}{1.25}\setlength{\arrayrulewidth}{0.5pt}\arrayrulecolor{black!55}%
+\begin{xltabular}{\linewidth}{|>{\sffamily\bfseries\raggedright\arraybackslash}p{3.1cm}|>{\raggedright\arraybackslash}X|}
+\hline
+Caso de prueba & \textcolor{guinda}{\sffamily\bfseries #1}\\\hline
+Caso de uso & #2\\\hline
+Flujo que prueba & #3\\\hline
+Objetivo & #4\\\hline
+Precondiciones & #5\\\hline
+Pasos & \begin{enumerate}[nosep,leftmargin=*,before=\vspace{-0.5\baselineskip}]#6\end{enumerate}\\\hline
+Datos de entrada & #7\\\hline
+Resultado esperado & #8\\\hline
+Resultado obtenido & \rule{0pt}{1.4em}$\square$ Correcto \quad $\square$ Incorrecto \quad Observaciones: \hrulefill\\\hline
+\end{xltabular}\arrayrulecolor{black}}\vspace{0.3em}}
+
+\renewcommand{\cuitems}[2]{\begin{minipage}[t]{\linewidth}\strut\vspace{-\baselineskip}\begin{#1}[leftmargin=1.5em,nosep]#2\end{#1}\vspace{3pt}\end{minipage}}
+\renewcommand{\casouso}[9]{%
+\needspace{10\baselineskip}\vspace{0.6em}%
+{\small\renewcommand{\arraystretch}{1.3}\setlength{\arrayrulewidth}{0.5pt}\arrayrulecolor{black!55}%
+\begin{xltabular}{\linewidth}{|>{\sffamily\bfseries\raggedright\arraybackslash}p{3.1cm}|X|}
+\hline
+Identificador & \sffamily\bfseries #1\\\hline
+Nombre & #3\\\hline
+Actores & #2\\\hline
+Descripción & #4\\\hline
+Precondiciones & \cuitems{itemize}{#7}\\\hline
+Flujo principal & \cuitems{enumerate}{#5}\\\hline
+Flujos alternativos & \cuitems{itemize}{#6}\\\hline
+Postcondiciones & \cuitems{itemize}{#8}\\\hline
+Requerimientos relacionados & #9\\\hline
+\end{xltabular}\arrayrulecolor{black}}%
+\vspace{0.4em}}
+% Formato del documento de pruebas realizadas: paso, resultado esperado y espacio para la captura.
+\newcommand{\paso}[1]{\par\needspace{8\baselineskip}\medskip\noindent\textbf{#1}\par}
+\newcommand{\esperado}[1]{\noindent\textbf{Resultado esperado:} #1\par}
+\newcommand{\captura}[1]{\par\smallskip\noindent\begin{tikzpicture}\draw[black!35,dashed,rounded corners=3pt] (0,0) rectangle (\linewidth,2.6);\node[font=\sffamily\scriptsize,text=black!50,align=center] at (0.5\linewidth,1.3) {Captura de pantalla\\#1};\end{tikzpicture}\par\smallskip}
+\sloppy\setlength{\emergencystretch}{3em}
+\newcommand{\foto}[1]{\par\smallskip\noindent\begin{center}\includegraphics[width=0.92\linewidth,height=0.40\textheight,keepaspectratio]{#1}\end{center}\par\smallskip}
+\newcommand{\evidencia}{\par\noindent{\sffamily\small\bfseries\color{guinda}Evidencia de la prueba}\par}

@@ -1,0 +1,19 @@
+\usepackage{listings}
+% Código fuente: los acentos y símbolos del texto se escriben con literate porque listings no maneja UTF-8.
+\definecolor{codfondo}{HTML}{F7F6F3}
+\definecolor{codcomentario}{HTML}{127A3E}
+\definecolor{codcadena}{HTML}{8A5A00}
+\lstset{
+  basicstyle=\ttfamily\scriptsize, columns=fullflexible, keepspaces=true, breaklines=true,
+  breakatwhitespace=false, postbreak=\mbox{\textcolor{gristexto}{$\hookrightarrow$}\space},
+  numbers=left, numberstyle=\tiny\color{gristexto}, numbersep=6pt, frame=l, framerule=0.6pt,
+  rulecolor=\color{guinda}, backgroundcolor=\color{codfondo}, xleftmargin=1.6em, showstringspaces=false,
+  keywordstyle=\color{guinda}\bfseries, commentstyle=\color{codcomentario}\itshape,
+  stringstyle=\color{codcadena}, tabsize=4, upquote=true, extendedchars=true, inputencoding=utf8,
+  literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1 {ñ}{{\~n}}1
+           {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1 {Ñ}{{\~N}}1
+           {«}{{\guillemotleft}}1 {»}{{\guillemotright}}1 {·}{{\textperiodcentered}}1
+           {—}{{---}}1 {–}{{--}}1 {−}{{-}}1 {→}{{$\rightarrow$}}1 {…}{{\ldots}}1 {×}{{$\times$}}1
+           {¿}{{?`}}1 {°}{{\textdegree}}1 {º}{{\textordmasculine}}1 {³}{{\textthreesuperior}}1
+           {²}{{\texttwosuperior}}1 {•}{{\textbullet}}1,
+}

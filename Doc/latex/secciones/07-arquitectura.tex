@@ -64,7 +64,7 @@ correo.py & Envío de avisos por Brevo con versión HTML.\\
 \section{Tecnologías}
 \begin{itemize}
   \item \textbf{Lenguaje y marco de trabajo:} Python 3 y Django 5.2.
-  \item \textbf{Base de datos:} PostgreSQL administrado en Supabase; esquema definido en \cod{db/esquema\_obras.sql} y cambios incrementales en \cod{db/cu*.sql}.
+  \item \begin{sloppypar}\textbf{Base de datos:} PostgreSQL administrado en Supabase; esquema definido en el script \cod{esquema\_obras.sql} de la carpeta \cod{db} y cambios incrementales en \cod{db/cu*.sql}.\end{sloppypar}
   \item \textbf{Archivos:} Supabase Storage en un bucket privado; los archivos se entregan mediante URL firmada de vigencia corta después de verificar permisos.
   \item \textbf{Correo:} API HTTP de Brevo (el plan gratuito de Render bloquea SMTP).
   \item \textbf{Despliegue:} Render con Gunicorn y WhiteNoise para archivos estáticos.
@@ -96,47 +96,105 @@ correo.py & Envío de avisos por Brevo con versión HTML.\\
 Las credenciales (base de datos, Storage y Brevo) se configuran como variables de entorno en Render y nunca se guardan en el repositorio.
 
 \section{Diagrama de clases}
-La \cref{fig:clases} muestra las clases principales del dominio y sus relaciones. Por legibilidad se omiten los catálogos de estatus y de tipos de nota y las tablas de validaciones, que se detallan en el diccionario de datos.
+La \cref{fig:clases} muestra las clases del dominio: cada una corresponde a un modelo de Django en \cod{obras/models.py} y, por lo tanto, a una tabla. Cada clase tiene tres compartimentos: el nombre, los atributos y los métodos. El signo antes de cada miembro indica su visibilidad: \cod{+} es público y \cod{-} es interno. Por legibilidad se omiten los catálogos de estatus, roles, unidades y tipos de nota, que se detallan en el diccionario de datos.
+
+En el sistema, los modelos casi no tienen métodos propios. La lógica del negocio vive en los módulos de reglas, que reciben un objeto del modelo y deciden sobre él; por ejemplo, el estatus de una estimación lo calcula \cod{estimaciones.estatus\_calculado(...)} y no un método de \cod{Estimacion}. Por eso la \cref{fig:servicios} muestra aparte esos módulos como clases de servicio (estereotipo \guillemotleft módulo\guillemotright), con sus funciones públicas e internas y las clases del dominio que usan. Así los dos diagramas juntos dicen qué datos hay y quién decide sobre ellos.
 
 \begin{sidewaysfigure}
 \centering
 \resizebox{\linewidth}{!}{%
 \begin{tikzpicture}[
-  clase/.style={rectangle split,rectangle split parts=2,draw=guinda!80,fill=white,line width=0.6pt,
-    font=\ttfamily\scriptsize,align=left,rectangle split part fill={guindaclaro,white},text width=4.9cm,inner sep=3pt},
+  clase/.style={rectangle split,rectangle split parts=3,draw=guinda!80,fill=white,line width=0.6pt,
+    font=\ttfamily\scriptsize,align=left,rectangle split part fill={guindaclaro,white,white},text width=5.1cm,inner sep=3pt},
+  nueva/.style={draw=azulinfo!80,rectangle split part fill={azulinfo!12,white,white}},
   rel/.style={draw=black!55,line width=0.5pt},
+  comp/.style={rel,{Diamond[open=false,length=3mm,width=2mm]}-},
+  agr/.style={rel,{Diamond[open,length=3mm,width=2mm]}-},
+  her/.style={rel,-{Triangle[open,length=3mm,width=2.4mm]}},
   mult/.style={font=\sffamily\tiny,text=black!70}]
-  \node[clase] (obra) at (0,0) {\textbf{\sffamily Obra}\nodepart{second}nombre, ubicacion\\fecha\_inicio\_oficial\\fecha\_fin\_oficial\\ultimo\_folio\_bitacora};
-  \node[clase] (contrato) at (7.5,0) {\textbf{\sffamily Contrato}\nodepart{second}numero\_contrato, contratista\\monto\_total\_contratado\\porcentaje\_anticipo, \_iva\\porcentaje\_retencion, \_atraso\\monto\_garantia\_cumplimiento};
-  \node[clase] (anticipo) at (15,0) {\textbf{\sffamily Anticipo}\nodepart{second}tipo, monto, estatus\\fecha\_programada, fecha\_pago};
-  \node[clase] (concepto) at (7.5,-4) {\textbf{\sffamily CatalogoConcepto}\nodepart{second}clave, capitulo, descripcion\\unidad\_medida\\volumen\_total\_contratado\\precio\_unitario};
-  \node[clase] (estimacion) at (15,-4) {\textbf{\sffamily Estimacion}\nodepart{second}folio, periodo\_inicio, fecha\_corte\\subtotal, amortizacion, iva\\retencion, retencion\_atraso\\monto\_neto, estatus};
-  \node[clase] (detalle) at (15,-8.4) {\textbf{\sffamily EstimacionDetalle}\nodepart{second}cantidad\_ejecutada\\precio\_unitario, importe\\es\_excedente};
-  \node[clase] (usuario) at (-7.5,0) {\textbf{\sffamily Usuario}\nodepart{second}nombre, apellidos, correo\\activo};
-  \node[clase] (upr) at (-7.5,-4) {\textbf{\sffamily UsuarioProyectoRol}\nodepart{second}usuario, obra, rol};
-  \node[clase] (diario) at (0,-4) {\textbf{\sffamily ReporteDiario}\nodepart{second}fecha\_reporte, clima\\avance\_fisico\_real\_porcentaje\\atraso\_causa, atraso\_solicitud\\estatus};
-  \node[clase] (mensual) at (0,-8.4) {\textbf{\sffamily ReporteMensual}\nodepart{second}anio, mes, fecha\_corte\\resumen, consolidado\\estatus};
-  \node[clase] (nota) at (7.5,-8.4) {\textbf{\sffamily NotaBitacora}\nodepart{second}folio, tipo, descripcion\\estado\_firma\\nota\_relacionada};
-  \node[clase] (doc) at (-7.5,-8.4) {\textbf{\sffamily Documento}\nodepart{second}nombre\_archivo, categoria\\ruta\_almacenamiento\\estimacion (opcional)};
-  \node[clase] (programa) at (0,3.6) {\textbf{\sffamily ProgramaObra}\nodepart{second}fecha\\avance\_programado\_porcentaje};
-  \node[clase] (evid) at (7.5,-12) {\textbf{\sffamily Evidencia}\nodepart{second}ruta, tipo, descripcion\\(reporte diario, mensual o nota)};
-  \draw[rel] (obra) -- node[mult,above,pos=0.15]{1} node[mult,above,pos=0.85]{0..1} (contrato);
-  \draw[rel] (contrato) -- node[mult,above,pos=0.15]{1} node[mult,above,pos=0.85]{*} (anticipo);
-  \draw[rel] (obra) -- node[mult,right,pos=0.15]{1} node[mult,right,pos=0.85]{*} (programa);
-  \draw[rel] (obra.south east) -- node[mult,above,pos=0.85]{*} (concepto);
-  \draw[rel] (contrato.south east) -- node[mult,right,pos=0.85]{*} (estimacion);
-  \draw[rel] (estimacion) -- node[mult,right,pos=0.15]{1} node[mult,right,pos=0.85]{*} (detalle);
-  \draw[rel] (concepto) |- node[mult,above,pos=0.9]{*} (detalle);
-  \draw[rel] (usuario) -- node[mult,right,pos=0.85]{*} (upr);
-  \draw[rel] (upr.north east) -- node[mult,below,pos=0.85]{*} (obra.south west);
-  \draw[rel] (obra) -- node[mult,right,pos=0.85]{*} (diario);
-  \draw[rel,dashed] (diario) -- node[mult,right]{consolida (por mes)} (mensual);
-  \draw[rel] (diario.south east) -- node[mult,above,pos=0.85]{*} (nota.north west);
-  \draw[rel] (obra.south west) -- node[mult,above,pos=0.9]{*} (doc.north east);
-  \draw[rel,dashed] (doc.east) -- ++(1.6,0) |- (estimacion.south west);
-  \draw[rel] (nota) -- node[mult,right,pos=0.85]{*} (evid);
-  \draw[rel] (mensual.south) |- (evid.west);
-  \draw[rel,dashed] (detalle.south) |- node[mult,below,pos=0.75]{excedente autorizado} (nota.east);
+  \node[clase] (usuario) at (-8,0) {\textbf{\sffamily Usuario}\nodepart{second}+ id: UUID\\+ correo: str\\+ nombre, apellidos: str\\+ activo: bool\\- password: str (hash)\nodepart{third}+ es\_admin\_panel(): bool\\+ es\_consulta(): bool\\+ is\_active(): bool\\+ has\_perm(perm): bool\\+ check\_password(clave): bool};
+  \node[clase] (abu) at (-8,5.2) {\textbf{\sffamily AbstractBaseUser}\\{\sffamily\tiny (de Django)}\nodepart{second}- password\\+ last\_login\nodepart{third}+ set\_password(clave)};
+  \node[clase] (upr) at (-8,-6) {\textbf{\sffamily UsuarioProyectoRol}\nodepart{second}+ usuario: Usuario\\+ obra: Obra\\+ rol: Rol\nodepart{third}(sin métodos)};
+  \node[clase] (obra) at (0,0) {\textbf{\sffamily Obra}\nodepart{second}+ id: UUID\\+ nombre, ubicacion: str\\+ latitud, longitud: Decimal\\+ fecha\_inicio\_oficial: date\\+ fecha\_fin\_oficial: date\\+ ultimo\_folio\_bitacora: int\nodepart{third}+ \_\_str\_\_(): str};
+  \node[clase] (programa) at (0,5.6) {\textbf{\sffamily ProgramaObra}\nodepart{second}+ obra: Obra\\+ fecha: date\\+ avance\_programado\_porcentaje\nodepart{third}(sin métodos)};
+  \node[clase] (contrato) at (8,0) {\textbf{\sffamily Contrato}\nodepart{second}+ numero\_contrato: str\\+ contratista: str\\+ monto\_total\_contratado\\+ porcentaje\_anticipo, \_iva\\+ porcentaje\_retencion\\+ monto\_anticipo {\sffamily\tiny (generado)}\nodepart{third}+ \_\_str\_\_(): str};
+  \node[clase] (anticipo) at (16,0) {\textbf{\sffamily Anticipo}\nodepart{second}+ contrato: Contrato\\+ tipo, monto, estatus\\+ fecha\_programada, fecha\_pago\nodepart{third}(tope en disparador)};
+  \node[clase] (concepto) at (8,-6) {\textbf{\sffamily CatalogoConcepto}\nodepart{second}+ obra: Obra\\+ tipo: Normal | Adicional |\\\ \ Extraordinaria\\+ clave, capitulo, descripcion\\+ volumen\_total\_contratado\\+ precio\_unitario\\+ importe {\sffamily\tiny (generado)}\nodepart{third}+ \_\_str\_\_(): str};
+  \node[clase] (estimacion) at (16,-6) {\textbf{\sffamily Estimacion}\nodepart{second}+ contrato: Contrato\\+ numero\_estimacion, tipo\\+ periodo\_inicio, fecha\_corte\\+ subtotal, iva, retencion\\+ amortizacion\_anticipo\\+ retencion\_atraso, monto\_neto\\- CALCULADOS: tuple\nodepart{third}+ save(): guarda sin pisar\\\ \ los campos CALCULADOS};
+  \node[clase] (detalle) at (16,-12.4) {\textbf{\sffamily EstimacionDetalle}\nodepart{second}+ estimacion, concepto\\+ cantidad\_ejecutada\\+ cantidad\_acumulada\_anterior\\+ precio\_unitario, importe\\+ es\_excedente: bool\\+ nota\_autoriza: NotaBitacora\nodepart{third}(calculado por disparador)};
+  \node[clase] (valest) at (24,-6) {\textbf{\sffamily ValidacionEstimacion}\nodepart{second}+ estimacion, usuario, rol\\+ estatus, comentarios\\+ fecha\\+ sello, certificado\nodepart{third}+ con\_efirma(): bool};
+  \node[clase] (diario) at (0,-6) {\textbf{\sffamily ReporteDiario}\nodepart{second}+ obra, autor\\+ fecha\_reporte: date\\+ clima, temperatura\\+ actividades, incidencias\\+ avance\_fisico\_real\_porcentaje\\+ atraso\_causa, estatus\nodepart{third}+ \_\_str\_\_(): str};
+  \node[clase] (valrep) at (-8,-12.4) {\textbf{\sffamily ValidacionReporteDiario}\nodepart{second}+ reporte, usuario, rol\\+ estatus, comentarios, fecha\nodepart{third}(sin métodos)};
+  \node[clase] (mensual) at (0,-12.4) {\textbf{\sffamily ReporteMensual}\nodepart{second}+ obra, anio, mes\\+ fecha\_corte, resumen\\+ consolidado: JSON\\+ estatus\nodepart{third}+ \_\_str\_\_(): str};
+  \node[clase] (nota) at (8,-12.4) {\textbf{\sffamily NotaBitacora}\nodepart{second}+ obra, autor\\+ folio {\sffamily\tiny (disparador)}\\+ tipo, descripcion\\+ estado\_firma\\+ nota\_relacionada\nodepart{third}+ \_\_str\_\_(): str};
+  \node[clase] (firma) at (8,-18.4) {\textbf{\sffamily FirmaNotaBitacora}\nodepart{second}+ nota, usuario, rol\\+ decision, comentarios\\+ sello, certificado\nodepart{third}+ con\_efirma(): bool};
+  \node[clase] (efirma) at (-8,-18.4) {\textbf{\sffamily EfirmaUsuario}\nodepart{second}+ usuario: Usuario\\+ certificado\_pem\\- llave\_cifrada\\+ numero\_certificado\nodepart{third}(lógica en efirma.py)};
+  \node[clase] (doc) at (24,-12.4) {\textbf{\sffamily Documento}\nodepart{second}+ obra, usuario\\+ categoria, nombre\_archivo\\+ ruta\_almacenamiento\\+ estimacion (opcional)\nodepart{third}(lógica en documentos.py)};
+  \node[clase] (evid) at (16,-18.4) {\textbf{\sffamily Evidencia}\nodepart{second}+ ruta, tipo, descripcion\\+ reporte | mensual | nota\nodepart{third}(lógica en evidencias.py)};
+  \node[clase,nueva] (personal) at (0,-18.4) {\textbf{\sffamily Personal}\nodepart{second}+ nombre, puesto, area\\+ activo: bool\nodepart{third}(sin métodos)};
+  \node[clase,nueva] (maq) at (24,0) {\textbf{\sffamily Maquinaria}\nodepart{second}+ equipo, marca, modelo\\+ numero\_economico (único)\\+ activo: bool\nodepart{third}(sin métodos)};
+  % herencia
+  \draw[her] (usuario) -- (abu);
+  % composiciones (la parte no existe sin el todo)
+  \draw[comp] (obra) -- node[mult,above,pos=0.85]{0..1} (contrato);
+  \draw[comp] (contrato) -- node[mult,above,pos=0.85]{*} (anticipo);
+  \draw[comp] (obra) -- node[mult,right,pos=0.85]{*} (programa);
+  \draw[comp] (contrato) -- node[mult,right,pos=0.85]{*} (estimacion);
+  \draw[comp] (estimacion) -- node[mult,right,pos=0.85]{*} (detalle);
+  \draw[comp] (estimacion) -- node[mult,above,pos=0.85]{*} (valest);
+  \draw[comp] (obra) -- node[mult,right,pos=0.85]{*} (diario);
+  \draw[comp] (diario) -- node[mult,above,pos=0.85]{*} (valrep);
+  \draw[comp] (nota) -- node[mult,right,pos=0.85]{*} (firma);
+  \draw[comp] (obra.south east) -- node[mult,above,pos=0.85]{*} (concepto.north west);
+  % asociaciones
+  \draw[rel] (usuario) -- node[mult,above,pos=0.15]{1} node[mult,above,pos=0.85]{*} (obra) node[midway,below,mult]{participa con un rol};
+  \draw[rel,dashed] (upr) -- (-4,0);
+  \draw[rel] (usuario) -- node[mult,right,pos=0.85]{0..1} (efirma);
+  \draw[rel] (concepto) -- node[mult,above,pos=0.9]{*} (detalle.west);
+  \draw[rel] (detalle) -- node[mult,above]{excedente autorizado por} (nota);
+  \draw[rel] (doc) -- node[mult,right,pos=0.85]{0..1} (estimacion.south east);
+  \draw[agr] (mensual) -- node[mult,below,pos=0.5]{consolida} (diario);
+  \draw[agr] (diario) -- node[mult,right,pos=0.85]{*} (personal);
+  \draw[agr] (diario.north east) -- ++(0,0.4) -| node[mult,above,pos=0.25]{* usa en la jornada} (maq.south);
+  \draw[comp] (nota.south east) -- node[mult,above,pos=0.85]{*} (evid.north west);
 \end{tikzpicture}}
-\caption{Diagrama de clases del dominio}\label{fig:clases}
+\caption{Diagrama de clases del dominio (en azul, las clases del tercer incremento). El rombo relleno indica composición, el hueco agregación y el triángulo herencia}\label{fig:clases}
 \end{sidewaysfigure}
+
+\begin{sidewaysfigure}
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[
+  mod/.style={rectangle split,rectangle split parts=3,draw=azulinfo!80,fill=white,line width=0.6pt,
+    font=\ttfamily\scriptsize,align=left,rectangle split part fill={azulinfo!12,white,white},text width=5.6cm,inner sep=3pt},
+  dom/.style={rectangle,draw=guinda!80,fill=guindaclaro,font=\sffamily\scriptsize\bfseries,minimum width=2.6cm,minimum height=0.6cm,rounded corners=2pt},
+  usa/.style={draw=black!55,line width=0.5pt,dashed,-{Stealth[length=2mm]}}]
+  \node[mod] (perm) at (0,0) {\textbf{\sffamily\guillemotleft módulo\guillemotright\ permisos}\nodepart{second}+ PERMISOS\_POR\_ROL: dict\\+ SOLO\_POR\_ROL: set\nodepart{third}+ puede(usuario, obra, permiso)\\+ roles\_en(usuario, obra)\\+ obras\_de(usuario)\\+ requiere\_permiso(permiso)};
+  \node[mod] (rep) at (7,0) {\textbf{\sffamily\guillemotleft módulo\guillemotright\ reportes}\nodepart{second}+ ATRASO\_CRITICO\_DIAS = 1\nodepart{third}+ estatus\_calculado(decs)\\+ registrar\_decision(...)\\+ enviar\_a\_revision(rep, autor)\\+ interpolar(puntos, fecha)\\+ dias\_atraso(obra, fecha, av)\\+ desviacion(reporte)\\- \_avisar\_resultado(...)\\- \_correos\_de(obra, roles)};
+  \node[mod] (men) at (14,0) {\textbf{\sffamily\guillemotleft módulo\guillemotright\ mensuales}\nodepart{second}(usa las reglas de reportes)\nodepart{third}+ consolidar(reporte)\\+ registrar\_decision(...)\\+ enviar\_a\_revision(rep, autor)\\- \_fijar\_estatus(rep, nombre)\\- \_validar(...)};
+  \node[mod] (bit) at (21,0) {\textbf{\sffamily\guillemotleft módulo\guillemotright\ bitacora}\nodepart{second}(firmas por rol de campo)\nodepart{third}+ crear\_nota(nota, autor)\\+ registrar\_firma(...)\\+ estado\_calculado(vig, req)\\+ firmada\_por\_otros(nota)\\+ cadena\_original(nota, rol, u)\\+ guardar\_correccion(nota, a)\\- \_firmar\_como\_autor(nota, a)\\- \_registrar(...)};
+  \node[mod] (est) at (0,-8) {\textbf{\sffamily\guillemotleft módulo\guillemotright\ estimaciones}\nodepart{second}+ ROLES = (Supervisor, Residente)\\+ TIPOS\_SIN\_TRASLAPE\nodepart{third}+ abierta(contrato)\\+ estatus\_calculado(decs)\\+ recalcular(est)\\+ faltantes\_para\_enviar(est)\\+ plazos(est)\\+ enviar\_a\_revision(est, autor)\\+ registrar\_decision(...)\\- \_validar(...)\\- \_avisar\_decision(...)};
+  \node[mod] (docs) at (7,-8) {\textbf{\sffamily\guillemotleft módulo\guillemotright\ documentos / evidencias}\nodepart{second}+ DOCUMENTO\_MAX\_MB = 20\\+ EVIDENCIA\_MAX\_MB = 10\nodepart{third}+ validar(archivo)\\+ guardar(obra, archivo, ...)\\+ borrar(documento)\\+ agregar(objeto, archivos, ...)\\- \_formato(cabecera)\\- \_borrar\_archivo(ruta)};
+  \node[mod] (cons) at (14,-8) {\textbf{\sffamily\guillemotleft módulo\guillemotright\ consulta}\nodepart{second}(CU-12)\nodepart{third}+ buscar(usuario, texto, estado)\\+ expediente(usuario, obra)\\+ avance(obra)\\- \_seccion(nombre, funcion)\\- \_visibles(usuario, obra, qs)};
+  \node[mod] (ef) at (21,-8) {\textbf{\sffamily\guillemotleft módulo\guillemotright\ efirma}\nodepart{second}+ EFIRMA\_URL (opcional)\nodepart{third}+ emitir(usuario, pin)\\+ firmar(cadena, efirma, pin)\\+ verificar(firma)\\- \_servicio(ruta, datos)};
+  \node[dom] (dU) at (0,4.6) {Usuario, Obra};
+  \node[dom] (dR) at (7,4.6) {ReporteDiario};
+  \node[dom] (dM) at (14,4.6) {ReporteMensual};
+  \node[dom] (dN) at (21,4.6) {NotaBitacora};
+  \node[dom] (dE) at (0,-14.6) {Estimacion};
+  \node[dom] (dD) at (7,-14.6) {Documento, Evidencia};
+  \node[dom] (dO) at (14,-14.6) {Obra (expediente)};
+  \node[dom] (dF) at (21,-14.6) {EfirmaUsuario};
+  \foreach \a/\b in {perm/dU,rep/dR,men/dM,bit/dN,est/dE,docs/dD,cons/dO,ef/dF} \draw[usa] (\a) -- (\b);
+  \draw[usa] (men) -- node[above,font=\sffamily\tiny]{usa} (rep);
+  \draw[usa] (bit) -- node[right,font=\sffamily\tiny]{usa} (ef);
+  \draw[usa] (est) -- node[above,font=\sffamily\tiny]{usa} (docs);
+  \draw[usa] (est.north east) -- node[above,sloped,font=\sffamily\tiny]{atraso (programa)} (rep.south west);
+\end{tikzpicture}}
+\caption{Módulos de reglas como clases de servicio: \texttt{+} funciones públicas, \texttt{-} internas (con guion bajo)}\label{fig:servicios}
+\end{sidewaysfigure}
+
+\section{Visibilidad de los atributos en Python}
+A diferencia de Java o C++, Python no tiene modificadores \cod{public}, \cod{private} ni \cod{protected}: todos los atributos y métodos de una clase son públicos y cualquier código puede leerlos. La visibilidad se expresa por convención en el nombre. Un nombre normal, como \cod{obra.nombre} o \cod{estimaciones.recalcular}, es la interfaz pública. Un nombre que empieza con un guion bajo, como \cod{\_validar\_filas} o \cod{\_fijar\_estatus}, indica que es interno: se puede usar, pero no forma parte de lo que otros módulos deben llamar, y \cod{from modulo import *} no lo importa. Un nombre con dos guiones bajos, como \cod{\_\_clave}, activa el \emph{name mangling}: Python lo renombra a \cod{\_Clase\_\_clave} para evitar choques en las subclases, lo que se acerca a un atributo privado pero sigue siendo accesible. Los nombres con dos guiones bajos a cada lado, como \cod{\_\_str\_\_}, son métodos especiales del lenguaje.
+
+En el Sistema de Obras esto se aplica así. Los campos de los modelos son públicos (\cod{+} en el diagrama) porque Django los necesita para leer y escribir la base de datos y las plantillas los muestran. Las funciones auxiliares de los módulos de reglas llevan guion bajo (\cod{-} en el diagrama) para dejar claro que solo las usa su propio módulo. Lo que de verdad debe quedar oculto no se protege con la visibilidad, sino con otras medidas: la contraseña se guarda como hash (\cod{set\_password} y \cod{check\_password}), la llave privada de la e.firma se guarda cifrada con el PIN y las columnas que calcula la base de datos (\cod{CALCULADOS} de \cod{Estimacion}) se excluyen al guardar para que la aplicación no las sobrescriba. Además, los permisos de \cod{permisos.puede} deciden qué ve cada usuario, aunque el atributo exista en el objeto.

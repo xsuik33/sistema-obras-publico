@@ -118,3 +118,5 @@ Requerimientos relacionados & #9\\\hline
 % Encabezado de tabla de diccionario de datos
 \newcommand{\tablabd}[2]{\subsection*{\cod{#1}}\nota{#2}\par}
 \graphicspath{{../../latex/figuras/}}
+% Índice: espacio para números de sección de dos cifras (6.10, 6.11...).
+\makeatletter\renewcommand*\l@section{\@dottedtocline{1}{1.5em}{3.0em}}\renewcommand*\l@figure{\@dottedtocline{1}{1.5em}{2.8em}}\let\l@table\l@figure\makeatother

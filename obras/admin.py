@@ -5,6 +5,8 @@ from django.contrib.auth import password_validation
 from . import models
 
 
+# Formulario del panel /admin/ para dar de alta una cuenta: pide la contraseña dos veces y la valida
+# con las reglas de contraseña de Django (AUTH_PASSWORD_VALIDATORS).
 class UsuarioCreacionForm(forms.ModelForm):
     activo = forms.BooleanField(label="Activo", required=False, initial=True)
     password1 = forms.CharField(label="Contraseña", strip=False, widget=forms.PasswordInput)
@@ -14,6 +16,7 @@ class UsuarioCreacionForm(forms.ModelForm):
         model = models.Usuario
         fields = ("correo", "nombre", "apellidos", "activo")
 
+    # Las dos contraseñas deben coincidir y cumplir las reglas de seguridad.
     def clean_password2(self):
         p1, p2 = self.cleaned_data.get("password1"), self.cleaned_data.get("password2")
         if p1 and p2 and p1 != p2:
@@ -29,6 +32,7 @@ class UsuarioCreacionForm(forms.ModelForm):
         return usuario
 
 
+# Formulario del panel /admin/ para editar una cuenta existente; la contraseña solo cambia si se escribe una nueva.
 class UsuarioEdicionForm(forms.ModelForm):
     nueva_password = forms.CharField(
         label="Nueva contraseña", required=False, strip=False, widget=forms.PasswordInput,
@@ -54,12 +58,14 @@ class UsuarioEdicionForm(forms.ModelForm):
         return usuario
 
 
+# Cuentas en el panel /admin/: usa un formulario para crear y otro para editar.
 @admin.register(models.Usuario)
 class UsuarioAdmin(admin.ModelAdmin):
     list_display = ("correo", "nombre", "apellidos", "activo")
     search_fields = ("correo", "nombre", "apellidos")
     list_filter = ("activo",)
 
+    # obj es None al crear: entonces se usa el formulario con contraseña obligatoria.
     def get_form(self, request, obj=None, **kwargs):
         kwargs["form"] = UsuarioCreacionForm if obj is None else UsuarioEdicionForm
         return super().get_form(request, obj, **kwargs)
@@ -70,6 +76,7 @@ class UsuarioAdmin(admin.ModelAdmin):
         return [(None, {"fields": ("correo", "nombre", "apellidos", "activo", "nueva_password")})]
 
 
+# Catálogos y tablas que se pueden revisar o corregir directamente en /admin/.
 # UsuarioProyectoRol no se registra: el admin de Django no soporta llaves primarias compuestas.
 # Los roles por obra se asignan en la página /obras/<id>/roles/.
 admin.site.register([
@@ -78,4 +85,5 @@ admin.site.register([
     models.ReporteDiario, models.ReporteMensual, models.NotaBitacora, models.Documento,
     models.Evidencia, models.ProgramaObra, models.ValidacionEstimacion, models.ValidacionReporteDiario,
     models.CatalogoTipoNota, models.FirmaNotaBitacora, models.ValidacionReporteMensual, models.UnidadMedida,
+    models.Personal, models.Maquinaria,
 ])

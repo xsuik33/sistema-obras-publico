@@ -51,6 +51,16 @@
       {% else %}<p class="vacio-sec">Ninguna nota vinculada.{% if puede_editar %} Puedes vincularlas al editar el reporte.{% endif %}</p>{% endif %}
     </div>
 
+    <div class="tarjeta">
+      <div class="titulo-sec"><h2>Personal y maquinaria</h2><span class="tenue">{{ personal|length }} persona{{ personal|length|pluralize }} · {{ maquinaria|length }} máquina{{ maquinaria|length|pluralize }}</span></div>
+      {% if personal or maquinaria %}
+      <ul class="lista">
+        {% for p in personal %}<li><span>{{ p.nombre }}<br><span class="sub">{{ p.area|default:"" }}</span></span><span class="tenue">{{ p.categoria }}</span></li>{% endfor %}
+        {% for m in maquinaria %}<li><span>{{ m.descripcion }}<br><span class="sub">{{ m.marca_modelo|default:"" }}</span></span><span class="tenue">{{ m.numero_economico|default:"Maquinaria" }}</span></li>{% endfor %}
+      </ul>
+      {% else %}<p class="vacio-sec">No se registró personal ni maquinaria.{% if puede_editar %} Puedes marcarlos al editar el reporte.{% endif %}</p>{% endif %}
+    </div>
+
     {% if desviacion or financiero %}
     <div class="tarjeta">
       <h2>Avance y desviación</h2>

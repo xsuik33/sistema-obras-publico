@@ -1,0 +1,789 @@
+\input{macros}
+\chapter*{Propósito}\addcontentsline{toc}{chapter}{Propósito}
+El presente documento reúne el plan y los casos de prueba con los que se verifica el funcionamiento del Sistema Web para la Administración, Supervisión y Seguimiento de Obras Públicas. Su finalidad es comprobar que el sistema implementado cumple lo definido en el Documento de Especificación: los 19 casos de uso (CU-01 a CU-19), las reglas de negocio y los requerimientos funcionales y no funcionales que los sustentan.
+
+La estrategia de pruebas se organiza por caso de uso. Cada uno se traduce en un conjunto de escenarios que recorren su flujo principal, sus flujos alternativos y la verificación de sus precondiciones y postcondiciones. De esta forma se mantiene la trazabilidad entre lo especificado, lo implementado y lo probado.
+
+\chapter*{Alcance}\addcontentsline{toc}{chapter}{Alcance}
+\textbf{Dentro del alcance:}
+\begin{itemize}\item Pruebas funcionales de los casos de uso CU-01 a CU-19.\item Pruebas de reglas de negocio y de cálculo.\item Pruebas de permisos y restricciones por rol.\item Pruebas de validación de datos, de archivos (formatos y tamaños permitidos) y de integridad en la base de datos.\end{itemize}
+\chapter{Casos de uso por probar}
+\section{Incremento no. 1}
+\subsection{CU-01 Crear catálogo de conceptos}
+\casouso{CU-01}{Superintendente}{Crear catálogo de conceptos}{Permite registrar el catálogo de conceptos de la obra (clave, capítulo, descripción, unidad, cantidad y precio unitario), que sirve de base para el seguimiento de los trabajos y las estimaciones.}{\item El Superintendente abre el catálogo de la obra.
+ \item El sistema muestra el contrato y la tabla de captura.
+ \item El Superintendente captura cada concepto; el sistema calcula el importe de cada renglón y el total.
+ \item El Superintendente confirma el registro.
+ \item El sistema valida los datos, guarda el catálogo y lo asocia a la obra; muestra la diferencia entre el total del catálogo y el monto del contrato.}{\item \textbf{4a. Datos incompletos o inválidos:} el sistema marca los campos con error y no guarda hasta que se corrijan.
+ \item \textbf{4b. Clave repetida:} el sistema avisa que la clave ya existe y solicita otra.
+ \item \textbf{Catálogo en uso:} si ya hay estimaciones con el catálogo, no se puede modificar; los cambios se tramitan como reprogramación o trabajo adicional, sin modificar los montos del contrato.}{\item Sesión activa con rol de Superintendente.
+ \item La obra y su contrato están registrados.}{\item El catálogo queda guardado y asociado a la obra.
+ \item Los conceptos quedan disponibles para las estimaciones.}{RF-07, RF-08}
+
+\paso{Paso 1. El Superintendente abre el catálogo de la obra.}
+\esperado{El sistema muestra el contrato y la tabla de captura.}
+\foto{capturas/CU-01_p1}
+
+\paso{Paso 2. El sistema muestra el contrato y la tabla de captura.}
+\esperado{Se verifica que el sistema muestra el contrato y la tabla de captura.}
+\foto{capturas/CU-01_p2}
+
+\paso{Paso 3. El Superintendente captura cada concepto; el sistema calcula el importe de cada renglón y el total.}
+\esperado{El sistema acepta la acción y continúa con el siguiente paso.}
+\foto{capturas/CU-01_p3}
+
+\paso{Paso 4. El Superintendente confirma el registro.}
+\esperado{El sistema valida los datos, guarda el catálogo y lo asocia a la obra; muestra la diferencia entre el total del catálogo y el monto del contrato.}
+\foto{capturas/CU-01_p4}
+
+\paso{Paso 5. El sistema valida los datos, guarda el catálogo y lo asocia a la obra; muestra la diferencia entre el total del catálogo y el monto del contrato.}
+\esperado{Se verifica que el sistema valida los datos, guarda el catálogo y lo asocia a la obra; muestra la diferencia entre el total del catálogo y el monto del contrato.}
+\foto{capturas/CU-01_p5}
+
+\paso{Alternativo 4a. Datos incompletos o inválidos.}
+Se provoca la situación del flujo alternativo durante el flujo principal.
+\esperado{El sistema marca los campos con error y no guarda hasta que se corrijan.}
+\foto{capturas/CU-01_a4a}
+
+\paso{Alternativo 4b. Clave repetida.}
+Se provoca la situación del flujo alternativo durante el flujo principal.
+\esperado{El sistema avisa que la clave ya existe y solicita otra.}
+\foto{capturas/CU-01_a4b}
+
+\paso{Alternativo: Catálogo en uso.}
+Se provoca la situación del flujo alternativo durante el flujo principal.
+\esperado{Si ya hay estimaciones con el catálogo, no se puede modificar; los cambios se tramitan como reprogramación o trabajo adicional, sin modificar los montos del contrato.}
+\foto{capturas/CU-01_catalogo-en-uso}
+
+\subsection{CU-02 Crear estimaciones}
+\casouso{CU-02}{Superintendente}{Crear estimaciones}{Permite registrar una estimación de trabajos ejecutados en un periodo, con sus documentos de soporte, para que la revise el Supervisor y la valide el Residente.}{\item El Superintendente elige crear una estimación; el sistema propone el periodo siguiente a la última estimación.
+ \item El sistema muestra los conceptos del catálogo con lo contratado y lo estimado antes.
+ \item El Superintendente captura las cantidades ejecutadas; el sistema calcula en pantalla importes y acumulados.
+ \item Al guardar, el sistema calcula importe, amortización del anticipo, IVA, retención por derechos y, si la obra va atrasada a la fecha de corte, la retención por atraso. La estimación queda como \estatus{Borrador} con folio \cod{EST-001}, \cod{EST-002}\ldots
+ \item El Superintendente adjunta los documentos de soporte; los números generadores son obligatorios.
+ \item El Superintendente revisa los importes y la envía; queda \estatus{Pendiente} y se avisa al Supervisor.}{\item \textbf{3a. Concepto excedente:} si el acumulado rebasa lo contratado, el renglón debe citar la nota de bitácora firmada que autorizó el excedente (\reg, art.~118).
+ \item \textbf{3b. Atraso no imputable al contratista:} el Superintendente lo indica con su justificación y evidencia; no se aplica la retención por atraso y queda a revisión de los validadores.
+ \item \textbf{Periodo traslapado:} una estimación normal no puede cubrir fechas de otra normal; el sistema no la acepta. Las adicionales y extraordinarias sí pueden traslaparse. El periodo puede ser de cualquier duración.
+ \item \textbf{Falta soporte:} sin números generadores el sistema no permite enviarla.
+ \item \textbf{Estimación rechazada:} el Superintendente la corrige y la reenvía; las decisiones previas se reinician.}{\item Sesión activa con rol de Superintendente.
+ \item El contrato está formalizado y tiene catálogo de conceptos.
+ \item No hay otra estimación abierta (sin aprobar) del contrato.}{\item La estimación queda \estatus{Pendiente} y se avisa al Supervisor.
+ \item Sus volúmenes quedan bloqueados mientras está en validación.}{RF-10, RF-14}
+
+\paso{Paso 1. El Superintendente elige crear una estimación; el sistema propone el periodo siguiente a la última estimación.}
+\esperado{El sistema muestra los conceptos del catálogo con lo contratado y lo estimado antes.}
+\foto{capturas/CU-02_p1}
+
+\paso{Paso 2. El sistema muestra los conceptos del catálogo con lo contratado y lo estimado antes.}
+\esperado{Se verifica que el sistema muestra los conceptos del catálogo con lo contratado y lo estimado antes.}
+\foto{capturas/CU-02_p2}
+
+\paso{Paso 3. El Superintendente captura las cantidades ejecutadas; el sistema calcula en pantalla importes y acumulados.}
+\esperado{Al guardar, el sistema calcula importe, amortización del anticipo, IVA, retención por derechos y, si la obra va atrasada a la fecha de corte, la retención por atraso. La estimación queda como \estatus{Borrador} con folio \cod{EST-001}, \cod{EST-002}\ldots}
+\foto{capturas/CU-02_p3}
+
+\paso{Paso 4. Al guardar, el sistema calcula importe, amortización del anticipo, IVA, retención por derechos y, si la obra va atrasada a la fecha de corte, la retención por atraso. La estimación queda como \estatus{Borrador} con folio \cod{EST-001}, \cod{EST-002}\ldots}
+\esperado{Se verifica que al guardar, el sistema calcula importe, amortización del anticipo, IVA, retención por derechos y, si la obra va atrasada a la fecha de corte, la retención por atraso. La estimación queda como \estatus{Borrador} con folio \cod{EST-001}, \cod{EST-002}\ldots.}
+\foto{capturas/CU-02_p4}
+
+\paso{Paso 5. El Superintendente adjunta los documentos de soporte; los números generadores son obligatorios.}
+\esperado{El sistema acepta la acción y continúa con el siguiente paso.}
+\foto{capturas/CU-02_p5}
+\foto{capturas/CU-02_p5b}
+
+\paso{Paso 6. El Superintendente revisa los importes y la envía; queda \estatus{Pendiente} y se avisa al Supervisor.}
+\esperado{El sistema acepta la acción y continúa con el siguiente paso.}
+\foto{capturas/CU-02_p6}
+
+\paso{Alternativo 3a. Concepto excedente.}
+Se provoca la situación del flujo alternativo durante el flujo principal.
+\esperado{Si el acumulado rebasa lo contratado, el renglón debe citar la nota de bitácora firmada que autorizó el excedente (\reg, art.~118).}
+\foto{capturas/CU-02_a3a}
+
+\paso{Alternativo 3b. Atraso no imputable al contratista.}
+Se provoca la situación del flujo alternativo durante el flujo principal.
+\esperado{El Superintendente lo indica con su justificación y evidencia; no se aplica la retención por atraso y queda a revisión de los validadores.}
+\foto{capturas/CU-02_a3b}
+
+\paso{Alternativo: Periodo traslapado.}
+Se provoca la situación del flujo alternativo durante el flujo principal.
+\esperado{Una estimación normal no puede cubrir fechas de otra normal; el sistema no la acepta. Las adicionales y extraordinarias sí pueden traslaparse. El periodo puede ser de cualquier duración.}
+\foto{capturas/CU-02_periodo-traslapado}
+
+\paso{Alternativo: Falta soporte.}
+Se provoca la situación del flujo alternativo durante el flujo principal.
+\esperado{Sin números generadores el sistema no permite enviarla.}
+\foto{capturas/CU-02_falta-soporte}
+
+\paso{Alternativo: Estimación rechazada.}
+Se provoca la situación del flujo alternativo durante el flujo principal.
+\esperado{El Superintendente la corrige y la reenvía; las decisiones previas se reinician.}
+\foto{capturas/CU-02_estimacion-rechazada}
+
+\subsection{CU-03 Crear reportes diarios}
+\casouso{CU-03}{Supervisor}{Crear reportes diarios}{Permite registrar el reporte diario de la obra con el avance físico real, la jornada, el clima, las actividades, las incidencias, las notas de bitácora del día y las evidencias.}{\item El Supervisor abre los reportes diarios de la obra y elige uno nuevo.
+ \item El sistema muestra el formulario con la fecha del día.
+ \item El Supervisor captura la jornada (inicio y fin), el clima, la temperatura, el avance físico real, las actividades y las observaciones, y elige en un menú desplegable las notas de bitácora relacionadas.
+ \item El sistema calcula la desviación contra el programa (atraso o adelanto, en puntos y en días) y el resumen financiero.
+ \item El Supervisor guarda el borrador, adjunta evidencias y lo envía a revisión.
+ \item El sistema lo guarda como \estatus{Pendiente}, avisa al Residente y permite descargar el PDF.}{\item \textbf{4a. Atraso crítico:} si el avance va un día o más detrás del programa, el sistema exige documentar la causa y si se solicita reprogramación o retención.
+ \item \textbf{6a. Información incompleta o incorrecta:} el sistema indica cada campo con error (jornada, clima, temperatura entre $-20$ y 55\,°C, actividades, avance entre 0 y 100\,\%) y no guarda hasta que se corrija.
+ \item \textbf{Fecha futura o repetida:} en cuanto se elige la fecha, el sistema avisa si es posterior al día actual, anterior al inicio de la obra o si ya existe un reporte de la obra para ese día, y no lo guarda.
+ \item \textbf{Avance menor al anterior:} el avance físico es acumulado; no puede ser menor que el de un reporte de un día anterior ni mayor que el de uno posterior.}{\item Sesión activa con rol de Supervisor (el Administrador no elabora reportes).
+ \item La obra está registrada; para calcular la desviación, tiene programa de obra.}{\item El reporte queda en el historial de la obra y se avisa a los validadores.
+ \item Al aprobarse, el avance físico actualiza el seguimiento del contrato.}{RF-09, RF-11, RF-16, RF-22}
+
+\paso{Paso 1. El Supervisor abre los reportes diarios de la obra y elige uno nuevo.}
+\esperado{El sistema muestra el formulario con la fecha del día.}
+\foto{capturas/CU-03_p1}
+
+\paso{Paso 2. El sistema muestra el formulario con la fecha del día.}
+\esperado{Se verifica que el sistema muestra el formulario con la fecha del día.}
+\foto{capturas/CU-03_p2}
+
+\paso{Paso 3. El Supervisor captura la jornada (inicio y fin), el clima, la temperatura, el avance físico real, las actividades y las observaciones, y elige en un menú desplegable las notas de bitácora relacionadas.}
+\esperado{El sistema calcula la desviación contra el programa (atraso o adelanto, en puntos y en días) y el resumen financiero.}
+\foto{capturas/CU-03_p3}
+
+\paso{Paso 4. El sistema calcula la desviación contra el programa (atraso o adelanto, en puntos y en días) y el resumen financiero.}
+\esperado{Se verifica que el sistema calcula la desviación contra el programa (atraso o adelanto, en puntos y en días) y el resumen financiero.}
+\foto{capturas/CU-03_p4}
+
+\paso{Paso 5. El Supervisor guarda el borrador, adjunta evidencias y lo envía a revisión.}
+\esperado{El sistema lo guarda como \estatus{Pendiente}, avisa al Residente y permite descargar el PDF.}
+\foto{capturas/CU-03_p5}
+
+\paso{Paso 6. El sistema lo guarda como \estatus{Pendiente}, avisa al Residente y permite descargar el PDF.}
+\esperado{Se verifica que el sistema lo guarda como \estatus{Pendiente}, avisa al Residente y permite descargar el PDF.}
+\foto{capturas/CU-03_p6}
+
+\paso{Alternativo 4a. Atraso crítico.}
+Se provoca la situación del flujo alternativo durante el flujo principal.
+\esperado{Si el avance va un día o más detrás del programa, el sistema exige documentar la causa y si se solicita reprogramación o retención.}
+\foto{capturas/CU-03_a4a}
+\foto{capturas/CU-03_a4a_2}
+
+\paso{Alternativo 6a. Información incompleta o incorrecta.}
+Se provoca la situación del flujo alternativo durante el flujo principal.
+\esperado{El sistema indica cada campo con error (jornada, clima, temperatura entre $-20$ y 55\,°C, actividades, avance entre 0 y 100\,\%) y no guarda hasta que se corrija.}
+\foto{capturas/CU-03_a6a}
+
+\paso{Alternativo: Fecha futura o repetida.}
+Se provoca la situación del flujo alternativo durante el flujo principal.
+\esperado{En cuanto se elige la fecha, el sistema avisa si es posterior al día actual, anterior al inicio de la obra o si ya existe un reporte de la obra para ese día, y no lo guarda.}
+\foto{capturas/CU-03_fecha-futura-o-repetida}
+
+\paso{Alternativo: Avance menor al anterior.}
+Se provoca la situación del flujo alternativo durante el flujo principal.
+\esperado{El avance físico es acumulado; no puede ser menor que el de un reporte de un día anterior ni mayor que el de uno posterior.}
+\foto{capturas/CU-03_avance-menor-al-anterior}
+
+\subsection{CU-04 Crear reportes mensuales}
+\casouso{CU-04}{Supervisor}{Crear reportes mensuales}{Permite consolidar los reportes diarios de un mes en un reporte mensual con el avance acumulado, las estimaciones y la bitácora del periodo.}{\item El Supervisor elige el mes a reportar.
+ \item El sistema consolida los reportes diarios, el avance físico y financiero acumulado, las estimaciones y las notas de bitácora del periodo, y muestra las advertencias.
+ \item El Supervisor agrega el resumen, las observaciones y las evidencias.
+ \item El Supervisor revisa la vista previa y lo envía.
+ \item El sistema lo guarda como \estatus{Pendiente}, avisa a los validadores y permite descargar el PDF. Al aprobarse, las cifras quedan congeladas.}{\item \textbf{2a. Faltan reportes diarios en el periodo:} el sistema lo advierte con los días faltantes; el Supervisor decide si los completa antes de continuar.
+ \item \textbf{3a. Información incompleta:} el Supervisor completa los datos o guarda el reporte como borrador.}{\item Sesión activa con rol de Supervisor.
+ \item Existen reportes diarios registrados en el mes.}{\item El reporte mensual queda \estatus{Pendiente} y se avisa a los validadores.}{RF-16, RF-19}
+
+\paso{Paso 1. El Supervisor elige el mes a reportar.}
+\esperado{El sistema consolida los reportes diarios, el avance físico y financiero acumulado, las estimaciones y las notas de bitácora del periodo, y muestra las advertencias.}
+\foto{capturas/CU-04_p1}
+
+\paso{Paso 2. El sistema consolida los reportes diarios, el avance físico y financiero acumulado, las estimaciones y las notas de bitácora del periodo, y muestra las advertencias.}
+\esperado{Se verifica que el sistema consolida los reportes diarios, el avance físico y financiero acumulado, las estimaciones y las notas de bitácora del periodo, y muestra las advertencias.}
+\foto{capturas/CU-04_p2}
+
+\paso{Paso 3. El Supervisor agrega el resumen, las observaciones y las evidencias.}
+\esperado{El sistema acepta la acción y continúa con el siguiente paso.}
+\foto{capturas/CU-04_p3}
+
+\paso{Paso 4. El Supervisor revisa la vista previa y lo envía.}
+\esperado{El sistema lo guarda como \estatus{Pendiente}, avisa a los validadores y permite descargar el PDF. Al aprobarse, las cifras quedan congeladas.}
+\foto{capturas/CU-04_p4}
+
+\paso{Paso 5. El sistema lo guarda como \estatus{Pendiente}, avisa a los validadores y permite descargar el PDF. Al aprobarse, las cifras quedan congeladas.}
+\esperado{Se verifica que el sistema lo guarda como \estatus{Pendiente}, avisa a los validadores y permite descargar el PDF. Al aprobarse, las cifras quedan congeladas.}
+\foto{capturas/CU-04_p5}
+
+\paso{Alternativo 2a. Faltan reportes diarios en el periodo.}
+Se provoca la situación del flujo alternativo durante el flujo principal.
+\esperado{El sistema lo advierte con los días faltantes; el Supervisor decide si los completa antes de continuar.}
+\foto{capturas/CU-04_a2a}
+
+\paso{Alternativo 3a. Información incompleta.}
+Se provoca la situación del flujo alternativo durante el flujo principal.
+\esperado{El Supervisor completa los datos o guarda el reporte como borrador.}
+\foto{capturas/CU-04_a3a}
+
+\subsection{CU-05 Validar estimaciones del Superintendente}
+\casouso{CU-05}{Supervisor}{Validar estimaciones del Superintendente}{Permite al Supervisor revisar las estimaciones enviadas por el Superintendente y aprobarlas o rechazarlas, antes de que pasen al Residente.}{\item El Supervisor abre una estimación \estatus{Pendiente} desde su bandeja.
+ \item El sistema muestra conceptos, cantidades, importes, documentos de soporte, avance y plazos de revisión.
+ \item El Supervisor verifica la información contra el avance real y la bitácora.
+ \item El Supervisor elige el resultado y escribe sus comentarios.
+ \item El sistema registra la validación con usuario, rol, fecha y comentarios.}{\item \textbf{4a. Rechazada:} regresa al Superintendente con el motivo, que es obligatorio.
+ \item \textbf{Plazo vencido:} el sistema avisa que pasaron los 15 días de revisión, sin autorizarla en automático.}{\item Sesión activa con rol de Supervisor.
+ \item Existe una estimación \estatus{Pendiente}.}{\item Aprobada, queda \estatus{En revisión} y se avisa al Superintendente y al Residente.
+ \item Rechazada, se avisa al Superintendente.}{RF-15}
+
+\paso{Paso 1. El Supervisor abre una estimación \estatus{Pendiente} desde su bandeja.}
+\esperado{El sistema muestra conceptos, cantidades, importes, documentos de soporte, avance y plazos de revisión.}
+\foto{capturas/CU-05_p1}
+
+\paso{Paso 2. El sistema muestra conceptos, cantidades, importes, documentos de soporte, avance y plazos de revisión.}
+\esperado{Se verifica que el sistema muestra conceptos, cantidades, importes, documentos de soporte, avance y plazos de revisión.}
+\foto{capturas/CU-05_p2}
+
+\paso{Paso 3. El Supervisor verifica la información contra el avance real y la bitácora.}
+\esperado{El sistema acepta la acción y continúa con el siguiente paso.}
+\foto{capturas/CU-05_p3}
+
+\paso{Paso 4. El Supervisor elige el resultado y escribe sus comentarios.}
+\esperado{El sistema registra la validación con usuario, rol, fecha y comentarios.}
+\foto{capturas/CU-05_p4}
+
+\paso{Paso 5. El sistema registra la validación con usuario, rol, fecha y comentarios.}
+\esperado{Se verifica que el sistema registra la validación con usuario, rol, fecha y comentarios.}
+\foto{capturas/CU-05_p5}
+
+\paso{Alternativo 4a. Rechazada.}
+Se provoca la situación del flujo alternativo durante el flujo principal.
+\esperado{Regresa al Superintendente con el motivo, que es obligatorio.}
+\foto{capturas/CU-05_a4a}
+
+\paso{Alternativo: Plazo vencido.}
+Se provoca la situación del flujo alternativo durante el flujo principal.
+\esperado{El sistema avisa que pasaron los 15 días de revisión, sin autorizarla en automático.}
+\foto{capturas/CU-05_plazo-vencido}
+
+\subsection{CU-06 Validar reportes diarios}
+\casouso{CU-06}{Residente}{Validar reportes diarios}{Permite al Residente revisar los reportes diarios del Supervisor y aprobarlos o rechazarlos; decide una sola vez.}{\item El validador abre un reporte \estatus{Pendiente} desde su bandeja.
+ \item El sistema muestra avance, desviación, actividades, notas vinculadas y evidencias.
+ \item El validador revisa la información.
+ \item El validador aprueba o rechaza con comentarios.
+ \item El sistema registra la decisión con usuario, rol, fecha y comentarios.}{\item \textbf{4a. Reporte rechazado:} regresa al Supervisor con el motivo; al corregirlo vuelve a revisión.}{\item Sesión activa con rol de Residente.
+ \item Existe un reporte diario enviado a revisión.}{\item El reporte queda \estatus{Aprobado} o \estatus{Rechazado}.
+ \item Se avisa al Supervisor del resultado.}{RF-17}
+
+\paso{Paso 1. El validador abre un reporte \estatus{Pendiente} desde su bandeja.}
+\esperado{El sistema muestra avance, desviación, actividades, notas vinculadas y evidencias.}
+\foto{capturas/CU-06_p1}
+
+\paso{Paso 2. El sistema muestra avance, desviación, actividades, notas vinculadas y evidencias.}
+\esperado{Se verifica que el sistema muestra avance, desviación, actividades, notas vinculadas y evidencias.}
+\foto{capturas/CU-06_p2}
+
+\paso{Paso 3. El validador revisa la información.}
+\esperado{El sistema acepta la acción y continúa con el siguiente paso.}
+\foto{capturas/CU-06_p3}
+
+\paso{Paso 4. El validador aprueba o rechaza con comentarios.}
+\esperado{El sistema registra la decisión con usuario, rol, fecha y comentarios.}
+\foto{capturas/CU-06_p4}
+
+\paso{Paso 5. El sistema registra la decisión con usuario, rol, fecha y comentarios.}
+\esperado{Se verifica que el sistema registra la decisión con usuario, rol, fecha y comentarios.}
+\foto{capturas/CU-06_p5}
+
+\paso{Alternativo 4a. Reporte rechazado.}
+Se provoca la situación del flujo alternativo durante el flujo principal.
+\esperado{Regresa al Supervisor con el motivo; al corregirlo vuelve a revisión.}
+\foto{capturas/CU-06_a4a}
+
+\subsection{CU-07 Validar reportes mensuales}
+\casouso{CU-07}{Residente}{Validar reportes mensuales}{Permite al Residente revisar y validar los reportes mensuales del Supervisor.}{\item El validador abre un reporte mensual pendiente.
+ \item El sistema muestra el consolidado del mes, las observaciones y las evidencias.
+ \item El validador revisa la información.
+ \item El validador aprueba o rechaza con comentarios.
+ \item El sistema registra la decisión con usuario, rol, fecha y comentarios.}{\item \textbf{4a. Reporte rechazado:} regresa al Supervisor con el motivo para su corrección.}{\item Sesión activa con rol de Residente.
+ \item Existe un reporte mensual enviado a revisión.}{\item El reporte queda \estatus{Aprobado} o \estatus{Rechazado}; al aprobarse se congelan sus cifras.
+ \item Se avisa al Supervisor y, si se aprueba, a los Directivos.}{RF-17}
+
+\paso{Paso 1. El validador abre un reporte mensual pendiente.}
+\esperado{El sistema muestra el consolidado del mes, las observaciones y las evidencias.}
+\foto{capturas/CU-07_p1}
+
+\paso{Paso 2. El sistema muestra el consolidado del mes, las observaciones y las evidencias.}
+\esperado{Se verifica que el sistema muestra el consolidado del mes, las observaciones y las evidencias.}
+\foto{capturas/CU-07_p2}
+
+\paso{Paso 3. El validador revisa la información.}
+\esperado{El sistema acepta la acción y continúa con el siguiente paso.}
+\foto{capturas/CU-07_p3}
+
+\paso{Paso 4. El validador aprueba o rechaza con comentarios.}
+\esperado{El sistema registra la decisión con usuario, rol, fecha y comentarios.}
+\foto{capturas/CU-07_p4}
+
+\paso{Paso 5. El sistema registra la decisión con usuario, rol, fecha y comentarios.}
+\esperado{Se verifica que el sistema registra la decisión con usuario, rol, fecha y comentarios.}
+\foto{capturas/CU-07_p5}
+
+\paso{Alternativo 4a. Reporte rechazado.}
+Se provoca la situación del flujo alternativo durante el flujo principal.
+\esperado{Regresa al Supervisor con el motivo para su corrección.}
+\foto{capturas/CU-07_a4a}
+
+\subsection{CU-09 Hacer notas de bitácora}
+\casouso{CU-09}{Superintendente, Supervisor, Residente}{Hacer notas de bitácora}{Permite registrar notas en la bitácora de la obra (instrucciones, solicitudes, avances, incidencias y otras), con su tipo, nota relacionada y evidencias.}{\item El usuario abre la bitácora de la obra y elige una nota nueva.
+ \item El usuario captura el tipo, la descripción y, si responde a otra, la nota relacionada.
+ \item El usuario confirma el registro.
+ \item El sistema asigna el folio consecutivo, guarda la nota firmada por su autor y queda pendiente de las demás firmas.}{\item \textbf{3a. Datos incompletos:} el sistema indica la información faltante y no guarda la nota.
+ \item \textbf{3b. Evidencia no permitida:} el sistema rechaza el archivo e indica el motivo.
+ \item \textbf{Corrección:} el autor puede editarla o borrarla mientras nadie más la haya firmado; el folio borrado no se reutiliza.}{\item Sesión activa con rol de Superintendente, Supervisor o Residente.
+ \item La obra está registrada.}{\item La nota queda en la bitácora con estado \estatus{Pendiente}.
+ \item Se avisa a los demás firmantes.}{RF-12, RF-22}
+
+\paso{Paso 1. El usuario abre la bitácora de la obra y elige una nota nueva.}
+\esperado{El sistema acepta la acción y continúa con el siguiente paso.}
+\foto{capturas/CU-09_p1}
+
+\paso{Paso 2. El usuario captura el tipo, la descripción y, si responde a otra, la nota relacionada.}
+\esperado{El sistema acepta la acción y continúa con el siguiente paso.}
+\foto{capturas/CU-09_p2}
+
+\paso{Paso 3. El usuario confirma el registro.}
+\esperado{El sistema asigna el folio consecutivo, guarda la nota firmada por su autor y queda pendiente de las demás firmas.}
+\foto{capturas/CU-09_p3}
+
+\paso{Paso 4. El sistema asigna el folio consecutivo, guarda la nota firmada por su autor y queda pendiente de las demás firmas.}
+\esperado{Se verifica que el sistema asigna el folio consecutivo, guarda la nota firmada por su autor y queda pendiente de las demás firmas.}
+\foto{capturas/CU-09_p4}
+
+\paso{Alternativo 3a. Datos incompletos.}
+Se provoca la situación del flujo alternativo durante el flujo principal.
+\esperado{El sistema indica la información faltante y no guarda la nota.}
+\foto{capturas/CU-09_a3a}
+
+\paso{Alternativo 3b. Evidencia no permitida.}
+Se provoca la situación del flujo alternativo durante el flujo principal.
+\esperado{El sistema rechaza el archivo e indica el motivo.}
+\foto{capturas/CU-09_a3b}
+
+\paso{Alternativo: Corrección.}
+Se provoca la situación del flujo alternativo durante el flujo principal.
+\esperado{El autor puede editarla o borrarla mientras nadie más la haya firmado; el folio borrado no se reutiliza.}
+\foto{capturas/CU-09_correccion}
+
+\subsection{CU-10 Firmar notas de bitácora}
+\casouso{CU-10}{Superintendente, Supervisor, Residente}{Firmar notas de bitácora}{Permite firmar o rechazar una nota de bitácora para dejar constancia de que se revisó y si se está de acuerdo con su contenido.}{\item El usuario consulta las notas pendientes de firma.
+ \item El usuario abre una nota y revisa su contenido.
+ \item El usuario firma o la rechaza con motivo.
+ \item El sistema registra la firma con usuario, rol, fecha y hora, y actualiza el estado.}{\item \textbf{3a. Usuario no autorizado:} el sistema no permite firmar e informa el motivo.
+ \item \textbf{3b. Nota rechazada:} regresa al autor; al corregirla se reinician las firmas.
+ \item \textbf{Firma pendiente:} la nota permanece \estatus{Pendiente} y sigue en la bandeja de quien debe firmar.}{\item Sesión activa con rol de Superintendente, Supervisor o Residente.
+ \item Existe una nota pendiente de firma.}{\item Con todas las firmas queda \estatus{Firmada} y ya no puede modificarse.
+ \item Cada firma queda en el historial.}{RF-13}
+
+\paso{Paso 1. El usuario consulta las notas pendientes de firma.}
+\esperado{El sistema acepta la acción y continúa con el siguiente paso.}
+\foto{capturas/CU-10_p1}
+
+\paso{Paso 2. El usuario abre una nota y revisa su contenido.}
+\esperado{El sistema acepta la acción y continúa con el siguiente paso.}
+\foto{capturas/CU-10_p2}
+
+\paso{Paso 3. El usuario firma o la rechaza con motivo.}
+\esperado{El sistema registra la firma con usuario, rol, fecha y hora, y actualiza el estado.}
+\foto{capturas/CU-10_p3}
+
+\paso{Paso 4. El sistema registra la firma con usuario, rol, fecha y hora, y actualiza el estado.}
+\esperado{Se verifica que el sistema registra la firma con usuario, rol, fecha y hora, y actualiza el estado.}
+\foto{capturas/CU-10_p4}
+
+\paso{Alternativo 3a. Usuario no autorizado.}
+Se provoca la situación del flujo alternativo durante el flujo principal.
+\esperado{El sistema no permite firmar e informa el motivo.}
+\foto{capturas/CU-10_a3a}
+
+\paso{Alternativo 3b. Nota rechazada.}
+Se provoca la situación del flujo alternativo durante el flujo principal.
+\esperado{Regresa al autor; al corregirla se reinician las firmas.}
+\foto{capturas/CU-10_a3b}
+
+\paso{Alternativo: Firma pendiente.}
+Se provoca la situación del flujo alternativo durante el flujo principal.
+\esperado{La nota permanece \estatus{Pendiente} y sigue en la bandeja de quien debe firmar.}
+\foto{capturas/CU-10_firma-pendiente}
+
+\subsection{CU-13 Crear cuentas para cada rol}
+\casouso{CU-13}{Administrador}{Crear cuentas para cada rol}{Permite crear cuentas, asignar su rol en cada obra y definir la contraseña inicial; también modificar o desactivar cuentas.}{\item El Administrador abre el módulo de usuarios y elige una cuenta nueva.
+ \item Captura nombre, apellidos, correo, contraseña inicial y, opcionalmente, la obra y el rol.
+ \item Confirma.
+ \item El sistema valida los datos, guarda la cuenta, aplica los permisos del rol y registra la acción.}{\item \textbf{3a. Correo ya registrado o datos inválidos:} el sistema indica el error y no guarda la cuenta.
+ \item \textbf{Modificar o desactivar:} el Administrador cambia datos, roles o estado; una cuenta desactivada ya no puede iniciar sesión.}{\item Sesión activa con rol de Administrador.}{\item La cuenta queda creada o actualizada con los permisos de su rol.
+ \item La acción queda en el historial de la cuenta.}{RF-23, RF-24}
+
+\paso{Paso 1. El Administrador abre el módulo de usuarios y elige una cuenta nueva.}
+\esperado{El sistema acepta la acción y continúa con el siguiente paso.}
+\foto{capturas/CU-13_p1}
+
+\paso{Paso 2. Captura nombre, apellidos, correo, contraseña inicial y, opcionalmente, la obra y el rol.}
+\esperado{El sistema acepta la acción y continúa con el siguiente paso.}
+\foto{capturas/CU-13_p2}
+
+\paso{Paso 3. Confirma.}
+\esperado{El sistema valida los datos, guarda la cuenta, aplica los permisos del rol y registra la acción.}
+\foto{capturas/CU-13_p3}
+
+\paso{Paso 4. El sistema valida los datos, guarda la cuenta, aplica los permisos del rol y registra la acción.}
+\esperado{Se verifica que el sistema valida los datos, guarda la cuenta, aplica los permisos del rol y registra la acción.}
+\foto{capturas/CU-13_p4}
+
+\paso{Alternativo 3a. Correo ya registrado o datos inválidos.}
+Se provoca la situación del flujo alternativo durante el flujo principal.
+\esperado{El sistema indica el error y no guarda la cuenta.}
+\foto{capturas/CU-13_a3a}
+
+\paso{Alternativo: Modificar o desactivar.}
+Se provoca la situación del flujo alternativo durante el flujo principal.
+\esperado{El Administrador cambia datos, roles o estado; una cuenta desactivada ya no puede iniciar sesión.}
+\foto{capturas/CU-13_modificar-o-desactivar}
+
+\subsection{CU-14 Cambiar estatus de validaciones de reportes diarios}
+\casouso{CU-14}{Administrador}{Cambiar estatus de validaciones de reportes diarios}{Permite cambiar el estatus de la validación de un reporte diario (Pendiente, Aprobado o Rechazado, por rol) sin modificar su contenido.}{\item El Administrador abre el módulo de validaciones, pestaña de reportes diarios.
+ \item El sistema muestra los reportes con la decisión vigente de cada validador.
+ \item El Administrador elige un reporte, el rol y el nuevo estatus.
+ \item Captura el motivo y confirma.
+ \item El sistema registra la decisión con usuario, fecha y motivo, y recalcula el estatus del reporte.}{\item \textbf{4a. Falta el motivo:} el sistema no permite continuar hasta capturarlo.}{\item Sesión activa con rol de Administrador.
+ \item Existe al menos un reporte enviado a revisión.}{\item El estatus queda actualizado y el cambio en el historial.
+ \item Se avisa al Supervisor y a los validadores.}{RF-25}
+
+\paso{Paso 1. El Administrador abre el módulo de validaciones, pestaña de reportes diarios.}
+\esperado{El sistema muestra los reportes con la decisión vigente de cada validador.}
+\foto{capturas/CU-14_p1}
+
+\paso{Paso 2. El sistema muestra los reportes con la decisión vigente de cada validador.}
+\esperado{Se verifica que el sistema muestra los reportes con la decisión vigente de cada validador.}
+\foto{capturas/CU-14_p2}
+
+\paso{Paso 3. El Administrador elige un reporte, el rol y el nuevo estatus.}
+\esperado{El sistema acepta la acción y continúa con el siguiente paso.}
+\foto{capturas/CU-14_p3}
+
+\paso{Paso 4. Captura el motivo y confirma.}
+\esperado{El sistema registra la decisión con usuario, fecha y motivo, y recalcula el estatus del reporte.}
+\foto{capturas/CU-14_p4}
+
+\paso{Paso 5. El sistema registra la decisión con usuario, fecha y motivo, y recalcula el estatus del reporte.}
+\esperado{Se verifica que el sistema registra la decisión con usuario, fecha y motivo, y recalcula el estatus del reporte.}
+\foto{capturas/CU-14_p5}
+
+\paso{Alternativo 4a. Falta el motivo.}
+Se provoca la situación del flujo alternativo durante el flujo principal.
+\esperado{El sistema no permite continuar hasta capturarlo.}
+\foto{capturas/CU-14_a4a}
+
+\subsection{CU-15 Cambiar estatus de validaciones de reportes mensuales}
+\casouso{CU-15}{Administrador}{Cambiar estatus de validaciones de reportes mensuales}{Permite cambiar el estatus de la validación de un reporte mensual sin modificar su contenido; al regresarlo a revisión se liberan sus cifras congeladas.}{\item El Administrador abre el módulo de validaciones, pestaña de reportes mensuales.
+ \item El sistema muestra los reportes con la decisión vigente de cada validador.
+ \item El Administrador elige un reporte, el rol y el nuevo estatus.
+ \item Captura el motivo y confirma.
+ \item El sistema registra la decisión con usuario, fecha y motivo, y recalcula el estatus.}{\item \textbf{4a. Falta el motivo:} el sistema no permite continuar hasta capturarlo.}{\item Sesión activa con rol de Administrador.
+ \item Existe al menos un reporte mensual enviado a revisión.}{\item El estatus queda actualizado y el cambio en el historial.
+ \item Se avisa al Supervisor y a los validadores.}{RF-25}
+
+\paso{Paso 1. El Administrador abre el módulo de validaciones, pestaña de reportes mensuales.}
+\esperado{El sistema muestra los reportes con la decisión vigente de cada validador.}
+\foto{capturas/CU-15_p1}
+
+\paso{Paso 2. El sistema muestra los reportes con la decisión vigente de cada validador.}
+\esperado{Se verifica que el sistema muestra los reportes con la decisión vigente de cada validador.}
+\foto{capturas/CU-15_p2}
+
+\paso{Paso 3. El Administrador elige un reporte, el rol y el nuevo estatus.}
+\esperado{El sistema acepta la acción y continúa con el siguiente paso.}
+\foto{capturas/CU-15_p3}
+
+\paso{Paso 4. Captura el motivo y confirma.}
+\esperado{El sistema registra la decisión con usuario, fecha y motivo, y recalcula el estatus.}
+\foto{capturas/CU-15_p4}
+
+\paso{Paso 5. El sistema registra la decisión con usuario, fecha y motivo, y recalcula el estatus.}
+\esperado{Se verifica que el sistema registra la decisión con usuario, fecha y motivo, y recalcula el estatus.}
+\foto{capturas/CU-15_p5}
+
+\paso{Alternativo 4a. Falta el motivo.}
+Se provoca la situación del flujo alternativo durante el flujo principal.
+\esperado{El sistema no permite continuar hasta capturarlo.}
+\foto{capturas/CU-15_a4a}
+
+\section{Incremento no. 2}
+\subsection{CU-08 Validar estimaciones del Supervisor}
+\casouso{CU-08}{Residente}{Validar estimaciones del Supervisor}{Permite al Residente dar la validación final a las estimaciones ya aprobadas por el Supervisor.}{\item El Residente abre una estimación \estatus{En revisión} desde su bandeja.
+ \item El sistema muestra la estimación, la revisión del Supervisor y sus comentarios.
+ \item El Residente revisa la información.
+ \item El Residente aprueba o rechaza con comentarios.
+ \item El sistema registra la validación con usuario, rol, fecha y comentarios.}{\item \textbf{4a. Estimación rechazada:} regresa al Superintendente con el motivo.}{\item Sesión activa con rol de Residente.
+ \item La estimación fue aprobada previamente por el Supervisor.}{\item La estimación queda \estatus{Aprobado} o \estatus{Rechazado}; aprobada, cuenta para el avance financiero.
+ \item Se avisa al Superintendente y al Supervisor.}{RF-15}
+
+\paso{Paso 1. El Residente abre una estimación \estatus{En revisión} desde su bandeja.}
+\esperado{El sistema muestra la estimación, la revisión del Supervisor y sus comentarios.}
+\foto{capturas/CU-08_p1}
+
+\paso{Paso 2. El sistema muestra la estimación, la revisión del Supervisor y sus comentarios.}
+\esperado{Se verifica que el sistema muestra la estimación, la revisión del Supervisor y sus comentarios.}
+\foto{capturas/CU-08_p2}
+
+\paso{Paso 3. El Residente revisa la información.}
+\esperado{El sistema acepta la acción y continúa con el siguiente paso.}
+\foto{capturas/CU-08_p3}
+
+\paso{Paso 4. El Residente aprueba o rechaza con comentarios.}
+\esperado{El sistema registra la validación con usuario, rol, fecha y comentarios.}
+\foto{capturas/CU-08_p4}
+
+\paso{Paso 5. El sistema registra la validación con usuario, rol, fecha y comentarios.}
+\esperado{Se verifica que el sistema registra la validación con usuario, rol, fecha y comentarios.}
+\foto{capturas/CU-08_p5}
+
+\paso{Alternativo 4a. Estimación rechazada.}
+Se provoca la situación del flujo alternativo durante el flujo principal.
+\esperado{Regresa al Superintendente con el motivo.}
+\foto{capturas/CU-08_a4a}
+
+\subsection{CU-16 Cambiar estatus de validaciones de estimaciones del Superintendente}
+\casouso{CU-16}{Administrador}{Cambiar estatus de validaciones de estimaciones del Superintendente}{Permite cambiar la decisión que el Supervisor registró sobre una estimación (Pendiente, Aprobado o Rechazado), sin modificar la estimación.}{\item El Administrador abre el módulo de validaciones, pestaña de estimaciones.
+ \item El sistema muestra las estimaciones con la decisión del Supervisor y del Residente.
+ \item El Administrador elige una estimación, el rol Supervisor y el nuevo estatus.
+ \item Captura el motivo y confirma.
+ \item El sistema registra la decisión con usuario, fecha y motivo, y recalcula el estatus.}{\item \textbf{4a. Falta el motivo:} el sistema no permite continuar hasta capturarlo.}{\item Sesión activa con rol de Administrador.
+ \item Existe al menos una estimación enviada a revisión.}{\item El estatus queda actualizado y el cambio en el historial.
+ \item Se avisa al Superintendente, al Supervisor y al Residente.}{RF-25}
+
+\paso{Paso 1. El Administrador abre el módulo de validaciones, pestaña de estimaciones.}
+\esperado{El sistema muestra las estimaciones con la decisión del Supervisor y del Residente.}
+\foto{capturas/CU-16_p1}
+
+\paso{Paso 2. El sistema muestra las estimaciones con la decisión del Supervisor y del Residente.}
+\esperado{Se verifica que el sistema muestra las estimaciones con la decisión del Supervisor y del Residente.}
+\foto{capturas/CU-16_p2}
+
+\paso{Paso 3. El Administrador elige una estimación, el rol Supervisor y el nuevo estatus.}
+\esperado{El sistema acepta la acción y continúa con el siguiente paso.}
+\foto{capturas/CU-16_p3}
+
+\paso{Paso 4. Captura el motivo y confirma.}
+\esperado{El sistema registra la decisión con usuario, fecha y motivo, y recalcula el estatus.}
+\foto{capturas/CU-16_p4}
+
+\paso{Paso 5. El sistema registra la decisión con usuario, fecha y motivo, y recalcula el estatus.}
+\esperado{Se verifica que el sistema registra la decisión con usuario, fecha y motivo, y recalcula el estatus.}
+\foto{capturas/CU-16_p5}
+
+\paso{Alternativo 4a. Falta el motivo.}
+Se provoca la situación del flujo alternativo durante el flujo principal.
+\esperado{El sistema no permite continuar hasta capturarlo.}
+\foto{capturas/CU-16_a4a}
+
+\subsection{CU-17 Cambiar estatus de validaciones de estimaciones del Residente}
+\casouso{CU-17}{Administrador}{Cambiar estatus de validaciones de estimaciones del Residente}{Permite cambiar la decisión que el Residente registró sobre una estimación, sin modificar la estimación.}{\item El Administrador abre el módulo de validaciones, pestaña de estimaciones.
+ \item El sistema muestra las estimaciones con la decisión de cada validador.
+ \item El Administrador elige una estimación, el rol Residente y el nuevo estatus.
+ \item Captura el motivo y confirma.
+ \item El sistema registra la decisión con usuario, fecha y motivo, y recalcula el estatus.}{\item \textbf{4a. Falta el motivo:} el sistema no permite continuar hasta capturarlo.}{\item Sesión activa con rol de Administrador.
+ \item Existe al menos una estimación con decisión del Residente.}{\item El estatus queda actualizado y el cambio en el historial.
+ \item Se avisa al Residente, al Superintendente y al Supervisor.}{RF-25}
+
+\paso{Paso 1. El Administrador abre el módulo de validaciones, pestaña de estimaciones.}
+\esperado{El sistema muestra las estimaciones con la decisión de cada validador.}
+\foto{capturas/CU-17_p1}
+
+\paso{Paso 2. El sistema muestra las estimaciones con la decisión de cada validador.}
+\esperado{Se verifica que el sistema muestra las estimaciones con la decisión de cada validador.}
+\foto{capturas/CU-17_p2}
+
+\paso{Paso 3. El Administrador elige una estimación, el rol Residente y el nuevo estatus.}
+\esperado{El sistema acepta la acción y continúa con el siguiente paso.}
+\foto{capturas/CU-17_p3}
+
+\paso{Paso 4. Captura el motivo y confirma.}
+\esperado{El sistema registra la decisión con usuario, fecha y motivo, y recalcula el estatus.}
+\foto{capturas/CU-17_p4}
+
+\paso{Paso 5. El sistema registra la decisión con usuario, fecha y motivo, y recalcula el estatus.}
+\esperado{Se verifica que el sistema registra la decisión con usuario, fecha y motivo, y recalcula el estatus.}
+\foto{capturas/CU-17_p5}
+
+\paso{Alternativo 4a. Falta el motivo.}
+Se provoca la situación del flujo alternativo durante el flujo principal.
+\esperado{El sistema no permite continuar hasta capturarlo.}
+\foto{capturas/CU-17_a4a}
+
+\section{Incremento no. 3}
+\subsection{CU-11 Subir documentos al repositorio}
+\casouso{CU-11}{Superintendente, Supervisor, Residente}{Subir documentos al repositorio}{Permite cargar documentos y archivos (contratos, reportes, documentos técnicos, planos, fotografías, facturas y evidencias) y asociarlos a la obra.}{\item El usuario abre el repositorio de documentos de la obra.
+ \item El usuario elige el archivo y captura tipo, nombre y descripción.
+ \item El usuario confirma la carga.
+ \item El sistema valida el formato y el tamaño, guarda el archivo y lo asocia a la obra con usuario y fecha.}{\item \textbf{3a. Archivo no permitido o demasiado grande:} el sistema rechaza la carga e indica el motivo (se aceptan PDF, Word, Excel, imágenes y DWG de hasta 20\,MB, reconocidos por su contenido).
+ \item \textbf{3b. Falla de carga:} el sistema informa el error y permite reintentar.
+ \item \textbf{Borrar un documento:} solo quien lo subió o el Administrador; queda registrado en el historial.}{\item Sesión activa con rol de Superintendente, Supervisor o Residente.
+ \item La obra está registrada.}{\item El documento queda disponible en el repositorio de la obra.
+ \item La carga queda registrada en el historial de la obra.}{RF-06, RF-20, RF-25}
+
+\paso{Paso 1. El usuario abre el repositorio de documentos de la obra.}
+\esperado{El sistema acepta la acción y continúa con el siguiente paso.}
+\foto{capturas/CU-11_p1}
+
+\paso{Paso 2. El usuario elige el archivo y captura tipo, nombre y descripción.}
+\esperado{El sistema acepta la acción y continúa con el siguiente paso.}
+\foto{capturas/CU-11_p2}
+
+\paso{Paso 3. El usuario confirma la carga.}
+\esperado{El sistema valida el formato y el tamaño, guarda el archivo y lo asocia a la obra con usuario y fecha.}
+\foto{capturas/CU-11_p3}
+
+\paso{Paso 4. El sistema valida el formato y el tamaño, guarda el archivo y lo asocia a la obra con usuario y fecha.}
+\esperado{Se verifica que el sistema valida el formato y el tamaño, guarda el archivo y lo asocia a la obra con usuario y fecha.}
+\foto{capturas/CU-11_p4}
+
+\paso{Alternativo 3a. Archivo no permitido o demasiado grande.}
+Se provoca la situación del flujo alternativo durante el flujo principal.
+\esperado{El sistema rechaza la carga e indica el motivo (se aceptan PDF, Word, Excel, imágenes y DWG de hasta 20\,MB, reconocidos por su contenido).}
+\foto{capturas/CU-11_a3a}
+
+\paso{Alternativo 3b. Falla de carga.}
+Se provoca la situación del flujo alternativo durante el flujo principal.
+\esperado{El sistema informa el error y permite reintentar.}
+\foto{capturas/CU-11_a3b}
+
+\paso{Alternativo: Borrar un documento.}
+Se provoca la situación del flujo alternativo durante el flujo principal.
+\esperado{Solo quien lo subió o el Administrador; queda registrado en el historial.}
+\foto{capturas/CU-11_borrar-un-documento}
+
+\subsection{CU-12 Consultar información del proyecto}
+\casouso{CU-12}{Todos los roles}{Consultar información del proyecto}{Permite consultar el expediente de una obra: contrato, catálogo, reportes, estimaciones, bitácora, avances y documentos. Es el único caso de uso del Directivo, que solo consulta.}{\item El usuario ingresa al módulo de obras y busca por nombre, identificador, contrato, contratista o estado.
+ \item El sistema muestra las obras que coinciden con su avance real contra el programado.
+ \item El usuario selecciona una obra.
+ \item El sistema muestra el expediente con los indicadores y la gráfica de avance físico y financiero (programado contra real), según los permisos del rol.}{\item \textbf{2a. Sin resultados:} el sistema informa que no hay coincidencias.
+ \item \textbf{4a. Información restringida para el rol:} el sistema oculta lo que el usuario no puede ver (por ejemplo, borradores ajenos).
+ \item \textbf{4b. Error al cargar la información:} la sección afectada muestra un aviso y permite reintentar sin afectar al resto.}{\item Sesión activa.
+ \item Existen obras con información capturada.}{\item El usuario visualiza la información; no se modifican datos.}{RF-02, RF-05, RF-11, RF-18, RF-21}
+
+\paso{Paso 1. El usuario ingresa al módulo de obras y busca por nombre, identificador, contrato, contratista o estado.}
+\esperado{El sistema muestra las obras que coinciden con su avance real contra el programado.}
+\foto{capturas/CU-12_p1}
+
+\paso{Paso 2. El sistema muestra las obras que coinciden con su avance real contra el programado.}
+\esperado{Se verifica que el sistema muestra las obras que coinciden con su avance real contra el programado.}
+\foto{capturas/CU-12_p2}
+
+\paso{Paso 3. El usuario selecciona una obra.}
+\esperado{El sistema muestra el expediente con los indicadores y la gráfica de avance físico y financiero (programado contra real), según los permisos del rol.}
+\foto{capturas/CU-12_p3}
+
+\paso{Paso 4. El sistema muestra el expediente con los indicadores y la gráfica de avance físico y financiero (programado contra real), según los permisos del rol.}
+\esperado{Se verifica que el sistema muestra el expediente con los indicadores y la gráfica de avance físico y financiero (programado contra real), según los permisos del rol.}
+\foto{capturas/CU-12_p4}
+
+\paso{Alternativo 2a. Sin resultados.}
+Se provoca la situación del flujo alternativo durante el flujo principal.
+\esperado{El sistema informa que no hay coincidencias.}
+\foto{capturas/CU-12_a2a}
+
+\paso{Alternativo 4a. Información restringida para el rol.}
+Se provoca la situación del flujo alternativo durante el flujo principal.
+\esperado{El sistema oculta lo que el usuario no puede ver (por ejemplo, borradores ajenos).}
+\foto{capturas/CU-12_a4a}
+
+\paso{Alternativo 4b. Error al cargar la información.}
+Se provoca la situación del flujo alternativo durante el flujo principal.
+\esperado{La sección afectada muestra un aviso y permite reintentar sin afectar al resto.}
+\captura{Sin captura: el error al cargar una sección no se puede provocar desde la interfaz.}
+
+\subsection{CU-18 Administrar el catálogo de personal y maquinaria}
+\casouso{CU-18}{Administrador, Supervisor}{Administrar el catálogo de personal y maquinaria}{Permite al Administrador mantener el catálogo del personal y de la maquinaria de la institución, y al Supervisor registrar en cada reporte diario quién estuvo en la obra y qué maquinaria se usó.}{\item El Administrador abre el menú \emph{Catálogos} y elige la pestaña de personal o de maquinaria.
+ \item El sistema muestra los registros con su estado y el número de reportes que los citan.
+ \item El Administrador agrega un registro o edita uno existente (nombre, puesto y área; o equipo, número económico, marca y modelo) y confirma.
+ \item El sistema valida los datos y guarda el registro.
+ \item Al crear o editar un reporte diario, el Supervisor marca el personal y la maquinaria activos que participaron.
+ \item El sistema guarda la relación y la muestra en el detalle y en el PDF del reporte.}{\item \textbf{3a. Número económico repetido:} el sistema indica que ya existe y no guarda el registro.
+ \item \textbf{3b. Dar de baja:} el Administrador desmarca «activo»; el registro deja de ofrecerse en los reportes nuevos, pero los reportes anteriores lo conservan.
+ \item \textbf{1a. Usuario sin rol de Administrador:} el sistema niega el acceso al catálogo.}{\item Sesión activa con rol de Administrador (pasos 1 a 4) o de Supervisor de la obra (pasos 5 y 6).}{\item El catálogo queda actualizado y cada reporte diario conserva su personal y maquinaria.}{RF-09, RF-16, RF-26}
+
+\paso{Paso 1. El Administrador abre el menú \emph{Catálogos} y elige la pestaña de personal o de maquinaria.}
+\esperado{El sistema muestra los registros con su estado y el número de reportes que los citan.}
+\foto{capturas/CU-18_p1}
+
+\paso{Paso 2. El sistema muestra los registros con su estado y el número de reportes que los citan.}
+\esperado{Se verifica que el sistema muestra los registros con su estado y el número de reportes que los citan.}
+\foto{capturas/CU-18_p2}
+
+\paso{Paso 3. El Administrador agrega un registro o edita uno existente (nombre, puesto y área; o equipo, número económico, marca y modelo) y confirma.}
+\esperado{El sistema valida los datos y guarda el registro.}
+\foto{capturas/CU-18_p3}
+
+\paso{Paso 4. El sistema valida los datos y guarda el registro.}
+\esperado{Se verifica que el sistema valida los datos y guarda el registro.}
+\foto{capturas/CU-18_p4}
+
+\paso{Paso 5. Al crear o editar un reporte diario, el Supervisor marca el personal y la maquinaria activos que participaron.}
+\esperado{El sistema guarda la relación y la muestra en el detalle y en el PDF del reporte.}
+\foto{capturas/CU-18_p5}
+
+\paso{Paso 6. El sistema guarda la relación y la muestra en el detalle y en el PDF del reporte.}
+\esperado{Se verifica que el sistema guarda la relación y la muestra en el detalle y en el PDF del reporte.}
+\foto{capturas/CU-18_p6}
+
+\paso{Alternativo 3a. Número económico repetido.}
+Se provoca la situación del flujo alternativo durante el flujo principal.
+\esperado{El sistema indica que ya existe y no guarda el registro.}
+\foto{capturas/CU-18_a3a}
+
+\paso{Alternativo 3b. Dar de baja.}
+Se provoca la situación del flujo alternativo durante el flujo principal.
+\esperado{El Administrador desmarca «activo»; el registro deja de ofrecerse en los reportes nuevos, pero los reportes anteriores lo conservan.}
+\foto{capturas/CU-18_a3b}
+
+\paso{Alternativo 1a. Usuario sin rol de Administrador.}
+Se provoca la situación del flujo alternativo durante el flujo principal.
+\esperado{El sistema niega el acceso al catálogo.}
+\foto{capturas/CU-18_a1a}
+
+\subsection{CU-19 Registrar conceptos adicionales y extraordinarios}
+\casouso{CU-19}{Superintendente}{Registrar conceptos adicionales y extraordinarios}{Permite clasificar cada concepto del catálogo como normal (del contrato), adicional o extraordinario y agregar conceptos adicionales y extraordinarios aunque el catálogo ya esté en uso, de modo que cada estimación use solo conceptos de su mismo tipo.}{\item El Superintendente abre el catálogo de la obra.
+ \item Si el catálogo ya está en uso por alguna estimación, el sistema bloquea los conceptos del contrato y ofrece agregar un concepto adicional o extraordinario.
+ \item El Superintendente captura el tipo, la clave, la descripción, la unidad, la cantidad y el precio unitario, y confirma.
+ \item El sistema valida los datos y agrega el concepto al catálogo.
+ \item Al capturar una estimación, el sistema muestra solo los conceptos del mismo tipo que la estimación.}{\item \textbf{3a. Clave repetida:} el sistema indica que la clave ya existe en el catálogo y no guarda el concepto.
+ \item \textbf{5a. Cambio de tipo de la estimación:} las cantidades capturadas en conceptos de otro tipo se descartan al guardar.
+ \item \textbf{5b. Concepto de otro tipo:} el sistema no permite enviar a revisión una estimación que contenga un concepto de tipo distinto.}{\item Sesión activa con rol de Superintendente o de Administrador.
+ \item La obra tiene contrato y catálogo de conceptos.}{\item El concepto queda en el catálogo con su tipo y disponible para las estimaciones de ese tipo.}{RF-07, RF-14, RF-27}
+
+\paso{Paso 1. El Superintendente abre el catálogo de la obra.}
+\esperado{El sistema acepta la acción y continúa con el siguiente paso.}
+\foto{capturas/CU-19_p1}
+
+\paso{Paso 2. Si el catálogo ya está en uso por alguna estimación, el sistema bloquea los conceptos del contrato y ofrece agregar un concepto adicional o extraordinario.}
+\esperado{El sistema acepta la acción y continúa con el siguiente paso.}
+\foto{capturas/CU-19_p2}
+
+\paso{Paso 3. El Superintendente captura el tipo, la clave, la descripción, la unidad, la cantidad y el precio unitario, y confirma.}
+\esperado{El sistema valida los datos y agrega el concepto al catálogo.}
+\foto{capturas/CU-19_p3}
+
+\paso{Paso 4. El sistema valida los datos y agrega el concepto al catálogo.}
+\esperado{Se verifica que el sistema valida los datos y agrega el concepto al catálogo.}
+\foto{capturas/CU-19_p4}
+
+\paso{Paso 5. Al capturar una estimación, el sistema muestra solo los conceptos del mismo tipo que la estimación.}
+\esperado{El sistema acepta la acción y continúa con el siguiente paso.}
+\foto{capturas/CU-19_p5}
+
+\paso{Alternativo 3a. Clave repetida.}
+Se provoca la situación del flujo alternativo durante el flujo principal.
+\esperado{El sistema indica que la clave ya existe en el catálogo y no guarda el concepto.}
+\foto{capturas/CU-19_a3a}
+
+\paso{Alternativo 5a. Cambio de tipo de la estimación.}
+Se provoca la situación del flujo alternativo durante el flujo principal.
+\esperado{Las cantidades capturadas en conceptos de otro tipo se descartan al guardar.}
+\foto{capturas/CU-19_a5a}
+
+\paso{Alternativo 5b. Concepto de otro tipo.}
+Se provoca la situación del flujo alternativo durante el flujo principal.
+\esperado{El sistema no permite enviar a revisión una estimación que contenga un concepto de tipo distinto.}
+\foto{capturas/CU-19_a5b}

@@ -1,4 +1,3 @@
-"""Incremento 3: PDF del expediente de la obra (CU-12)."""
 from datetime import date
 from decimal import Decimal
 from unittest import mock
@@ -11,6 +10,7 @@ from obras.models import Contrato, Documento
 from obras.tests.test_estimaciones import Base, PDF
 
 
+# Incremento 3: PDF del expediente de la obra (CU-12).
 class ExpedientePdfTests(Base):
     def pdf(self, usuario):
         self.client.force_login(usuario)

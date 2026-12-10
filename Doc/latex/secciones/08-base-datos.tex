@@ -3,6 +3,8 @@
 \section{Descripción general}
 La base de datos relacional organiza, centraliza y relaciona de forma segura la información generada durante el ciclo de vida de una obra. Está diseñada para PostgreSQL y se define en el script \cod{db/esquema\_obras.sql}; los cambios sobre una base con datos se aplican con scripts incrementales (\cod{db/cu*.sql}) que pueden ejecutarse más de una vez y no borran información.
 
+\begin{sloppypar}El script \cod{db/cu14\_personal\_maquinaria\_tipos.sql} del tercer incremento agrega las tablas \cod{catalogo\_personal} y \cod{catalogo\_maquinaria}, con las tablas intermedias \cod{reportes\_diarios\_personal} y \cod{reportes\_diarios\_maquinaria} que registran quién estuvo y qué maquinaria se usó en cada reporte diario (CU-18), y la columna \cod{tipo} de \cod{catalogo\_conceptos}, con los valores Normal, Adicional y Extraordinaria (CU-19). El diagrama completo de estas tablas está en la especificación del tercer incremento.\end{sloppypar}
+
 \subsection*{Decisiones de diseño}
 \begin{itemize}
   \item \textbf{Identificadores UUID versión 4} como llave primaria en todas las tablas operativas. A diferencia de un contador, no revelan cuántos registros existen ni permiten adivinar identificadores ajenos (ataques IDOR). Los catálogos pequeños usan identificadores numéricos.
@@ -96,6 +98,98 @@ La \cref{fig:bd-equipo} muestra las tablas del esquema con sus columnas, tipos d
 \includegraphics[width=\linewidth]{figuras/diagrama_bd.jpeg}
 \caption{Diagrama de la base de datos}\label{fig:bd-equipo}
 \end{figure}
+
+\section{Modelo entidad-relación extendido (EER)}
+El modelo entidad-relación extendido agrega al ER tradicional la especialización y la generalización: una entidad general (superclase) se divide en subclases que heredan sus atributos y tienen además los propios. Una especialización es \textbf{disjunta} (\textsf{d}) si cada ocurrencia pertenece a una sola subclase y \textbf{traslapada} (\textsf{o}) si puede pertenecer a varias; es \textbf{total} (doble línea) si toda ocurrencia debe pertenecer a alguna subclase y \textbf{parcial} (una línea) si no. La \cref{fig:eer} muestra el modelo EER del sistema en notación de Chen: rectángulos para entidades, rombos para relaciones con su cardinalidad, y círculos para las especializaciones.
+
+En el sistema hay cuatro especializaciones. \textbf{Usuario} se especializa por su rol en cada obra en Superintendente, Supervisor, Residente y Directivo; es traslapada porque una persona puede tener roles distintos en obras distintas, y parcial porque el Administrador no tiene rol de obra. \textbf{Estimación} se especializa por su tipo en Normal, Adicional y Extraordinaria (columna \cod{tipo}), de forma disjunta y total; lo mismo \textbf{CatalogoConcepto}, cuyas subclases solo se pueden estimar en una estimación de su mismo tipo. \textbf{Evidencia} es una categoría (unión): pertenece a un reporte diario, a un reporte mensual o a una nota de bitácora, exactamente a uno. En la base de datos las especializaciones se implementan en una sola tabla con una columna discriminante (\cod{tipo}, o la tabla \cod{usuarios\_proyectos\_roles} para los roles), porque las subclases casi no tienen atributos propios.
+
+\begin{sidewaysfigure}
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[
+  ent/.style={rectangle,draw=guinda,fill=guindaclaro,line width=0.7pt,font=\sffamily\scriptsize\bfseries,minimum width=2.8cm,minimum height=0.75cm},
+  sub/.style={rectangle,draw=guinda!70,fill=white,line width=0.6pt,font=\sffamily\scriptsize,minimum width=2.3cm,minimum height=0.65cm},
+  relac/.style={diamond,draw=azulinfo,fill=azulinfo!10,line width=0.6pt,font=\sffamily\tiny,aspect=2.4,inner sep=1pt,align=center},
+  esp/.style={circle,draw=black!70,fill=white,font=\sffamily\scriptsize\bfseries,minimum size=0.55cm,inner sep=0},
+  attr/.style={ellipse,draw=black!40,font=\sffamily\tiny,inner sep=1pt},
+  l/.style={draw=black!60,line width=0.5pt},
+  tot/.style={draw=black!70,double,double distance=1.2pt,line width=0.4pt},
+  card/.style={font=\sffamily\tiny,text=black!75}]
+  % entidades principales
+  \node[ent] (usu) at (-12,0) {Usuario};
+  \node[ent] (obra) at (-4,0) {Obra};
+  \node[ent] (con) at (4,0) {Contrato};
+  \node[ent] (ant) at (12,0) {Anticipo};
+  \node[ent] (cat) at (-4,-6.5) {CatalogoConcepto};
+  \node[ent] (est) at (4,-6.5) {Estimación};
+  \node[ent] (rd) at (-12,-6.5) {ReporteDiario};
+  \node[ent] (rm) at (-12,-12) {ReporteMensual};
+  \node[ent] (nota) at (12,-6.5) {NotaBitácora};
+  \node[ent] (doc) at (12,-9.6) {Documento};
+  \node[ent] (evi) at (0,-15.5) {Evidencia};
+  \node[ent] (per) at (-20,-3) {Personal};
+  \node[ent] (maq) at (-20,-10) {Maquinaria};
+  \node[ent] (prog) at (-4,4.5) {ProgramaObra};
+  % atributos clave
+  \node[attr] at (-12,1.3) {\underline{id}, correo, nombre};
+  \node[attr] at (-4,-1.3) {\underline{id}, nombre, fechas};
+  \node[attr] at (4,1.3) {\underline{id}, número, montos};
+  \node[attr] at (4,-7.8) {\underline{id}, folio, totales};
+  % relaciones
+  \node[relac] (r1) at (-8,0) {participa\\(rol)};
+  \draw[l] (usu) -- node[card,above]{N} (r1); \draw[l] (r1) -- node[card,above]{M} (obra);
+  \node[relac] (r2) at (0,0) {tiene};
+  \draw[l] (obra) -- node[card,above]{1} (r2); \draw[tot] (r2) -- node[card,above]{0..1} (con);
+  \node[relac] (r3) at (8,0) {otorga};
+  \draw[l] (con) -- node[card,above]{1} (r3); \draw[tot] (r3) -- node[card,above]{N} (ant);
+  \node[relac] (r4) at (-4,2.3) {programa};
+  \draw[l] (obra) -- node[card,right]{1} (r4); \draw[tot] (r4) -- node[card,right]{N} (prog);
+  \node[relac] (r5) at (-4,-3.2) {cataloga};
+  \draw[l] (obra) -- node[card,right]{1} (r5); \draw[tot] (r5) -- node[card,right]{N} (cat);
+  \node[relac] (r6) at (4,-3.2) {se paga\\en};
+  \draw[l] (con) -- node[card,right]{1} (r6); \draw[tot] (r6) -- node[card,right]{N} (est);
+  \node[relac] (r7) at (0,-6.5) {estima\\(detalle)};
+  \draw[l] (cat) -- node[card,above]{M} (r7); \draw[l] (r7) -- node[card,above]{N} (est);
+  \node[attr] at (0,-8) {cantidad, importe, es\_excedente};
+  \node[relac] (r8) at (-8,-4.4) {reporta};
+  \draw[l] (obra) -- node[card,above]{1} (r8); \draw[tot] (r8) -- node[card,above]{N} (rd);
+  \node[relac] (r9) at (-12,-9.3) {consolida};
+  \draw[l] (rm) -- node[card,right]{1} (r9); \draw[l] (r9) -- node[card,right]{N} (rd);
+  \node[relac] (r10) at (8,-4.4) {anota};
+  \draw[l] (obra) -- node[card,above,pos=0.1]{1} (r10); \draw[tot] (r10) -- node[card,above]{N} (nota);
+  \node[relac] (r11) at (8,-6.5) {autoriza\\excedente};
+  \draw[l] (nota) -- node[card,above]{1} (r11); \draw[l] (r11) -- node[card,above]{N} (est);
+  \node[relac] (r12) at (8,-8.9) {soporta};
+  \draw[l] (doc) -- node[card,above]{N} (r12); \draw[l] (r12) -- node[card,above]{0..1} (est);
+  \node[relac] (r13) at (-16,-3) {asiste};
+  \draw[l] (rd) -- node[card,above]{M} (r13); \draw[l] (r13) -- node[card,above]{N} (per);
+  \node[relac] (r14) at (-16,-10) {usa};
+  \draw[l] (rd) -- node[card,above]{M} (r14); \draw[l] (r14) -- node[card,above]{N} (maq);
+  \node[relac] (r15) at (10,-2.4) {firma};
+  \draw[l] (usu.north) |- (10,3) -- node[card,right,pos=0.6]{M} (r15); \draw[l] (r15) -- node[card,right]{N} (nota.north);
+  % especialización de Usuario (traslapada, parcial)
+  \node[esp] (eu) at (-12,4.2) {o};
+  \draw[l] (usu) -- (eu);
+  \foreach \n/\x in {Superintendente/-17.4,Supervisor/-14.4,Residente/-11.4,Directivo/-8.6} {\node[sub] (u\n) at (\x,6.6) {\n}; \draw[l,-{Hooks[right]}] (eu) -- (u\n);}
+  % especialización de Estimación (disjunta, total)
+  \node[esp] (ee) at (4,-10.4) {d};
+  \draw[tot] (est) -- (ee);
+  \foreach \n/\x in {Normal/1,Adicional/4,Extraordinaria/7.2} {\node[sub] (e\n) at (\x,-12.6) {\n}; \draw[l,-{Hooks[right]}] (ee) -- (e\n);}
+  % especialización de CatalogoConcepto (disjunta, total)
+  \node[esp] (ec) at (-4,-10.4) {d};
+  \draw[tot] (cat) -- (ec);
+  \foreach \n/\x in {Normal/-7.3,Adicional/-4.2,Extraordinario/-1.1} {\node[sub] (c\n) at (\x,-12.6) {\n}; \draw[l,-{Hooks[right]}] (ec) -- (c\n);}
+  % categoría (unión) de Evidencia
+  \node[esp] (ev) at (0,-17.6) {u};
+  \draw[tot] (evi) -- (ev);
+  \draw[l] (ev) -- ++(-14.6,0) |- node[card,above,pos=0.9]{de un} (rd.west);
+  \draw[l] (ev) -- node[card,above,sloped]{de un} (rm.south east);
+  \draw[l] (ev) -- ++(15.6,0) |- node[card,above,pos=0.9]{de una} (nota.east);
+  \node[font=\sffamily\tiny,align=center,text=black!70] at (0,-18.6) {(reporte diario, reporte mensual o nota de bitácora: exactamente uno)};
+\end{tikzpicture}}
+\caption{Modelo entidad-relación extendido (notación de Chen). \textsf{o}: especialización traslapada; \textsf{d}: disjunta; \textsf{u}: categoría; doble línea: participación total}\label{fig:eer}
+\end{sidewaysfigure}
 
 \section{Disparadores}
 \begin{xltabular}{\linewidth}{@{}>{\ttfamily\small}p{5.4cm}>{\small}X@{}}

@@ -1,12 +1,3 @@
-"""
-Modelos del Sistema de Obras.
-
-El esquema lo crea y mantiene PostgreSQL (db/esquema_obras.sql), no Django:
-todos los modelos son `managed = False`. No ejecutes `makemigrations` por cambios
-de columnas: primero se cambia el SQL y después se actualiza este archivo.
-
-Columnas calculadas por la BD (GeneratedField o triggers) no se escriben desde Django.
-"""
 import uuid
 
 from django.conf import settings
@@ -16,10 +7,16 @@ from django.db.models import DecimalField, F, Value
 from django.db.models.functions import Now, Round
 
 
+# El esquema lo crea y mantiene PostgreSQL (db/esquema_obras.sql y db/cu*.sql), no Django: todos los modelos son
+# `managed = False`. No ejecutes `makemigrations` por cambios de columnas: primero se cambia el SQL y después este
+# archivo. Las columnas calculadas por la BD (GeneratedField o triggers) no se escriben desde Django.
+
+# Las tablas usan UUID como llave primaria.
 def pk_uuid():
     return models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
 
+# Campo de dinero: hasta 15 dígitos con 2 decimales.
 def dinero(**kw):
     return models.DecimalField(max_digits=15, decimal_places=2, **kw)
 
@@ -33,6 +30,7 @@ def fecha_auto():
 # Usuarios y roles
 # ---------------------------------------------------------------------------
 
+# Crea cuentas con el correo como usuario y la contraseña cifrada.
 class UsuarioManager(BaseUserManager):
     def create_user(self, correo, password=None, **extra):
         if not correo:
@@ -47,6 +45,8 @@ class UsuarioManager(BaseUserManager):
         return self.create_user(correo, password, **extra)
 
 
+# Cuenta de una persona (tabla usuarios). Se entra con el correo; no hay roles globales: el rol va por obra
+# (UsuarioProyectoRol) y el administrador se define por ADMIN_EMAILS.
 class Usuario(AbstractBaseUser):
     id = pk_uuid()
     nombre = models.CharField(max_length=100)
@@ -71,6 +71,7 @@ class Usuario(AbstractBaseUser):
     def __str__(self):
         return f"{self.nombre} {self.apellidos}"
 
+    # Django revisa is_active para dejar entrar; aquí es la columna «activo».
     @property
     def is_active(self):
         return self.activo
@@ -80,11 +81,13 @@ class Usuario(AbstractBaseUser):
         """Cuenta de solo consulta (CONSULTA_USUARIOS): ve todo y no modifica nada."""
         return self.activo and self.correo.lower() in settings.CONSULTA_USUARIOS
 
+    # Administrador del sistema: su correo está en ADMIN_EMAILS (y no es una cuenta de consulta).
     @property
     def es_admin_panel(self):
         correo = self.correo.lower()
         return correo in settings.ADMIN_EMAILS and correo not in settings.CONSULTA_USUARIOS
 
+    # El panel /admin/ de Django solo lo abren los administradores del sistema.
     @property
     def is_staff(self):
         return self.activo and self.es_admin_panel
@@ -100,6 +103,7 @@ class Usuario(AbstractBaseUser):
         return self.is_superuser
 
 
+# Roles que se asignan en una obra: Superintendente Contratista, Supervisor, Residente y Directivo.
 class Rol(models.Model):
     id = pk_uuid()
     nombre = models.CharField(max_length=50, unique=True)
@@ -114,6 +118,7 @@ class Rol(models.Model):
         return self.nombre
 
 
+# Estatus de validación: Borrador, Pendiente, En revisión, Aprobado, Rechazado y Con observaciones.
 class CatalogoEstatusValidacion(models.Model):
     id = models.SmallAutoField(primary_key=True)
     nombre = models.CharField(max_length=50, unique=True)
@@ -133,6 +138,7 @@ class CatalogoEstatusValidacion(models.Model):
 # Obra, contrato y catálogo de conceptos
 # ---------------------------------------------------------------------------
 
+# Obra pública con su ubicación (coordenadas del mapa) y sus fechas oficiales de inicio y fin.
 class Obra(models.Model):
     id = pk_uuid()
     nombre = models.CharField(max_length=255)
@@ -155,6 +161,8 @@ class Obra(models.Model):
         return self.nombre
 
 
+# Rol de una persona en una obra. Índices únicos: una persona tiene a lo más un rol por obra y cada rol lo
+# tiene a lo más una persona por obra.
 class UsuarioProyectoRol(models.Model):
     """Rol de un usuario en una obra. Llave primaria compuesta (Django 5.2+)."""
     pk = models.CompositePrimaryKey("usuario_id", "obra_id", "rol_id")
@@ -169,6 +177,8 @@ class UsuarioProyectoRol(models.Model):
         verbose_name_plural = "Roles en obras"
 
 
+# Contrato de la obra: contratista, monto, fianza y los porcentajes de anticipo y retenciones que usan las
+# estimaciones.
 class Contrato(models.Model):
     id = pk_uuid()
     obra = models.OneToOneField(Obra, on_delete=models.CASCADE)
@@ -207,6 +217,7 @@ class Contrato(models.Model):
         return self.numero_contrato
 
 
+# Anticipos del contrato, con su fecha programada y su monto.
 class Anticipo(models.Model):
     TIPOS = [("Inicio de obra", "Inicio de obra"), ("Materiales", "Materiales"), ("Otro", "Otro")]
     ESTATUS = [("Programado", "Programado"), ("Pagado", "Pagado"), ("Cancelado", "Cancelado")]
@@ -228,6 +239,7 @@ class Anticipo(models.Model):
         verbose_name_plural = "Anticipos"
 
 
+# Unidades de medida permitidas para los conceptos (m³, m², pza…).
 class UnidadMedida(models.Model):
     """Unidades que se pueden elegir en el catálogo de conceptos (db/cu01b_unidades_medida.sql)."""
     id = models.SmallAutoField(primary_key=True)
@@ -246,6 +258,8 @@ class UnidadMedida(models.Model):
         return f"{self.clave} · {self.nombre}"
 
 
+# Concepto del catálogo de la obra (CU-01). El importe contratado lo calcula la BD (cantidad × precio).
+# tipo: Normal (del contrato), Adicional o Extraordinaria; cada estimación solo usa conceptos de su mismo tipo.
 class CatalogoConcepto(models.Model):
     id = pk_uuid()
     obra = models.ForeignKey(Obra, on_delete=models.CASCADE)
@@ -255,6 +269,9 @@ class CatalogoConcepto(models.Model):
     unidad_medida = models.CharField(max_length=20)
     volumen_total_contratado = models.DecimalField(max_digits=14, decimal_places=4)
     precio_unitario = dinero()
+    # Normal = del contrato original; las estimaciones solo llevan conceptos de su mismo tipo.
+    TIPOS = [("Normal", "Normal (contrato)"), ("Adicional", "Adicional"), ("Extraordinaria", "Extraordinario")]
+    tipo = models.CharField(max_length=20, choices=TIPOS, db_default="Normal", default="Normal")
     importe_contratado = models.GeneratedField(
         expression=Round(F("volumen_total_contratado") * F("precio_unitario"), 2),
         output_field=DecimalField(max_digits=18, decimal_places=2),
@@ -276,6 +293,7 @@ class CatalogoConcepto(models.Model):
 # Estimaciones
 # ---------------------------------------------------------------------------
 
+# Estimación de un contrato (CU-02). Los importes en CALCULADOS los mantiene el trigger de la BD.
 class Estimacion(models.Model):
     """
     subtotal, retencion, iva y monto_neto los calculan triggers de la BD
@@ -333,6 +351,7 @@ class Estimacion(models.Model):
         super().save(*args, **kwargs)
 
 
+# Renglón de una estimación: cantidad ejecutada de un concepto en el periodo.
 class EstimacionDetalle(models.Model):
     """
     Captura solo estimacion, concepto y cantidad_ejecutada. Si precio_unitario va vacío,
@@ -373,6 +392,7 @@ class EstimacionDetalle(models.Model):
 # Reportes, bitácora, documentos y evidencias
 # ---------------------------------------------------------------------------
 
+# Reporte diario del Supervisor (CU-03): avance, clima, incidencias, personal y maquinaria del día.
 class ReporteDiario(models.Model):
     CLIMAS = [(c, c) for c in ("Soleado", "Nublado", "Lluvia", "Tormenta", "Viento fuerte", "Otro")]
 
@@ -394,6 +414,9 @@ class ReporteDiario(models.Model):
     atraso_causa = models.TextField(null=True, blank=True)
     atraso_solicitud = models.CharField(max_length=20, choices=SOLICITUDES_ATRASO, null=True, blank=True)
     notas = models.ManyToManyField("NotaBitacora", through="ReporteDiarioNota", related_name="reportes_diarios", blank=True)
+    personal = models.ManyToManyField("Personal", through="ReporteDiarioPersonal", related_name="reportes_diarios", blank=True)
+    maquinaria = models.ManyToManyField("Maquinaria", through="ReporteDiarioMaquinaria", related_name="reportes_diarios",
+                                        blank=True)
     estatus = models.ForeignKey(CatalogoEstatusValidacion, on_delete=models.PROTECT, db_default=1)
     fecha_registro = fecha_auto()
 
@@ -405,6 +428,7 @@ class ReporteDiario(models.Model):
         constraints = [models.UniqueConstraint(fields=["obra", "fecha_reporte"], name="uq_reporte_obra_fecha")]
 
 
+# Punto del programa de obra: % de avance programado a una fecha.
 class ProgramaObra(models.Model):
     """Avance físico programado ACUMULADO (%) en una fecha clave; entre fechas se interpola."""
     id = pk_uuid()
@@ -421,6 +445,7 @@ class ProgramaObra(models.Model):
         constraints = [models.UniqueConstraint(fields=["obra", "fecha"], name="uq_programa_obra_fecha")]
 
 
+# Reporte mensual (CU-04). consolidado guarda en JSON las cifras del mes al aprobarse.
 class ReporteMensual(models.Model):
     """
     Reporte mensual (CU-04). Mismo flujo que el diario (ver obras/mensuales.py).
@@ -448,6 +473,7 @@ class ReporteMensual(models.Model):
         constraints = [models.UniqueConstraint(fields=["obra", "anio", "mes"], name="uq_reporte_mensual")]
 
 
+# Tipos de nota de bitácora (apertura, orden de trabajo, etc.).
 class CatalogoTipoNota(models.Model):
     id = models.SmallAutoField(primary_key=True)
     nombre = models.CharField(max_length=50, unique=True)
@@ -463,6 +489,7 @@ class CatalogoTipoNota(models.Model):
         return self.nombre
 
 
+# Nota de bitácora (CU-09). El folio consecutivo por obra lo asigna la BD.
 class NotaBitacora(models.Model):
     """
     Nota de la bitácora de obra (CU-09). El folio lo asigna la BD (trigger trg_nota_folio).
@@ -494,6 +521,7 @@ class NotaBitacora(models.Model):
         return f"Nota {self.folio}"
 
 
+# Firma (o rechazo) de un rol sobre una nota, con su sello de e.firma.
 class FirmaNotaBitacora(models.Model):
     """Decisión de un rol sobre una nota. La última de cada rol es la vigente; 'Pendiente' reinicia."""
     DECISIONES = [("Firmada", "Firmada"), ("Rechazada", "Rechazada"), ("Pendiente", "Pendiente")]
@@ -523,6 +551,72 @@ class FirmaNotaBitacora(models.Model):
         verbose_name_plural = "Firmas de notas de bitácora"
 
 
+# Catálogo de personal de la institución (lo administra el Administrador). Se da de baja con «activo», no se
+# borra, para no perder los reportes que lo citan.
+class Personal(models.Model):
+    """Catálogo de personal asociado a la institución; se marca en los reportes diarios."""
+    id = pk_uuid()
+    nombre = models.CharField(max_length=150)
+    categoria = models.CharField(max_length=100)
+    area = models.CharField(max_length=150, null=True, blank=True)
+    activo = models.BooleanField(db_default=True, default=True)
+    fecha_registro = fecha_auto()
+
+    class Meta:
+        managed = False
+        db_table = "catalogo_personal"
+        verbose_name = "Persona del catálogo"
+        verbose_name_plural = "Catálogo de personal"
+
+    def __str__(self):
+        return f"{self.nombre} · {self.categoria}"
+
+
+# Catálogo de maquinaria de la institución. El número económico no se repite.
+class Maquinaria(models.Model):
+    """Catálogo de maquinaria y equipo de la institución; se marca en los reportes diarios."""
+    id = pk_uuid()
+    descripcion = models.CharField(max_length=150)
+    numero_economico = models.CharField(max_length=50, null=True, blank=True, unique=True)
+    marca_modelo = models.CharField(max_length=150, null=True, blank=True)
+    activo = models.BooleanField(db_default=True, default=True)
+    fecha_registro = fecha_auto()
+
+    class Meta:
+        managed = False
+        db_table = "catalogo_maquinaria"
+        verbose_name = "Máquina del catálogo"
+        verbose_name_plural = "Catálogo de maquinaria"
+
+    def __str__(self):
+        return f"{self.descripcion} · {self.numero_economico}" if self.numero_economico else self.descripcion
+
+
+# Personal que estuvo en un reporte diario (tabla intermedia).
+class ReporteDiarioPersonal(models.Model):
+    id = pk_uuid()
+    reporte_diario = models.ForeignKey(ReporteDiario, on_delete=models.CASCADE)
+    personal = models.ForeignKey(Personal, on_delete=models.PROTECT)
+
+    class Meta:
+        managed = False
+        db_table = "reportes_diarios_personal"
+        constraints = [models.UniqueConstraint(fields=["reporte_diario", "personal"], name="uq_reporte_personal")]
+
+
+# Maquinaria usada en un reporte diario (tabla intermedia).
+class ReporteDiarioMaquinaria(models.Model):
+    id = pk_uuid()
+    reporte_diario = models.ForeignKey(ReporteDiario, on_delete=models.CASCADE)
+    maquinaria = models.ForeignKey(Maquinaria, on_delete=models.PROTECT)
+
+    class Meta:
+        managed = False
+        db_table = "reportes_diarios_maquinaria"
+        constraints = [models.UniqueConstraint(fields=["reporte_diario", "maquinaria"], name="uq_reporte_maquinaria")]
+
+
+# Notas de bitácora relacionadas con un reporte diario.
 class ReporteDiarioNota(models.Model):
     """Nota de bitácora vinculada a un reporte diario."""
     id = pk_uuid()
@@ -535,6 +629,7 @@ class ReporteDiarioNota(models.Model):
         constraints = [models.UniqueConstraint(fields=["reporte_diario", "nota_bitacora"], name="uq_reporte_nota")]
 
 
+# Documento del repositorio de la obra (CU-11); si es soporte de una estimación, también apunta a ella.
 class Documento(models.Model):
     id = pk_uuid()
     obra = models.ForeignKey(Obra, on_delete=models.CASCADE)
@@ -556,6 +651,7 @@ class Documento(models.Model):
         verbose_name_plural = "Documentos"
 
 
+# Foto o PDF de un reporte diario, un reporte mensual o una nota; ruta es el archivo en el almacenamiento.
 class Evidencia(models.Model):
     """Pertenece a exactamente uno: reporte diario, reporte mensual o nota de bitácora."""
     id = pk_uuid()
@@ -579,6 +675,7 @@ class Evidencia(models.Model):
 # Validaciones (historial de revisiones)
 # ---------------------------------------------------------------------------
 
+# Historial de decisiones sobre una estimación (Supervisor, Residente o cambios del Administrador).
 class ValidacionEstimacion(models.Model):
     id = pk_uuid()
     estimacion = models.ForeignKey(Estimacion, on_delete=models.CASCADE)
@@ -605,6 +702,7 @@ class ValidacionEstimacion(models.Model):
         verbose_name_plural = "Validaciones de estimaciones"
 
 
+# Historial de decisiones sobre un reporte diario.
 class ValidacionReporteDiario(models.Model):
     id = pk_uuid()
     reporte_diario = models.ForeignKey(ReporteDiario, on_delete=models.CASCADE)
@@ -622,6 +720,7 @@ class ValidacionReporteDiario(models.Model):
         verbose_name_plural = "Validaciones de reportes diarios"
 
 
+# Historial de decisiones sobre un reporte mensual.
 class ValidacionReporteMensual(models.Model):
     id = pk_uuid()
     reporte_mensual = models.ForeignKey(ReporteMensual, on_delete=models.CASCADE, related_name="validaciones")
@@ -638,6 +737,7 @@ class ValidacionReporteMensual(models.Model):
         verbose_name_plural = "Validaciones de reportes mensuales"
 
 
+# e.firma de cada usuario: certificado y llave privada cifrada con su PIN.
 class EfirmaUsuario(models.Model):
     """
     e.firma del sistema de un usuario (db/cu10b_efirma.sql): certificado emitido por la AC del sistema (solo nombre

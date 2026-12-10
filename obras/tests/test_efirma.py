@@ -1,4 +1,3 @@
-"""CU-10 (cambio): cada usuario tiene su e.firma del sistema (no la del SAT) y firma las notas con su PIN."""
 from datetime import datetime, timedelta, timezone
 from unittest import mock
 
@@ -15,6 +14,7 @@ from servicio_efirma import efirma as nucleo
 SEMILLA = "semilla-de-prueba"
 
 
+# CU-10 (cambio): cada usuario tiene su e.firma del sistema (no la del SAT) y firma las notas con su PIN.
 class NucleoEfirmaTests(SimpleTestCase):
     def emitir(self, **extra):
         return nucleo.emitir("Ana Prueba", "Ana@Obras.test", "123456", semilla=SEMILLA, **extra)
@@ -52,6 +52,7 @@ class NucleoEfirmaTests(SimpleTestCase):
             nucleo.firmar("x", e["certificado"], e["llave_cifrada"], "123456", semilla=SEMILLA)
 
 
+# Firmar notas con la e.firma y el PIN, y verificar el sello.
 @override_settings(EFIRMA_SEMILLA=SEMILLA, EFIRMA_URL="")
 class FirmaConEfirmaTests(BaseBitacora):
     def test_crear_mi_efirma(self):

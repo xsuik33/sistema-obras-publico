@@ -1,12 +1,3 @@
-"""
-Envío de correos.
-
-Render (plan gratuito) bloquea los puertos SMTP (25, 465 y 587), así que se usa la API HTTP de Brevo.
-Variables de entorno:
-  BREVO_API_KEY     clave de API de Brevo (si falta, los correos se imprimen en la consola)
-  MAIL_FROM_EMAIL   remitente verificado en Brevo (Senders)
-  MAIL_FROM_NAME    nombre del remitente (opcional)
-"""
 import json
 import logging
 import re
@@ -21,12 +12,18 @@ from django.template.loader import render_to_string
 logger = logging.getLogger(__name__)
 
 
+# Render (plan gratuito) bloquea los puertos SMTP (25, 465 y 587), así que los correos salen por la API HTTP
+# de Brevo. Variables de entorno:
+#   BREVO_API_KEY     clave de API de Brevo (si falta, settings.py imprime los correos en la consola)
+#   MAIL_FROM_EMAIL   remitente verificado en Brevo (Senders)
+#   MAIL_FROM_NAME    nombre del remitente (opcional)
 class BrevoEmailBackend(BaseEmailBackend):
     """Backend de Django que envía por la API HTTP de Brevo (sin SMTP)."""
 
     def send_messages(self, email_messages):
         enviados = 0
         for mensaje in email_messages:
+            # Un mensaje sin destinatarios se omite.
             if not mensaje.to:
                 continue
             cuerpo = {
@@ -35,6 +32,7 @@ class BrevoEmailBackend(BaseEmailBackend):
                 "subject": mensaje.subject,
                 "textContent": mensaje.body,
             }
+            # Si el mensaje trae versión HTML, se manda junto con el texto plano.
             html = next((contenido for contenido, tipo in getattr(mensaje, "alternatives", []) if tipo == "text/html"), None)
             if html:
                 cuerpo["htmlContent"] = html
@@ -61,6 +59,7 @@ class BrevoEmailBackend(BaseEmailBackend):
 # va en un recuadro (o en una lista si sus líneas empiezan con «- »); «Estado: …» se destaca, y la URL final
 # se vuelve un botón. El texto plano se envía también, para lectores que no muestran HTML.
 
+# Encabezados de párrafo que se dibujan como recuadro o lista en la versión HTML.
 ETIQUETAS = ("Comentarios", "Motivo", "Contenido de la nota", "Advertencias")
 TONOS = (  # (palabra en el asunto, etiqueta, fondo, texto, borde, botón)
     ("rechaz", "Requiere corrección", "#fdeceb", "#b42318", "#b42318", "Corregir en el sistema"),
@@ -72,6 +71,7 @@ TONOS = (  # (palabra en el asunto, etiqueta, fondo, texto, borde, botón)
 TONO_GENERAL = ("Aviso", "#e2eff0", "#0e6170", "#0e6170", "Abrir en el sistema")
 
 
+# Colores y texto del botón según el asunto (rechazado, aprobado, por revisar…).
 def _tono(asunto):
     minus = asunto.lower()
     datos = next((t[1:] for t in TONOS if t[0] in minus), TONO_GENERAL)
@@ -111,6 +111,7 @@ def _bloques(mensaje):
     return bloques, enlace
 
 
+# Arma la versión HTML del aviso con la plantilla correo/aviso.html.
 def html_aviso(asunto, mensaje):
     titulo, _, subtitulo = asunto.partition(" · ")
     bloques, enlace = _bloques(mensaje)
@@ -127,6 +128,7 @@ def notificar(destinatarios, asunto, mensaje):
     Envía un aviso por correo. Nunca interrumpe la operación del usuario: si falla, lo registra en el log.
     Devuelve cuántos correos salieron.
     """
+    # Sin repetidos ni vacíos, en minúsculas.
     direcciones = sorted({d.strip().lower() for d in destinatarios if d and d.strip()})
     if not direcciones:
         return 0

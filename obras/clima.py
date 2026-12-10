@@ -1,15 +1,3 @@
-"""
-Clima del día en la ubicación de la obra (Open-Meteo, gratuito y sin clave de API).
-
-GUARDADO PARA DESPUÉS: no está conectado a ninguna pantalla. Si se decide usarlo, se puede llamar desde el
-formulario del reporte diario para sugerir el clima y la temperatura del día con las coordenadas de la obra:
-
-    from obras.clima import clima_del_dia
-    datos = clima_del_dia(obra.latitud, obra.longitud, reporte.fecha_reporte)
-    # {'clima': 'Lluvioso', 'temp_max': 24.1, 'temp_min': 12.3, 'precipitacion_mm': 3.2}
-
-Si la obra no tiene coordenadas o el servicio no responde, devuelve None (nunca truena).
-"""
 import json
 import logging
 from datetime import date
@@ -18,6 +6,10 @@ from urllib.request import urlopen
 
 logger = logging.getLogger(__name__)
 
+# Clima del día en la ubicación de la obra (Open-Meteo, gratuito y sin clave de API).
+# GUARDADO PARA DESPUÉS: no está conectado a ninguna pantalla; se podría usar en el formulario del reporte diario
+# para sugerir el clima con las coordenadas de la obra.
+# Pronóstico (días recientes) y archivo histórico (días de hace más de 5 días).
 URL = "https://api.open-meteo.com/v1/forecast"
 URL_HISTORICO = "https://archive-api.open-meteo.com/v1/archive"
 
@@ -32,6 +24,7 @@ _GRUPOS = (
 )
 
 
+# Traduce un código WMO al nombre que usa el reporte diario, o None si no está en los grupos.
 def nombre_clima(codigo):
     for codigos, nombre in _GRUPOS:
         if codigo in codigos:
@@ -40,7 +33,11 @@ def nombre_clima(codigo):
 
 
 def clima_del_dia(latitud, longitud, dia=None, tiempo_espera=5):
-    """Clima de un día (por omisión hoy) en esas coordenadas, o None si no se puede obtener."""
+    """
+    Clima de un día (por omisión hoy) en esas coordenadas, por ejemplo
+    {'clima': 'Lluvioso', 'temp_max': 24.1, 'temp_min': 12.3, 'precipitacion_mm': 3.2}.
+    Si la obra no tiene coordenadas o el servicio no responde, devuelve None (nunca truena).
+    """
     if latitud is None or longitud is None:
         return None
     dia = dia or date.today()

@@ -1,0 +1,138 @@
+% Manual técnico del Sistema de Obras.
+\sloppy\setlength{\emergencystretch}{3em}
+
+\chapter{Introducción}
+
+Este manual está dirigido a quien instale, configure, mantenga o modifique el Sistema Web para la Administración, Supervisión y Seguimiento de Obras Públicas. Describe la arquitectura, los requisitos, la instalación local, la base de datos, el despliegue en Render y Supabase, la configuración por variables de entorno, las pruebas y las tareas de mantenimiento más comunes. La descripción funcional de cada módulo está en la especificación y el código fuente completo, comentado, en el volumen de documentación del sistema.
+
+\chapter{Arquitectura}
+
+El sistema es una aplicación web monolítica en Python con Django 5.2, organizada en capas: las vistas (\cod{obras/views.py}) atienden las peticiones y revisan permisos; los formularios (\cod{obras/forms.py}) validan la entrada; los módulos de reglas (\cod{reportes.py}, \cod{mensuales.py}, \cod{bitacora.py}, \cod{estimaciones.py}, \cod{consulta.py}, \cod{documentos.py}, \cod{evidencias.py}) concentran la lógica del negocio, y los modelos (\cod{obras/models.py}) representan las tablas. Las plantillas HTML están en \cod{obras/templates/}.
+
+\begin{table}[h]
+\centering\small
+\caption{Componentes y servicios}
+\renewcommand{\arraystretch}{1.15}
+\rowcolors{2}{grisfondo}{white}
+\begin{tabularx}{\linewidth}{@{}>{\sffamily\bfseries}p{3.6cm}X@{}}
+\toprule
+Componente & \sffamily\bfseries Tecnología y función\\\midrule
+Aplicación web & Django 5.2 servido con Gunicorn en Render; archivos estáticos con WhiteNoise.\\
+Base de datos & PostgreSQL en Supabase, con un rol propio de permisos limitados y seguridad a nivel de renglón.\\
+Archivos & Supabase Storage, bucket privado; descarga mediante URL firmada de 5 minutos.\\
+Correo & API HTTP de Brevo (Render gratuito bloquea SMTP).\\
+e.firma & Núcleo criptográfico propio (Ed25519 y X.509) en \cod{servicio\_efirma/}; opcionalmente como servicio Flask aparte.\\
+PDF & reportlab.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Las dependencias de Python están en \cod{requirements.txt}: Django, psycopg 3, Gunicorn, WhiteNoise, reportlab y cryptography (el servicio de e.firma usa además Flask).
+
+\chapter{Instalación local}
+
+Se necesita Python 3.12 o posterior, PostgreSQL 15 o posterior y Git. Conviene trabajar en una carpeta local, no en una unidad de red, porque el entorno virtual es lento en carpetas montadas.
+
+\begin{verbatim}
+git clone <repositorio> obras_site && cd obras_site
+python -m venv venv && source venv/bin/activate
+pip install -r requirements.txt
+createdb obra_db
+psql -d obra_db -v ON_ERROR_STOP=1 -f db/esquema_obras.sql
+for f in db/cu*.sql; do psql -d obra_db -v ON_ERROR_STOP=1 -f "$f"; done
+export SECRET_KEY=desarrollo DEBUG=True DB_NAME=obra_db DB_USER=$USER \
+       DB_HOST=localhost ADMIN_EMAILS=admin@ejemplo.mx
+python manage.py migrate
+python manage.py createsuperuser      # con un correo de ADMIN_EMAILS
+python manage.py runserver
+\end{verbatim}
+
+El sitio queda en \cod{http://127.0.0.1:8000/}. \cod{migrate} solo crea las tablas propias de Django (sesiones, permisos, historial); las tablas del sistema las crean los scripts SQL. Sin \cod{SUPABASE\_URL} los archivos se guardan en la carpeta \cod{media/}, y sin \cod{BREVO\_API\_KEY} los correos se imprimen en la consola. Nunca uses en desarrollo las credenciales de la base de datos de producción.
+
+\chapter{Configuración}
+
+Toda la configuración se lee de variables de entorno en \cod{obras\_site/settings.py}; ningún secreto se escribe en el repositorio.
+
+{\small
+\begin{xltabular}{\linewidth}{@{}>{\ttfamily\footnotesize}p{4.6cm}X@{}}
+\caption{Variables de entorno}\\
+\toprule
+\normalfont\sffamily\bfseries Variable & \sffamily\bfseries Uso\\\midrule\endfirsthead
+\toprule
+\normalfont\sffamily\bfseries Variable & \sffamily\bfseries Uso\\\midrule\endhead
+\bottomrule\endfoot
+SECRET\_KEY & Clave para firmar sesiones; obligatoria en producción.\\
+DEBUG & \texttt{True} solo en desarrollo.\\
+ALLOWED\_HOSTS & Dominios extra permitidos (Render agrega el suyo solo).\\
+ADMIN\_EMAILS & Correos, separados por comas, de los administradores del sistema.\\
+CONSULTA\_USUARIO, CONSULTA\_PASSWORD & Acceso de solo consulta (por omisión \texttt{admin}/\texttt{admin}); vacío lo desactiva.\\
+CONSULTA\_USUARIOS & Correos adicionales de cuentas de solo consulta.\\
+DB\_NAME, DB\_USER, DB\_PASS, DB\_HOST, DB\_PORT & Conexión a PostgreSQL.\\
+DB\_SSL & Modo SSL; \texttt{require} con Supabase.\\
+SUPABASE\_URL & URL del proyecto de Supabase; activa el almacenamiento en Storage.\\
+SUPABASE\_SERVICE\_KEY & Secret key \texttt{sb\_secret\_…}; solo en el servidor.\\
+SUPABASE\_BUCKET & Bucket privado (por omisión \texttt{evidencias}).\\
+BREVO\_API\_KEY & Clave de Brevo; sin ella los correos van a la consola.\\
+MAIL\_FROM\_EMAIL, MAIL\_FROM\_NAME & Remitente verificado en Brevo y su nombre.\\
+SITE\_URL & Dirección pública, para los enlaces de los correos.\\
+EFIRMA\_URL, EFIRMA\_TOKEN & Servicio de e.firma aparte; vacío firma en el mismo proceso.\\
+EFIRMA\_SEMILLA & Secreto del que se deriva la autoridad certificadora; debe ser el mismo en el sitio y en el servicio.\\
+\end{xltabular}}
+
+Los límites de archivos se cambian en \cod{settings.py}: \cod{DOCUMENTO\_MAX\_MB} (20), \cod{EVIDENCIA\_MAX\_MB} (10) y \cod{EVIDENCIA\_MAX\_ARCHIVOS} (10 por envío). La duración de las URL firmadas es \cod{SUPABASE\_URL\_CADUCIDAD} (300 segundos).
+
+\chapter{Base de datos}
+
+El esquema lo define SQL y no Django: todos los modelos tienen \cod{managed = False} y no se usa \cod{makemigrations}. \cod{db/esquema\_obras.sql} crea el esquema base, y los scripts \cod{db/cu*.sql} agregan lo de cada incremento; están escritos para poder correrse varias veces sin dañar datos. En una base nueva se corren en orden alfabético después del esquema.
+
+Varias cifras las calcula PostgreSQL con columnas generadas y disparadores: importes de conceptos y monto del anticipo, totales de la estimación (\cod{fn\_calcular\_totales\_estimacion} y relacionados), folio de la bitácora (\cod{fn\_asignar\_folio\_bitacora}) y tope de anticipos (\cod{fn\_validar\_tope\_anticipos}). Esas columnas no se escriben desde Django.
+
+Para cambiar el esquema: se escribe un script nuevo \cod{db/cuNN\_descripcion.sql} idempotente (con \cod{IF NOT EXISTS} y bloques \cod{DO}), se prueba localmente, se corre en el editor SQL de Supabase \emph{antes} de publicar el código que lo usa, y después se actualiza \cod{models.py}. Los scripts deben otorgar permisos y la política de seguridad a nivel de renglón al rol \cod{obras\_app}, como lo hacen los existentes.
+
+\chapter{Despliegue}
+
+\section{Supabase}
+En el proyecto de Supabase se corre \cod{esquema\_obras.sql} y los scripts \cod{cu*.sql} en el editor SQL, se crea el rol \cod{obras\_app} con permisos limitados y se desactiva la Data API. Las migraciones de Django se aplican una sola vez con el usuario administrador de la base de datos; después el sitio se conecta solo con \cod{obras\_app}. En Storage se crea un bucket \emph{privado} llamado \cod{evidencias} y se copia la secret key a las variables de Render.
+
+\section{Render}
+El servicio web se crea desde el repositorio (o con el blueprint \cod{render.yaml}). El comando de construcción es \cod{pip install -r requirements.txt \&\& python manage.py collectstatic --noinput} y el de inicio \cod{gunicorn obras\_site.wsgi:application}. La ruta \cod{/salud/} comprueba la conexión a la base de datos y la usa Render para saber si el servicio está sano. Las variables del capítulo anterior se capturan en el panel de Render. Cada rama (\cod{incremento-1}, \cod{incremento-2}, \cod{incremento-3}, \cod{main}) se puede publicar seleccionándola en el servicio.
+
+\section{Servicio de e.firma (opcional)}
+El servicio de \cod{servicio\_efirma/} se publica como otro servicio web de Python con \cod{gunicorn app:app}, las variables \cod{EFIRMA\_TOKEN} y \cod{EFIRMA\_SEMILLA}, y en el sitio se configuran \cod{EFIRMA\_URL} y \cod{EFIRMA\_TOKEN}. Si no se publica, el sitio firma con el mismo núcleo en su propio proceso.
+
+\chapter{Pruebas}
+
+Las pruebas automáticas (\cod{obras/tests/}, 237 en total) corren contra PostgreSQL: el runner \cod{obras.pruebas\_bd.RunnerPostgres} crea la base de prueba y carga el esquema y todos los scripts \cod{cu*.sql}, con lo que además comprueba que los scripts sean idempotentes. El usuario de PostgreSQL necesita permiso para crear bases de datos.
+
+\begin{verbatim}
+export SECRET_KEY=prueba DEBUG=True DB_NAME=obra_db DB_USER=$USER \
+       DB_HOST=localhost ADMIN_EMAILS=a@a.mx
+python manage.py test obras --noinput
+python -m unittest servicio_efirma.test_servicio
+\end{verbatim}
+
+Las pruebas del almacenamiento y del clima no se conectan a servicios externos.
+
+\chapter{Mantenimiento}
+
+\section{Respaldos}
+El plan gratuito de Supabase no ofrece respaldos automáticos descargables, por lo que conviene exportar la base de datos periódicamente con \cod{pg\_dump} usando la cadena de conexión del administrador, y guardar el archivo fuera del servidor:
+
+\begin{verbatim}
+pg_dump "postgresql://USUARIO:CONTRASEÑA@HOST:5432/postgres" \
+        --no-owner -Fc -f respaldo_obras_AAAA-MM-DD.dump
+\end{verbatim}
+
+Para restaurar se usa \cod{pg\_restore} sobre una base vacía. Los archivos de Storage se respaldan aparte desde el panel de Supabase.
+
+\section{Cambios frecuentes}
+Para cambiar lo que puede hacer un rol, se edita \cod{PERMISOS\_POR\_ROL} en \cod{obras/permisos.py}. Para agregar un administrador, se añade su correo a \cod{ADMIN\_EMAILS} en Render. Para cambiar los colores, se editan las variables CSS de \cod{obras/templates/base.html}. Para agregar una categoría de documento, se edita \cod{CATEGORIAS\_REPOSITORIO} en \cod{views.py} y, si la base de datos la restringe, el script SQL correspondiente.
+
+\section{Solución de problemas}
+\begin{description}[style=nextline,leftmargin=1.2em,itemsep=0.4em]
+\item[El sitio responde error 500 después de publicar.] Casi siempre falta correr en Supabase el script SQL nuevo; revisa los registros (\emph{Logs}) de Render.
+\item[Los archivos desaparecen después de publicar.] Faltan las variables de Supabase Storage y se guardaron en el disco de Render, que se borra en cada despliegue.
+\item[No llegan los correos.] Revisa \cod{BREVO\_API\_KEY} y que el remitente esté verificado en Brevo.
+\item[No se puede firmar.] Revisa que \cod{EFIRMA\_SEMILLA} sea la misma en el sitio y en el servicio, y que el servicio responda en \cod{/salud}.
+\item[Las pruebas fallan al crear la base de prueba.] El usuario de PostgreSQL necesita permiso \cod{CREATEDB}; si la base de prueba quedó de una corrida anterior, usa \cod{--noinput}.
+\end{description}

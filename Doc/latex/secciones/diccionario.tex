@@ -4,7 +4,7 @@
 Alcance físico y financiero de la obra: la obra, su contrato y anticipos, el catálogo de conceptos y el programa de obra.
 
 \tablabd{obras}{Obra pública: datos generales y fechas oficiales.}
-\begin{xltabular}{\linewidth}{@{}>{\ttfamily\footnotesize}p{4.9cm}>{\ttfamily\footnotesize}p{2.4cm}>{\raggedright\arraybackslash\footnotesize}p{3.3cm}>{\footnotesize}X@{}}
+\begin{xltabular}{\linewidth}{@{}>{\ttfamily\footnotesize}p{5.7cm}>{\ttfamily\footnotesize}p{2.6cm}>{\raggedright\arraybackslash\footnotesize}p{3.3cm}>{\footnotesize}X@{}}
 \toprule\normalfont\sffamily\bfseries\footnotesize Campo & \normalfont\sffamily\bfseries\footnotesize Tipo & \sffamily\bfseries Restricciones & \sffamily\bfseries Descripción\\\midrule\endfirsthead
 \toprule\normalfont\sffamily\bfseries\footnotesize Campo & \normalfont\sffamily\bfseries\footnotesize Tipo & \sffamily\bfseries Restricciones & \sffamily\bfseries Descripción\\\midrule\endhead
 \bottomrule\endfoot
@@ -18,7 +18,7 @@ fecha\_registro & TIMESTAMPTZ & obligatorio, por omisión now() & Fecha y hora d
 \end{xltabular}
 
 \tablabd{contratos}{Contrato de la obra (uno por obra) con montos, porcentajes y garantías.}
-\begin{xltabular}{\linewidth}{@{}>{\ttfamily\footnotesize}p{4.9cm}>{\ttfamily\footnotesize}p{2.4cm}>{\raggedright\arraybackslash\footnotesize}p{3.3cm}>{\footnotesize}X@{}}
+\begin{xltabular}{\linewidth}{@{}>{\ttfamily\footnotesize}p{5.7cm}>{\ttfamily\footnotesize}p{2.6cm}>{\raggedright\arraybackslash\footnotesize}p{3.3cm}>{\footnotesize}X@{}}
 \toprule\normalfont\sffamily\bfseries\footnotesize Campo & \normalfont\sffamily\bfseries\footnotesize Tipo & \sffamily\bfseries Restricciones & \sffamily\bfseries Descripción\\\midrule\endfirsthead
 \toprule\normalfont\sffamily\bfseries\footnotesize Campo & \normalfont\sffamily\bfseries\footnotesize Tipo & \sffamily\bfseries Restricciones & \sffamily\bfseries Descripción\\\midrule\endhead
 \bottomrule\endfoot
@@ -42,7 +42,7 @@ fecha\_registro & TIMESTAMPTZ & obligatorio, por omisión now() & Fecha y hora d
 \end{xltabular}
 
 \tablabd{anticipos}{Ministraciones del anticipo del contrato.}
-\begin{xltabular}{\linewidth}{@{}>{\ttfamily\footnotesize}p{4.9cm}>{\ttfamily\footnotesize}p{2.4cm}>{\raggedright\arraybackslash\footnotesize}p{3.3cm}>{\footnotesize}X@{}}
+\begin{xltabular}{\linewidth}{@{}>{\ttfamily\footnotesize}p{5.7cm}>{\ttfamily\footnotesize}p{2.6cm}>{\raggedright\arraybackslash\footnotesize}p{3.3cm}>{\footnotesize}X@{}}
 \toprule\normalfont\sffamily\bfseries\footnotesize Campo & \normalfont\sffamily\bfseries\footnotesize Tipo & \sffamily\bfseries Restricciones & \sffamily\bfseries Descripción\\\midrule\endfirsthead
 \toprule\normalfont\sffamily\bfseries\footnotesize Campo & \normalfont\sffamily\bfseries\footnotesize Tipo & \sffamily\bfseries Restricciones & \sffamily\bfseries Descripción\\\midrule\endhead
 \bottomrule\endfoot
@@ -58,7 +58,7 @@ fecha\_registro & TIMESTAMPTZ & obligatorio, por omisión now() & Fecha y hora d
 \end{xltabular}
 
 \tablabd{catalogo\_conceptos}{Conceptos de trabajo de la obra con su volumen y precio unitario.}
-\begin{xltabular}{\linewidth}{@{}>{\ttfamily\footnotesize}p{4.9cm}>{\ttfamily\footnotesize}p{2.4cm}>{\raggedright\arraybackslash\footnotesize}p{3.3cm}>{\footnotesize}X@{}}
+\begin{xltabular}{\linewidth}{@{}>{\ttfamily\footnotesize}p{5.7cm}>{\ttfamily\footnotesize}p{2.6cm}>{\raggedright\arraybackslash\footnotesize}p{3.3cm}>{\footnotesize}X@{}}
 \toprule\normalfont\sffamily\bfseries\footnotesize Campo & \normalfont\sffamily\bfseries\footnotesize Tipo & \sffamily\bfseries Restricciones & \sffamily\bfseries Descripción\\\midrule\endfirsthead
 \toprule\normalfont\sffamily\bfseries\footnotesize Campo & \normalfont\sffamily\bfseries\footnotesize Tipo & \sffamily\bfseries Restricciones & \sffamily\bfseries Descripción\\\midrule\endhead
 \bottomrule\endfoot
@@ -74,7 +74,7 @@ importe\_contratado & NUMERIC(18,2) & calculado & Cantidad por precio unitario (
 \end{xltabular}
 
 \tablabd{programa\_obra}{Avance físico programado acumulado en fechas clave; entre ellas se interpola.}
-\begin{xltabular}{\linewidth}{@{}>{\ttfamily\footnotesize}p{4.9cm}>{\ttfamily\footnotesize}p{2.4cm}>{\raggedright\arraybackslash\footnotesize}p{3.3cm}>{\footnotesize}X@{}}
+\begin{xltabular}{\linewidth}{@{}>{\ttfamily\footnotesize}p{5.7cm}>{\ttfamily\footnotesize}p{2.6cm}>{\raggedright\arraybackslash\footnotesize}p{3.3cm}>{\footnotesize}X@{}}
 \toprule\normalfont\sffamily\bfseries\footnotesize Campo & \normalfont\sffamily\bfseries\footnotesize Tipo & \sffamily\bfseries Restricciones & \sffamily\bfseries Descripción\\\midrule\endfirsthead
 \toprule\normalfont\sffamily\bfseries\footnotesize Campo & \normalfont\sffamily\bfseries\footnotesize Tipo & \sffamily\bfseries Restricciones & \sffamily\bfseries Descripción\\\midrule\endhead
 \bottomrule\endfoot
@@ -89,7 +89,7 @@ fecha\_registro & TIMESTAMPTZ & obligatorio, por omisión now() & Fecha y hora d
 Cuentas, roles y la asignación de roles por obra, que limita los permisos de cada persona a las obras en que participa.
 
 \tablabd{usuarios}{Cuentas de usuario.}
-\begin{xltabular}{\linewidth}{@{}>{\ttfamily\footnotesize}p{4.9cm}>{\ttfamily\footnotesize}p{2.4cm}>{\raggedright\arraybackslash\footnotesize}p{3.3cm}>{\footnotesize}X@{}}
+\begin{xltabular}{\linewidth}{@{}>{\ttfamily\footnotesize}p{5.7cm}>{\ttfamily\footnotesize}p{2.6cm}>{\raggedright\arraybackslash\footnotesize}p{3.3cm}>{\footnotesize}X@{}}
 \toprule\normalfont\sffamily\bfseries\footnotesize Campo & \normalfont\sffamily\bfseries\footnotesize Tipo & \sffamily\bfseries Restricciones & \sffamily\bfseries Descripción\\\midrule\endfirsthead
 \toprule\normalfont\sffamily\bfseries\footnotesize Campo & \normalfont\sffamily\bfseries\footnotesize Tipo & \sffamily\bfseries Restricciones & \sffamily\bfseries Descripción\\\midrule\endhead
 \bottomrule\endfoot
@@ -103,7 +103,7 @@ fecha\_creacion & TIMESTAMPTZ & obligatorio, por omisión now() & Fecha y hora d
 \end{xltabular}
 
 \tablabd{roles}{Catálogo de roles: Superintendente Contratista, Supervisor, Residente, Directivo y Administrador.}
-\begin{xltabular}{\linewidth}{@{}>{\ttfamily\footnotesize}p{4.9cm}>{\ttfamily\footnotesize}p{2.4cm}>{\raggedright\arraybackslash\footnotesize}p{3.3cm}>{\footnotesize}X@{}}
+\begin{xltabular}{\linewidth}{@{}>{\ttfamily\footnotesize}p{5.7cm}>{\ttfamily\footnotesize}p{2.6cm}>{\raggedright\arraybackslash\footnotesize}p{3.3cm}>{\footnotesize}X@{}}
 \toprule\normalfont\sffamily\bfseries\footnotesize Campo & \normalfont\sffamily\bfseries\footnotesize Tipo & \sffamily\bfseries Restricciones & \sffamily\bfseries Descripción\\\midrule\endfirsthead
 \toprule\normalfont\sffamily\bfseries\footnotesize Campo & \normalfont\sffamily\bfseries\footnotesize Tipo & \sffamily\bfseries Restricciones & \sffamily\bfseries Descripción\\\midrule\endhead
 \bottomrule\endfoot
@@ -112,7 +112,7 @@ nombre & VARCHAR(50) & obligatorio, único & Nombre del rol.\\
 \end{xltabular}
 
 \tablabd{usuarios\_proyectos\_roles}{Rol de cada usuario en cada obra (una persona puede tener varios).}
-\begin{xltabular}{\linewidth}{@{}>{\ttfamily\footnotesize}p{4.9cm}>{\ttfamily\footnotesize}p{2.4cm}>{\raggedright\arraybackslash\footnotesize}p{3.3cm}>{\footnotesize}X@{}}
+\begin{xltabular}{\linewidth}{@{}>{\ttfamily\footnotesize}p{5.7cm}>{\ttfamily\footnotesize}p{2.6cm}>{\raggedright\arraybackslash\footnotesize}p{3.3cm}>{\footnotesize}X@{}}
 \toprule\normalfont\sffamily\bfseries\footnotesize Campo & \normalfont\sffamily\bfseries\footnotesize Tipo & \sffamily\bfseries Restricciones & \sffamily\bfseries Descripción\\\midrule\endfirsthead
 \toprule\normalfont\sffamily\bfseries\footnotesize Campo & \normalfont\sffamily\bfseries\footnotesize Tipo & \sffamily\bfseries Restricciones & \sffamily\bfseries Descripción\\\midrule\endhead
 \bottomrule\endfoot
@@ -125,7 +125,7 @@ rol\_id & UUID & PK, FK → roles, obligatorio & Referencia a roles.\\
 Información que se genera en la obra: estimaciones, reportes diarios y mensuales y bitácora.
 
 \tablabd{estimaciones}{Estimación de trabajos ejecutados en un periodo. Los totales los calculan disparadores.}
-\begin{xltabular}{\linewidth}{@{}>{\ttfamily\footnotesize}p{4.9cm}>{\ttfamily\footnotesize}p{2.4cm}>{\raggedright\arraybackslash\footnotesize}p{3.3cm}>{\footnotesize}X@{}}
+\begin{xltabular}{\linewidth}{@{}>{\ttfamily\footnotesize}p{5.7cm}>{\ttfamily\footnotesize}p{2.6cm}>{\raggedright\arraybackslash\footnotesize}p{3.3cm}>{\footnotesize}X@{}}
 \toprule\normalfont\sffamily\bfseries\footnotesize Campo & \normalfont\sffamily\bfseries\footnotesize Tipo & \sffamily\bfseries Restricciones & \sffamily\bfseries Descripción\\\midrule\endfirsthead
 \toprule\normalfont\sffamily\bfseries\footnotesize Campo & \normalfont\sffamily\bfseries\footnotesize Tipo & \sffamily\bfseries Restricciones & \sffamily\bfseries Descripción\\\midrule\endhead
 \bottomrule\endfoot
@@ -156,7 +156,7 @@ fecha\_registro & TIMESTAMPTZ & obligatorio, por omisión now() & Fecha y hora d
 \end{xltabular}
 
 \tablabd{estimaciones\_detalles}{Renglones de la estimación: cantidad ejecutada por concepto.}
-\begin{xltabular}{\linewidth}{@{}>{\ttfamily\footnotesize}p{4.9cm}>{\ttfamily\footnotesize}p{2.4cm}>{\raggedright\arraybackslash\footnotesize}p{3.3cm}>{\footnotesize}X@{}}
+\begin{xltabular}{\linewidth}{@{}>{\ttfamily\footnotesize}p{5.7cm}>{\ttfamily\footnotesize}p{2.6cm}>{\raggedright\arraybackslash\footnotesize}p{3.3cm}>{\footnotesize}X@{}}
 \toprule\normalfont\sffamily\bfseries\footnotesize Campo & \normalfont\sffamily\bfseries\footnotesize Tipo & \sffamily\bfseries Restricciones & \sffamily\bfseries Descripción\\\midrule\endfirsthead
 \toprule\normalfont\sffamily\bfseries\footnotesize Campo & \normalfont\sffamily\bfseries\footnotesize Tipo & \sffamily\bfseries Restricciones & \sffamily\bfseries Descripción\\\midrule\endhead
 \bottomrule\endfoot
@@ -175,7 +175,7 @@ nota\_bitacora\_id & UUID & FK → notas\_bitacora & Nota de bitácora firmada q
 \end{xltabular}
 
 \tablabd{reportes\_diarios}{Reporte diario del Supervisor con el avance físico real.}
-\begin{xltabular}{\linewidth}{@{}>{\ttfamily\footnotesize}p{4.9cm}>{\ttfamily\footnotesize}p{2.4cm}>{\raggedright\arraybackslash\footnotesize}p{3.3cm}>{\footnotesize}X@{}}
+\begin{xltabular}{\linewidth}{@{}>{\ttfamily\footnotesize}p{5.7cm}>{\ttfamily\footnotesize}p{2.6cm}>{\raggedright\arraybackslash\footnotesize}p{3.3cm}>{\footnotesize}X@{}}
 \toprule\normalfont\sffamily\bfseries\footnotesize Campo & \normalfont\sffamily\bfseries\footnotesize Tipo & \sffamily\bfseries Restricciones & \sffamily\bfseries Descripción\\\midrule\endfirsthead
 \toprule\normalfont\sffamily\bfseries\footnotesize Campo & \normalfont\sffamily\bfseries\footnotesize Tipo & \sffamily\bfseries Restricciones & \sffamily\bfseries Descripción\\\midrule\endhead
 \bottomrule\endfoot
@@ -199,7 +199,7 @@ fecha\_registro & TIMESTAMPTZ & obligatorio, por omisión now() & Fecha y hora d
 \end{xltabular}
 
 \tablabd{reportes\_diarios\_notas}{Notas de bitácora vinculadas a un reporte diario.}
-\begin{xltabular}{\linewidth}{@{}>{\ttfamily\footnotesize}p{4.9cm}>{\ttfamily\footnotesize}p{2.4cm}>{\raggedright\arraybackslash\footnotesize}p{3.3cm}>{\footnotesize}X@{}}
+\begin{xltabular}{\linewidth}{@{}>{\ttfamily\footnotesize}p{5.7cm}>{\ttfamily\footnotesize}p{2.6cm}>{\raggedright\arraybackslash\footnotesize}p{3.3cm}>{\footnotesize}X@{}}
 \toprule\normalfont\sffamily\bfseries\footnotesize Campo & \normalfont\sffamily\bfseries\footnotesize Tipo & \sffamily\bfseries Restricciones & \sffamily\bfseries Descripción\\\midrule\endfirsthead
 \toprule\normalfont\sffamily\bfseries\footnotesize Campo & \normalfont\sffamily\bfseries\footnotesize Tipo & \sffamily\bfseries Restricciones & \sffamily\bfseries Descripción\\\midrule\endhead
 \bottomrule\endfoot
@@ -209,7 +209,7 @@ nota\_bitacora\_id & UUID & FK → notas\_bitacora, obligatorio & Referencia a n
 \end{xltabular}
 
 \tablabd{reportes\_mensuales}{Reporte mensual que consolida los reportes diarios del mes.}
-\begin{xltabular}{\linewidth}{@{}>{\ttfamily\footnotesize}p{4.9cm}>{\ttfamily\footnotesize}p{2.4cm}>{\raggedright\arraybackslash\footnotesize}p{3.3cm}>{\footnotesize}X@{}}
+\begin{xltabular}{\linewidth}{@{}>{\ttfamily\footnotesize}p{5.7cm}>{\ttfamily\footnotesize}p{2.6cm}>{\raggedright\arraybackslash\footnotesize}p{3.3cm}>{\footnotesize}X@{}}
 \toprule\normalfont\sffamily\bfseries\footnotesize Campo & \normalfont\sffamily\bfseries\footnotesize Tipo & \sffamily\bfseries Restricciones & \sffamily\bfseries Descripción\\\midrule\endfirsthead
 \toprule\normalfont\sffamily\bfseries\footnotesize Campo & \normalfont\sffamily\bfseries\footnotesize Tipo & \sffamily\bfseries Restricciones & \sffamily\bfseries Descripción\\\midrule\endhead
 \bottomrule\endfoot
@@ -228,7 +228,7 @@ fecha\_modificacion & TIMESTAMPTZ &  & Fecha y hora de la última corrección.\\
 \end{xltabular}
 
 \tablabd{notas\_bitacora}{Notas de la bitácora de obra con folio consecutivo por obra.}
-\begin{xltabular}{\linewidth}{@{}>{\ttfamily\footnotesize}p{4.9cm}>{\ttfamily\footnotesize}p{2.4cm}>{\raggedright\arraybackslash\footnotesize}p{3.3cm}>{\footnotesize}X@{}}
+\begin{xltabular}{\linewidth}{@{}>{\ttfamily\footnotesize}p{5.7cm}>{\ttfamily\footnotesize}p{2.6cm}>{\raggedright\arraybackslash\footnotesize}p{3.3cm}>{\footnotesize}X@{}}
 \toprule\normalfont\sffamily\bfseries\footnotesize Campo & \normalfont\sffamily\bfseries\footnotesize Tipo & \sffamily\bfseries Restricciones & \sffamily\bfseries Descripción\\\midrule\endfirsthead
 \toprule\normalfont\sffamily\bfseries\footnotesize Campo & \normalfont\sffamily\bfseries\footnotesize Tipo & \sffamily\bfseries Restricciones & \sffamily\bfseries Descripción\\\midrule\endhead
 \bottomrule\endfoot
@@ -248,7 +248,7 @@ estado\_firma & VARCHAR(20) & obligatorio, por omisión 'Pendiente', valores: Pe
 Catálogos de estatus, historial no editable de validaciones y firmas, y repositorio de documentos y evidencias.
 
 \tablabd{catalogo\_estatus\_validacion}{Estatus: Pendiente, Aprobado, Rechazado, En revisión, Borrador y Con observaciones.}
-\begin{xltabular}{\linewidth}{@{}>{\ttfamily\footnotesize}p{4.9cm}>{\ttfamily\footnotesize}p{2.4cm}>{\raggedright\arraybackslash\footnotesize}p{3.3cm}>{\footnotesize}X@{}}
+\begin{xltabular}{\linewidth}{@{}>{\ttfamily\footnotesize}p{5.7cm}>{\ttfamily\footnotesize}p{2.6cm}>{\raggedright\arraybackslash\footnotesize}p{3.3cm}>{\footnotesize}X@{}}
 \toprule\normalfont\sffamily\bfseries\footnotesize Campo & \normalfont\sffamily\bfseries\footnotesize Tipo & \sffamily\bfseries Restricciones & \sffamily\bfseries Descripción\\\midrule\endfirsthead
 \toprule\normalfont\sffamily\bfseries\footnotesize Campo & \normalfont\sffamily\bfseries\footnotesize Tipo & \sffamily\bfseries Restricciones & \sffamily\bfseries Descripción\\\midrule\endhead
 \bottomrule\endfoot
@@ -258,7 +258,7 @@ descripcion & TEXT &  & Descripción en texto libre.\\
 \end{xltabular}
 
 \tablabd{catalogo\_tipos\_nota}{Tipos de nota de bitácora: Apertura, Instrucción, Solicitud, Avance, Incidencia, Cierre y Otra.}
-\begin{xltabular}{\linewidth}{@{}>{\ttfamily\footnotesize}p{4.9cm}>{\ttfamily\footnotesize}p{2.4cm}>{\raggedright\arraybackslash\footnotesize}p{3.3cm}>{\footnotesize}X@{}}
+\begin{xltabular}{\linewidth}{@{}>{\ttfamily\footnotesize}p{5.7cm}>{\ttfamily\footnotesize}p{2.6cm}>{\raggedright\arraybackslash\footnotesize}p{3.3cm}>{\footnotesize}X@{}}
 \toprule\normalfont\sffamily\bfseries\footnotesize Campo & \normalfont\sffamily\bfseries\footnotesize Tipo & \sffamily\bfseries Restricciones & \sffamily\bfseries Descripción\\\midrule\endfirsthead
 \toprule\normalfont\sffamily\bfseries\footnotesize Campo & \normalfont\sffamily\bfseries\footnotesize Tipo & \sffamily\bfseries Restricciones & \sffamily\bfseries Descripción\\\midrule\endhead
 \bottomrule\endfoot
@@ -268,7 +268,7 @@ descripcion & TEXT &  & Descripción en texto libre.\\
 \end{xltabular}
 
 \tablabd{validaciones\_reportes\_diarios}{Historial de decisiones sobre los reportes diarios.}
-\begin{xltabular}{\linewidth}{@{}>{\ttfamily\footnotesize}p{4.9cm}>{\ttfamily\footnotesize}p{2.4cm}>{\raggedright\arraybackslash\footnotesize}p{3.3cm}>{\footnotesize}X@{}}
+\begin{xltabular}{\linewidth}{@{}>{\ttfamily\footnotesize}p{5.7cm}>{\ttfamily\footnotesize}p{2.6cm}>{\raggedright\arraybackslash\footnotesize}p{3.3cm}>{\footnotesize}X@{}}
 \toprule\normalfont\sffamily\bfseries\footnotesize Campo & \normalfont\sffamily\bfseries\footnotesize Tipo & \sffamily\bfseries Restricciones & \sffamily\bfseries Descripción\\\midrule\endfirsthead
 \toprule\normalfont\sffamily\bfseries\footnotesize Campo & \normalfont\sffamily\bfseries\footnotesize Tipo & \sffamily\bfseries Restricciones & \sffamily\bfseries Descripción\\\midrule\endhead
 \bottomrule\endfoot
@@ -282,7 +282,7 @@ comentarios & TEXT &  & Comentarios o motivo de la decisión.\\
 \end{xltabular}
 
 \tablabd{validaciones\_reportes\_mensuales}{Historial de decisiones sobre los reportes mensuales.}
-\begin{xltabular}{\linewidth}{@{}>{\ttfamily\footnotesize}p{4.9cm}>{\ttfamily\footnotesize}p{2.4cm}>{\raggedright\arraybackslash\footnotesize}p{3.3cm}>{\footnotesize}X@{}}
+\begin{xltabular}{\linewidth}{@{}>{\ttfamily\footnotesize}p{5.7cm}>{\ttfamily\footnotesize}p{2.6cm}>{\raggedright\arraybackslash\footnotesize}p{3.3cm}>{\footnotesize}X@{}}
 \toprule\normalfont\sffamily\bfseries\footnotesize Campo & \normalfont\sffamily\bfseries\footnotesize Tipo & \sffamily\bfseries Restricciones & \sffamily\bfseries Descripción\\\midrule\endfirsthead
 \toprule\normalfont\sffamily\bfseries\footnotesize Campo & \normalfont\sffamily\bfseries\footnotesize Tipo & \sffamily\bfseries Restricciones & \sffamily\bfseries Descripción\\\midrule\endhead
 \bottomrule\endfoot
@@ -296,7 +296,7 @@ comentarios & TEXT &  & Comentarios o motivo de la decisión.\\
 \end{xltabular}
 
 \tablabd{validaciones\_estimaciones}{Historial de decisiones del Supervisor y del Residente sobre las estimaciones.}
-\begin{xltabular}{\linewidth}{@{}>{\ttfamily\footnotesize}p{4.9cm}>{\ttfamily\footnotesize}p{2.4cm}>{\raggedright\arraybackslash\footnotesize}p{3.3cm}>{\footnotesize}X@{}}
+\begin{xltabular}{\linewidth}{@{}>{\ttfamily\footnotesize}p{5.7cm}>{\ttfamily\footnotesize}p{2.6cm}>{\raggedright\arraybackslash\footnotesize}p{3.3cm}>{\footnotesize}X@{}}
 \toprule\normalfont\sffamily\bfseries\footnotesize Campo & \normalfont\sffamily\bfseries\footnotesize Tipo & \sffamily\bfseries Restricciones & \sffamily\bfseries Descripción\\\midrule\endfirsthead
 \toprule\normalfont\sffamily\bfseries\footnotesize Campo & \normalfont\sffamily\bfseries\footnotesize Tipo & \sffamily\bfseries Restricciones & \sffamily\bfseries Descripción\\\midrule\endhead
 \bottomrule\endfoot
@@ -310,7 +310,7 @@ rol\_validador & VARCHAR(40) & valores: Supervisor, Residente & Rol con el que s
 \end{xltabular}
 
 \tablabd{firmas\_notas\_bitacora}{Historial de firmas de cada rol sobre las notas de bitácora.}
-\begin{xltabular}{\linewidth}{@{}>{\ttfamily\footnotesize}p{4.9cm}>{\ttfamily\footnotesize}p{2.4cm}>{\raggedright\arraybackslash\footnotesize}p{3.3cm}>{\footnotesize}X@{}}
+\begin{xltabular}{\linewidth}{@{}>{\ttfamily\footnotesize}p{5.7cm}>{\ttfamily\footnotesize}p{2.6cm}>{\raggedright\arraybackslash\footnotesize}p{3.3cm}>{\footnotesize}X@{}}
 \toprule\normalfont\sffamily\bfseries\footnotesize Campo & \normalfont\sffamily\bfseries\footnotesize Tipo & \sffamily\bfseries Restricciones & \sffamily\bfseries Descripción\\\midrule\endfirsthead
 \toprule\normalfont\sffamily\bfseries\footnotesize Campo & \normalfont\sffamily\bfseries\footnotesize Tipo & \sffamily\bfseries Restricciones & \sffamily\bfseries Descripción\\\midrule\endhead
 \bottomrule\endfoot
@@ -324,7 +324,7 @@ comentarios & TEXT &  & Comentarios o motivo de la decisión.\\
 \end{xltabular}
 
 \tablabd{documentos}{Repositorio de documentos de la obra y soporte de estimaciones.}
-\begin{xltabular}{\linewidth}{@{}>{\ttfamily\footnotesize}p{4.9cm}>{\ttfamily\footnotesize}p{2.4cm}>{\raggedright\arraybackslash\footnotesize}p{3.3cm}>{\footnotesize}X@{}}
+\begin{xltabular}{\linewidth}{@{}>{\ttfamily\footnotesize}p{5.7cm}>{\ttfamily\footnotesize}p{2.6cm}>{\raggedright\arraybackslash\footnotesize}p{3.3cm}>{\footnotesize}X@{}}
 \toprule\normalfont\sffamily\bfseries\footnotesize Campo & \normalfont\sffamily\bfseries\footnotesize Tipo & \sffamily\bfseries Restricciones & \sffamily\bfseries Descripción\\\midrule\endfirsthead
 \toprule\normalfont\sffamily\bfseries\footnotesize Campo & \normalfont\sffamily\bfseries\footnotesize Tipo & \sffamily\bfseries Restricciones & \sffamily\bfseries Descripción\\\midrule\endhead
 \bottomrule\endfoot
@@ -341,7 +341,7 @@ estimacion\_id & UUID & FK → estimaciones & Estimación de la que es soporte (
 \end{xltabular}
 
 \tablabd{evidencias}{Fotografías y PDF de un reporte diario, un reporte mensual o una nota de bitácora.}
-\begin{xltabular}{\linewidth}{@{}>{\ttfamily\footnotesize}p{4.9cm}>{\ttfamily\footnotesize}p{2.4cm}>{\raggedright\arraybackslash\footnotesize}p{3.3cm}>{\footnotesize}X@{}}
+\begin{xltabular}{\linewidth}{@{}>{\ttfamily\footnotesize}p{5.7cm}>{\ttfamily\footnotesize}p{2.6cm}>{\raggedright\arraybackslash\footnotesize}p{3.3cm}>{\footnotesize}X@{}}
 \toprule\normalfont\sffamily\bfseries\footnotesize Campo & \normalfont\sffamily\bfseries\footnotesize Tipo & \sffamily\bfseries Restricciones & \sffamily\bfseries Descripción\\\midrule\endfirsthead
 \toprule\normalfont\sffamily\bfseries\footnotesize Campo & \normalfont\sffamily\bfseries\footnotesize Tipo & \sffamily\bfseries Restricciones & \sffamily\bfseries Descripción\\\midrule\endhead
 \bottomrule\endfoot

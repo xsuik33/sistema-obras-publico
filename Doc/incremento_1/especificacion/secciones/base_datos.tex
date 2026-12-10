@@ -36,7 +36,7 @@ La \cref{fig:er-inc1} muestra las dieciséis tablas que usa el primer incremento
   \entidad{est}{16.2,-4.6}{gristexto}{catalogo\_estatus\_validacion}{\pk id\\nombre (Borrador, Pendiente,\\En revisión, Aprobado, Rechazado)}
   % --- Reportes mensuales ---
   \entidad{rm}{16.2,-7.3}{verdeok}{reportes\_mensuales}{\pk id\\\fk obra\_id\\\fk supervisor\_id\\\fk estatus\_id\\anio, mes, fecha\_corte\\resumen, observaciones\\consolidado (JSONB)}
-  \entidad{vrm}{16.2,-11.4}{verdeok}{validaciones\_reportes\_mensuales}{\pk id\\\fk reporte\_mensual\_id\\\fk usuario\_validador\_id\\\fk estatus\_id\\rol\_validador, comentarios}
+  \entidad{vrm}{16.2,-11.4}{verdeok}{\resizebox{4.25cm}{!}{validaciones\_reportes\_mensuales}}{\pk id\\\fk reporte\_mensual\_id\\\fk usuario\_validador\_id\\\fk estatus\_id\\rol\_validador, comentarios}
   % --- Bitácora ---
   \entidad{nb}{5.4,-7.6}{ambar}{notas\_bitacora}{\pk id\\\fk obra\_id\\\fk tipo\_id\\\fk usuario\_creador\_id\\\fk nota\_relacionada\_id\\folio (consecutivo)\\descripcion, fecha\_nota\\estado\_firma}
   \entidad{fnb}{10.8,-10.6}{ambar}{firmas\_notas\_bitacora}{\pk id\\\fk nota\_bitacora\_id\\\fk usuario\_firmante\_id\\rol\_firmante, decision\\comentarios, fecha\_firma}

@@ -1,16 +1,3 @@
-"""
-Reglas del reporte mensual (CU-04).
-
-Flujo (igual que el reporte diario, ver obras/reportes.py):
-  Borrador → (enviar) → Pendiente → Aprobado / Rechazado
-  - Lo elabora el Supervisor y lo valida solo el Residente (CU-07), una vez.
-  - Rechazado: el autor lo corrige y vuelve a revisión. Un administrador puede corregir cualquier decisión.
-Contenido:
-  - Consolidado automático del periodo (1.º del mes → fecha de corte): reportes diarios, avance real vs
-    programado, clima, incidencias, estimaciones y notas de bitácora; más el resumen del Supervisor.
-  - Si faltan diarios o hay diarios sin aprobar, se advierte pero no se bloquea el envío.
-  - Al aprobarse, el consolidado se congela en `reportes_mensuales.consolidado`; si deja de estar aprobado, se libera.
-"""
 import calendar
 from collections import Counter
 from datetime import date, timedelta
@@ -28,15 +15,20 @@ from .reportes import (
     APROBADO, BORRADOR, CENTAVOS, CERRADOS, EN_REVISION, PENDIENTE, RECHAZADO, ROLES_VALIDADORES, estatus,
 )
 
+# Reporte mensual (CU-04): mismo flujo que el diario (Borrador → Pendiente → Aprobado / Rechazado).
+# Lo elabora el Supervisor y lo valida solo el Residente (CU-07), una vez; rechazado, el autor lo corrige y vuelve a
+# revisión. Un administrador puede corregir cualquier decisión.
 MESES = ("Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre",
          "Noviembre", "Diciembre")
 ROL_DIRECTIVO = "Directivo"
 
 
+# «Marzo 2026».
 def nombre_mes(reporte):
     return f"{MESES[reporte.mes - 1]} {reporte.anio}"
 
 
+# Último día del mes.
 def ultimo_dia(anio, mes):
     return date(anio, mes, calendar.monthrange(anio, mes)[1])
 
@@ -58,15 +50,18 @@ def decisiones(reporte):
     return resultado
 
 
+# Mismo texto que el reporte diario: quién aprobó, quién rechazó y quién falta.
 def estado_legible(reporte, decs=None):
     return reportes.estado_legible(reporte, decs if decs is not None else decisiones(reporte))
 
 
+# Roles con los que la persona puede decidir sobre este mensual (mismas reglas que el diario).
 def roles_que_decide(usuario, obra, reporte, decs=None, es_admin=False):
     decs = decs if decs is not None else decisiones(reporte)
     return reportes.roles_que_decide(usuario, obra, reporte, decs, es_admin)
 
 
+# Guarda una decisión en el historial de validaciones del mensual.
 def _validar(reporte, usuario, rol, nuevo_estatus, comentarios=None):
     # Hora explícita (no now() de la transacción): ordena bien varias decisiones de la misma operación.
     return ValidacionReporteMensual.objects.create(
@@ -118,12 +113,14 @@ def enviar_a_revision(reporte, autor):
 # Correos
 # ---------------------------------------------------------------------------
 
+# Liga al mensual para el final de los correos.
 def _enlace(reporte):
     if not settings.SITE_URL:
         return ""
     return "\n\n" + settings.SITE_URL + reverse("mensual_detalle", args=[reporte.obra_id, reporte.pk])
 
 
+# Avisa al Supervisor que su mensual quedó aprobado o rechazado.
 def _avisar_resultado(reporte, comentarios):
     resultado = reporte.estatus.nombre.lower()
     asunto = f"Reporte mensual {resultado} · {reporte.obra.nombre} · {nombre_mes(reporte)}"
@@ -155,10 +152,12 @@ def _avisar_resultado(reporte, comentarios):
 # Consolidado del mes
 # ---------------------------------------------------------------------------
 
+# Porcentaje con dos decimales como texto (para guardarlo en JSON).
 def _pct(valor):
     return None if valor is None else str(Decimal(valor).quantize(CENTAVOS))
 
 
+# «$ 1,234.56».
 def _dinero(valor):
     return f"$ {Decimal(valor):,.2f}"
 
@@ -172,7 +171,11 @@ def periodo(reporte):
 
 
 def consolidar(reporte):
-    """Cifras del periodo como dict serializable (se guarda tal cual en JSONB al aprobar)."""
+    """
+    Consolidado automático del periodo (1.º del mes → fecha de corte): reportes diarios, avance real contra
+    programado, clima, incidencias, estimaciones y notas de bitácora. Devuelve un dict serializable que se guarda
+    tal cual en JSONB al aprobar. Si faltan diarios o hay diarios sin aprobar, se advierte pero no se bloquea.
+    """
     obra = reporte.obra
     inicio, corte = periodo(reporte)
     advertencias = []

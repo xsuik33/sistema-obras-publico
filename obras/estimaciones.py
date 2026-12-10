@@ -1,29 +1,3 @@
-"""
-Reglas de las estimaciones (CU-02, CU-05, CU-08, CU-16, CU-17), con base en la LOPSRM y su Reglamento.
-
-Flujo:  Borrador → (enviar) → Pendiente → [Supervisor] → En revisión → [Residente] → Aprobado
-  - El Superintendente la crea con los conceptos del catálogo y la envía (CU-02).
-  - El Supervisor la revisa primero (CU-05): la aprueba (pasa al Residente), la regresa «Con observaciones»
-    (corrige sin que cuente como rechazo) o la rechaza.
-  - El Residente da la validación final (CU-08): la aprueba o la rechaza.
-  - Rechazada o con observaciones, el Superintendente la corrige y la reenvía; las decisiones previas se reinician.
-  - Mientras está en validación (Pendiente o En revisión) sus volúmenes no se pueden modificar.
-  - El administrador puede cambiar la decisión de cualquiera de los dos, siempre con motivo (CU-16, CU-17).
-  - Solo puede haber una estimación abierta (no aprobada) por contrato; así los acumulados y las retenciones cuadran.
-
-Cálculos (los totales finales los hace el trigger fn_calcular_totales_estimacion):
-  - Importe de cada renglón = cantidad × precio unitario del catálogo; subtotal = suma de renglones.
-  - Amortización del anticipo = subtotal × % de anticipo del contrato (Reglamento art. 143).
-  - Retención por derechos = subtotal × % de retención del contrato (Reglamento art. 128).
-  - Retención económica por atraso (Ley art. 46 Bis, Reglamento art. 88): si a la fecha de corte el avance real
-    va detrás del programa, se retiene el % del contrato sobre el importe atrasado; si después se regulariza, se
-    devuelve en la siguiente estimación. No se aplica si el Superintendente justifica un atraso no imputable.
-  - Un renglón excedente (acumulado mayor al volumen contratado) solo se paga con orden escrita: debe citar una
-    nota de bitácora firmada (Reglamento art. 118).
-  - Para enviarla se exige el soporte de números generadores (Reglamento art. 132).
-Plazos (Ley art. 54): periodo de máximo un mes; se presenta dentro de los 6 días naturales siguientes al corte y la
-residencia tiene 15 días para revisarla. El sistema avisa, pero no la aprueba sola al vencer.
-"""
 import calendar
 import logging
 from datetime import timedelta
@@ -41,39 +15,52 @@ from .permisos import CREAR_ESTIMACION, VALIDAR_ESTIMACION, es_administrador, ob
 
 logger = logging.getLogger(__name__)
 
+# Estimaciones (CU-02, CU-05, CU-08, CU-16, CU-17), con base en la LOPSRM y su Reglamento.
+# Flujo: Borrador → (enviar) → Pendiente → [Supervisor] → En revisión → [Residente] → Aprobado.
 BORRADOR, PENDIENTE, EN_REVISION, APROBADO, RECHAZADO = (
     reportes.BORRADOR, reportes.PENDIENTE, reportes.EN_REVISION, reportes.APROBADO, reportes.RECHAZADO)
 OBSERVACIONES = "Con observaciones"
 ROL_SUPERVISOR, ROL_RESIDENTE, ROL_SUPERINTENDENTE = "Supervisor", reportes.ROL_RESIDENTE, reportes.ROL_SUPERINTENDENTE
 ROLES = (ROL_SUPERVISOR, ROL_RESIDENTE)
+# Rechazada o con observaciones, el Superintendente la corrige y la reenvía.
 EDITABLES = (BORRADOR, RECHAZADO, OBSERVACIONES)
+# Mientras está en validación sus volúmenes no se pueden modificar.
 EN_VALIDACION = (PENDIENTE, EN_REVISION)
 DECISIONES = (APROBADO, RECHAZADO, OBSERVACIONES)
 OPCIONES = {ROL_SUPERVISOR: (APROBADO, RECHAZADO), ROL_RESIDENTE: (APROBADO, RECHAZADO)}  # «Con observaciones» ya no se ofrece
+# Ley art. 54: se presenta dentro de los 6 días naturales siguientes al corte y la residencia tiene 15 días para
+# revisarla. El sistema avisa, pero no la aprueba sola al vencer.
 DIAS_PRESENTACION, DIAS_REVISION = 6, 15
 CENTAVOS = Decimal("0.01")
 
 
+# Redondea a centavos.
 def _q(valor):
     return Decimal(valor).quantize(CENTAVOS, ROUND_HALF_UP)
 
 
+# «EST-001».
 def folio(numero):
     return f"EST-{numero:03d}"
 
 
+# Contrato de la obra, o None si todavía no tiene.
 def contrato_de(obra):
     return Contrato.objects.filter(obra=obra).first()
 
 
 def abierta(contrato, excepto=None):
-    """La estimación no aprobada del contrato, si existe."""
+    """
+    La estimación no aprobada del contrato, si existe. Solo puede haber una abierta por contrato; así los acumulados
+    y las retenciones cuadran.
+    """
     consulta = Estimacion.objects.filter(contrato=contrato).exclude(estatus__nombre=APROBADO)
     if excepto is not None:
         consulta = consulta.exclude(pk=excepto.pk)
     return consulta.order_by("numero_estimacion").first()
 
 
+# Número consecutivo de la siguiente estimación del contrato.
 def siguiente_numero(contrato):
     return (Estimacion.objects.filter(contrato=contrato).aggregate(m=Max("numero_estimacion"))["m"] or 0) + 1
 
@@ -103,6 +90,8 @@ def decisiones(est):
     return resultado
 
 
+# Un rechazo de cualquiera la rechaza; las observaciones del Supervisor la regresan sin contar como rechazo; con la
+# aprobación del Supervisor espera al Residente (En revisión) y con la de los dos queda Aprobada.
 def estatus_calculado(decs):
     sup, res = decs[ROL_SUPERVISOR], decs[ROL_RESIDENTE]
     if RECHAZADO in (sup, res):
@@ -114,6 +103,7 @@ def estatus_calculado(decs):
     return PENDIENTE
 
 
+# Texto claro del estado: a quién le toca o cómo terminó.
 def estado_legible(est, decs=None):
     nombre = est.estatus.nombre
     if nombre == BORRADOR:
@@ -145,6 +135,7 @@ def roles_que_decide(usuario, obra, est, es_admin=False):
     return []
 
 
+# Un borrador solo lo ven su autor y los administradores; lo demás lo ve cualquiera con acceso a la obra.
 def puede_ver(usuario, obra, est):
     if est.estatus.nombre != BORRADOR:
         return True
@@ -215,6 +206,8 @@ def conceptos_caratula(est):
     return filas
 
 
+# Notas firmadas de la obra: un renglón excedente (acumulado mayor al volumen contratado) solo se paga con orden
+# escrita y debe citar una de ellas (Reglamento art. 118).
 def notas_firmadas(obra):
     return obra.notabitacora_set.filter(estado_firma=bitacora.FIRMADA).select_related("tipo").order_by("-folio")
 
@@ -237,6 +230,12 @@ def saldo_por_amortizar(contrato, excepto=None):
 
 def recalcular(est):
     """Amortización y retención/devolución por atraso, a partir del subtotal ya calculado por la BD.
+    Los totales finales los hace el trigger fn_calcular_totales_estimacion.
+
+    Amortización del anticipo (Reglamento art. 143) y retención por derechos (art. 128): porcentajes del contrato
+    sobre el subtotal. Retención por atraso (Ley art. 46 Bis, Reglamento art. 88): si a la fecha de corte el avance
+    real va detrás del programa, se retiene el % del contrato sobre el importe atrasado; si después se regulariza,
+    se devuelve en la siguiente estimación. No se aplica si el Superintendente justifica un atraso no imputable.
 
     La amortización es la que capturó el Superintendente (amortizacion_manual) o, si no capturó nada,
     el porcentaje de anticipo del contrato sobre el importe; nunca pasa del importe ni del saldo por amortizar."""
@@ -280,12 +279,18 @@ def avance(est):
 
 
 def faltantes_para_enviar(est):
-    """Motivos por los que todavía no se puede enviar (lista vacía si se puede)."""
+    """
+    Motivos por los que todavía no se puede enviar (lista vacía si se puede): sin cantidades, conceptos de otro
+    tipo, excedentes sin nota firmada o falta del soporte de números generadores (Reglamento art. 132).
+    """
     motivos = []
     renglones = list(est.estimaciondetalle_set.select_related("concepto", "nota_bitacora"))
     if not any(r.cantidad_ejecutada > 0 for r in renglones):
         motivos.append("Captura al menos un concepto con cantidad ejecutada.")
     for r in renglones:
+        if r.concepto.tipo != est.tipo:
+            motivos.append(f"El concepto {r.concepto.clave} es {r.concepto.get_tipo_display().lower()}: una estimación "
+                           f"{est.tipo.lower()} solo lleva conceptos de su mismo tipo.")
         if r.es_excedente and not (r.nota_bitacora and r.nota_bitacora.estado_firma == bitacora.FIRMADA):
             motivos.append(f"El concepto {r.concepto.clave} rebasa el volumen contratado: cita la nota de bitácora "
                            "firmada que autorizó el excedente.")
@@ -319,6 +324,7 @@ def plazos(est):
 # Operaciones (llamar dentro de transaction.atomic, con la estimación bloqueada)
 # ---------------------------------------------------------------------------
 
+# Guarda una decisión (con su sello de e.firma, si lo hay) en el historial de validaciones.
 def _validar(est, usuario, rol, nuevo_estatus, comentarios=None, efirma=None):
     efirma = efirma or {}
     return ValidacionEstimacion.objects.create(
@@ -365,6 +371,8 @@ def enviar_a_revision(est, autor):
               texto + f"\n\nTienes hasta el {p['limite_revision']:%d/%m/%Y} para revisarla (Pendientes).{_enlace(est)}")
 
 
+# Guarda la decisión de un rol y recalcula el estatus. Con por_admin es un cambio del Administrador (CU-16 o CU-17),
+# que siempre trae motivo y se avisa a todos los involucrados.
 def registrar_decision(est, usuario, rol, nuevo_estatus, comentarios, por_admin=False, efirma=None):
     _validar(est, usuario, rol, nuevo_estatus, comentarios, efirma)
     est.estatus = reportes.estatus(estatus_calculado(decisiones(est)))
@@ -376,21 +384,25 @@ def registrar_decision(est, usuario, rol, nuevo_estatus, comentarios, por_admin=
     return est
 
 
+# Liga a la estimación para el final de los correos.
 def _enlace(est):
     if not settings.SITE_URL:
         return ""
     return "\n\n" + settings.SITE_URL + reverse("estimacion_detalle", args=[est.contrato.obra_id, est.pk])
 
 
+# Correos de las personas activas con esos roles en la obra.
 def _correos(est, roles):
     return [a.usuario.correo for a in UsuarioProyectoRol.objects.filter(
         obra=est.contrato.obra, rol__nombre__in=roles, usuario__activo=True).select_related("usuario")]
 
 
+# Correo del Superintendente que la elaboró, si su cuenta está activa.
 def _autor(est):
     return [est.superintendente.correo] if est.superintendente.activo else []
 
 
+# Avisa la decisión del Supervisor o del Residente al Superintendente y a quien le toque después.
 def _avisar_decision(est, quien, rol, decision, comentarios):
     obra = est.contrato.obra.nombre
     palabra = {APROBADO: "aprobada", RECHAZADO: "rechazada", OBSERVACIONES: "regresada con observaciones"}[decision]
@@ -410,6 +422,7 @@ def _avisar_decision(est, quien, rol, decision, comentarios):
     notificar(sorted(destinatarios), f"Estimación {asunto} · {obra} · {est.folio}", texto + _enlace(est))
 
 
+# Avisa el cambio del Administrador al Superintendente, al Supervisor y al Residente.
 def _avisar_correccion(est, admin, rol, nuevo_estatus, motivo):
     destinatarios = set(_autor(est)) | set(_correos(est, ROLES))
     destinatarios.discard(admin.correo)

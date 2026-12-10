@@ -1,4 +1,3 @@
-"""Ubicación de la obra en mapa (OpenStreetMap) y módulo de clima guardado para después."""
 from decimal import Decimal
 from unittest import mock
 
@@ -9,6 +8,7 @@ from obras import clima
 from obras.models import Obra, Usuario
 
 
+# Ubicación de la obra en mapa (OpenStreetMap) y módulo de clima guardado para después.
 @override_settings(ADMIN_EMAILS=["admin@obras.test"], SITE_URL="")
 class UbicacionTests(TestCase):
     @classmethod
@@ -49,6 +49,7 @@ class UbicacionTests(TestCase):
         self.assertContains(r, 'name="latitud"')
 
 
+# Módulo de clima (guardado para después) sin conectarse a Open-Meteo.
 class ClimaTests(SimpleTestCase):
     def test_codigos(self):
         self.assertEqual(clima.nombre_clima(0), "Soleado")

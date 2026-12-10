@@ -1,12 +1,3 @@
-"""
-Reglas del reporte diario (CU-03).
-
-Flujo:  Borrador → (enviar) → Pendiente → Aprobado / Rechazado
-  - Solo el Residente valida (documento de especificación, CU-06) y decide UNA vez.
-  - Las decisiones del Superintendente registradas antes de este cambio se conservan, pero ya no cuentan.
-  - Un administrador puede corregir la decisión del Residente (incluso regresarla a Pendiente).
-  - El estatus guardado en reportes_diarios.estatus_id siempre se deriva de las decisiones.
-"""
 import logging
 from datetime import timedelta
 from decimal import ROUND_HALF_UP, Decimal
@@ -24,15 +15,20 @@ from .permisos import CREAR_REPORTE, GESTIONAR_USUARIOS, es_administrador, obras
 
 logger = logging.getLogger(__name__)
 
+# Reporte diario (CU-03): Borrador → (enviar) → Pendiente → Aprobado / Rechazado.
+# Solo el Residente valida (CU-06) y decide una vez. Las decisiones del Superintendente registradas antes de este
+# cambio se conservan, pero ya no cuentan.
 ROL_SUPERINTENDENTE = "Superintendente Contratista"
 ROL_RESIDENTE = "Residente"
 ROLES_VALIDADORES = (ROL_RESIDENTE,)
 ETIQUETA = {ROL_SUPERINTENDENTE: "Superintendente", ROL_RESIDENTE: "Residente"}
 
+# Estatus posibles; CERRADOS son los que ya tienen resultado final.
 BORRADOR, PENDIENTE, EN_REVISION, APROBADO, RECHAZADO = "Borrador", "Pendiente", "En revisión", "Aprobado", "Rechazado"
 CERRADOS = (APROBADO, RECHAZADO)
 
 
+# Registro del catálogo de estatus con ese nombre.
 def estatus(nombre):
     return CatalogoEstatusValidacion.objects.get(nombre=nombre)
 
@@ -54,6 +50,8 @@ def decisiones(reporte):
     return resultado
 
 
+# El estatus guardado en reportes_diarios.estatus_id siempre se deriva de las decisiones: un rechazo lo rechaza,
+# todas las aprobaciones lo aprueban, y si hay algunas pasa a En revisión.
 def estatus_calculado(decs):
     valores = list(decs.values())
     if RECHAZADO in valores:
@@ -65,6 +63,7 @@ def estatus_calculado(decs):
     return PENDIENTE
 
 
+# «el Residente y el Superintendente» para los mensajes.
 def _con_articulo(roles):
     return " y ".join(f"el {ETIQUETA[r]}" for r in roles)
 
@@ -153,12 +152,14 @@ def avisar_correccion(reporte, tipo, admin, rol, nuevo_estatus, motivo):
 # Envío a revisión y correos
 # ---------------------------------------------------------------------------
 
+# Liga al reporte para el final de los correos (vacía si no hay SITE_URL).
 def _enlace(reporte):
     if not settings.SITE_URL:
         return ""
     return "\n\n" + settings.SITE_URL + reverse("reporte_detalle", args=[reporte.obra_id, reporte.pk])
 
 
+# Correos de las personas con esos roles en la obra.
 def _correos_de(obra, roles):
     return [
         a.usuario.correo
@@ -202,6 +203,7 @@ def enviar_a_revision(reporte, autor):
     )
 
 
+# Avisa al Supervisor que su reporte quedó aprobado o rechazado.
 def _avisar_resultado(reporte, quien, rol, comentarios):
     fecha = reporte.fecha_reporte.strftime("%d/%m/%Y")
     resultado = reporte.estatus.nombre.lower()
@@ -269,6 +271,7 @@ def interpolar(puntos, fecha):
 ATRASO_CRITICO_DIAS = 1  # desde cuántos días detrás del programa el atraso es crítico (flujo 4a de CU-03)
 
 
+# Puntos (fecha, % programado) del programa de obra, en orden de fecha.
 def puntos_programa(obra):
     puntos = list(
         ProgramaObra.objects.filter(obra=obra).order_by("fecha").values_list("fecha", "avance_programado_porcentaje")
@@ -278,6 +281,7 @@ def puntos_programa(obra):
     return puntos
 
 
+# % de avance que el programa marca para esa fecha.
 def programado_en(obra, fecha):
     return interpolar(puntos_programa(obra), fecha)
 
@@ -312,6 +316,7 @@ def dias_atraso(obra, fecha, avance):
     return max(0, (fecha - alcanzado).days)
 
 
+# ¿El atraso llega al límite que se considera crítico?
 def atraso_critico(dias):
     return dias is not None and dias >= ATRASO_CRITICO_DIAS
 

@@ -1,4 +1,3 @@
-"""Pruebas de la bitácora de obra (CU-09). Corren contra PostgreSQL (ver obras/pruebas_bd.py)."""
 from pathlib import Path
 
 from django.conf import settings
@@ -14,6 +13,7 @@ from obras.models import CatalogoTipoNota, FirmaNotaBitacora, NotaBitacora, Obra
 RES, SUP, SINT = bitacora.ROL_RESIDENTE, bitacora.ROL_SUPERVISOR, bitacora.ROL_SUPERINTENDENTE
 
 
+# Pruebas de la bitácora de obra (CU-09).
 @override_settings(ADMIN_EMAILS=["admin@obras.test"], SITE_URL="")
 class BaseBitacora(TestCase):
     @classmethod
@@ -56,6 +56,7 @@ class BaseBitacora(TestCase):
         return sorted(d for m in mail.outbox for d in m.to)
 
 
+# Crear una nota: folio, firma automática del autor y avisos.
 class CrearNotaTests(BaseBitacora):
     def test_folio_consecutivo_por_obra_y_no_se_reutiliza(self):
         n1 = self.crear(self.supervisor)
@@ -109,6 +110,7 @@ class CrearNotaTests(BaseBitacora):
         self.assertContains(detalle, f"Nota {respuesta.folio}")
 
 
+# Firmar y rechazar notas; estado Firmada o Rechazada.
 class FirmaTests(BaseBitacora):
     def test_firmada_cuando_todos_firman_y_avisa_al_autor(self):
         nota = self.crear(self.supervisor)
@@ -170,6 +172,7 @@ class FirmaTests(BaseBitacora):
         self.assertEqual(len(self.client.get(reverse("pendientes")).context["notas_firmar"]), 0)
 
 
+# Edición y borrado por el autor, y corrección de una nota rechazada.
 class EdicionTests(BaseBitacora):
     def editar(self, usuario, nota, texto):
         self.client.force_login(usuario)
@@ -212,6 +215,7 @@ class EdicionTests(BaseBitacora):
         self.assertEqual(self.editar(self.supervisor, nota, "otro").status_code, 403)
 
 
+# Lista de la bitácora con sus filtros.
 class ListaTests(BaseBitacora):
     def test_lista_y_filtros(self):
         self.crear(self.supervisor, "Colado de zapatas")
@@ -232,6 +236,7 @@ class ListaTests(BaseBitacora):
         self.assertEqual(self.client.get(reverse("bitacora_lista", args=[self.obra.pk])).status_code, 403)
 
 
+# El script SQL de la bitácora se puede correr varias veces.
 class ScriptIncrementalTests(TestCase):
     def test_cu09_es_idempotente(self):
         sql = (Path(settings.BASE_DIR) / "db" / "cu09_bitacora.sql").read_text(encoding="utf-8")

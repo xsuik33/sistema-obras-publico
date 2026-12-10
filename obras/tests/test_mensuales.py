@@ -1,4 +1,3 @@
-"""Pruebas del reporte mensual (CU-04). Corren contra PostgreSQL (ver obras/pruebas_bd.py)."""
 from datetime import date, datetime
 from decimal import Decimal
 from pathlib import Path
@@ -20,6 +19,7 @@ RES, SINT = reportes.ROL_RESIDENTE, reportes.ROL_SUPERINTENDENTE
 MX = ZoneInfo("America/Mexico_City")
 
 
+# Pruebas del reporte mensual (CU-04).
 @override_settings(ADMIN_EMAILS=["admin@obras.test"], SITE_URL="")
 class BaseMensual(TestCase):
     @classmethod
@@ -64,6 +64,7 @@ class BaseMensual(TestCase):
         return sorted(d for m in mail.outbox for d in m.to)
 
 
+# Cifras consolidadas del mes y sus advertencias.
 class ConsolidadoTests(BaseMensual):
     def setUp(self):
         self.diario(date(2026, 9, 30), 5)
@@ -125,6 +126,7 @@ class ConsolidadoTests(BaseMensual):
         self.assertIn("Se corrigió un diario.", mail.outbox[0].body)
 
 
+# Envío, validación y congelado de cifras al aprobar.
 class FlujoTests(BaseMensual):
     def test_envio_aprobacion_y_correos(self):
         reporte = self.crear()
@@ -206,6 +208,7 @@ class FlujoTests(BaseMensual):
         self.assertContains(detalle, reverse("mensuales_lista", args=[self.obra.pk]))
 
 
+# Validaciones del formulario del mensual.
 class FormularioTests(BaseMensual):
     def post(self, **datos):
         self.client.force_login(self.supervisor)
@@ -227,6 +230,7 @@ class FormularioTests(BaseMensual):
         self.assertContains(r, "Vista previa del consolidado")
 
 
+# El script SQL del mensual se puede correr varias veces.
 class ScriptIncrementalTests(TestCase):
     def test_cu04_es_idempotente(self):
         sql = (Path(settings.BASE_DIR) / "db" / "cu04_reportes_mensuales.sql").read_text(encoding="utf-8")

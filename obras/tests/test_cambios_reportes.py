@@ -1,8 +1,3 @@
-"""Cambios pedidos por el equipo (Doc/latex/Cambios.txt) para el reporte diario:
-1. El administrador no elabora reportes: solo el Supervisor.
-2. Las notas de bitácora se eligen en un menú desplegable.
-3. No se reporta un día futuro ni una fecha que ya tiene reporte (y se avisa al elegirla).
-4. Todos los campos de la jornada deben llenarse correctamente."""
 from datetime import date, datetime, timedelta
 from decimal import Decimal
 from zoneinfo import ZoneInfo
@@ -18,6 +13,11 @@ MX = ZoneInfo("America/Mexico_City")
 HOY = timezone.localdate()
 
 
+# Cambios pedidos por el equipo (Doc/latex/Cambios.txt) para el reporte diario:
+# 1. El administrador no elabora reportes: solo el Supervisor.
+# 2. Las notas de bitácora se eligen en un menú desplegable.
+# 3. No se reporta un día futuro ni una fecha que ya tiene reporte (y se avisa al elegirla).
+# 4. Todos los campos de la jornada deben llenarse correctamente.
 @override_settings(ADMIN_EMAILS=["global@obras.test", "admin@obras.test"], SITE_URL="")
 class Base(TestCase):
     @classmethod

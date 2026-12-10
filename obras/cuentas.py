@@ -1,9 +1,9 @@
-"""Reglas y utilidades de administración de cuentas (CU-13)."""
 from django.contrib.admin.models import LogEntry
 from django.contrib.contenttypes.models import ContentType
 
 from .models import Obra, Usuario, UsuarioProyectoRol
 
+# Administración de cuentas (CU-13).
 ADMINISTRADOR = "Administrador"
 # Roles que se asignan en una obra (uno por persona en cada obra). El administrador es el del sistema (ADMIN_EMAILS).
 ROLES_CUENTA = ("Superintendente Contratista", "Supervisor", "Residente", "Directivo")
@@ -27,6 +27,7 @@ def registrar_accion(actor, usuario, bandera, mensaje):
 
 
 def historial_de(usuario):
+    # Movimientos registrados sobre una cuenta, del más reciente al más antiguo.
     tipo = ContentType.objects.get_for_model(Usuario)
     return (
         LogEntry.objects.filter(content_type=tipo, object_id=str(usuario.pk))

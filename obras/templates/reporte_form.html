@@ -11,7 +11,7 @@
   <form method="post" class="formulario ancho">
     {% csrf_token %}
     {{ form.non_field_errors }}
-    {% for campo in form %}{% if campo.name != "notas" and campo.name != "atraso_causa" and campo.name != "atraso_solicitud" %}
+    {% for campo in form %}{% if campo.name != "notas" and campo.name != "personal" and campo.name != "maquinaria" and campo.name != "atraso_causa" and campo.name != "atraso_solicitud" %}
       <div class="campo">{{ campo.as_field_group }}</div>
     {% endif %}{% endfor %}
 
@@ -27,6 +27,22 @@
       {% else %}
         <p class="vacio-sec">No hay notas de bitácora recientes en esta obra. <a href="{% url 'nota_nueva' obra.pk %}">Registrar una nota</a></p>
       {% endif %}
+    </fieldset>
+
+    <fieldset class="seccion-form">
+      <legend>Personal y maquinaria del día</legend>
+      {% for campo in form %}{% if campo.name == "personal" or campo.name == "maquinaria" %}
+        {{ campo.errors }}
+        {% if campo.field.queryset.exists %}
+          <details class="desplegable-notas desplegable-cat" data-singular="{% if campo.name == 'personal' %}persona{% else %}máquina{% endif %}"{% if campo.errors %} open{% endif %} style="margin-bottom:10px">
+            <summary><span class="resumen-cat">{{ campo.label }}</span></summary>
+            <div class="casillas lista-notas">{{ campo }}</div>
+          </details>
+        {% else %}
+          <p class="vacio-sec">{{ campo.label }}: el catálogo está vacío. El administrador lo llena en «Catálogos».</p>
+        {% endif %}
+      {% endif %}{% endfor %}
+      <p class="helptext">Marca quién estuvo en la obra y qué maquinaria se usó. Los catálogos son de la institución y los administra el administrador.</p>
     </fieldset>
 
     <fieldset class="seccion-form atraso{% if form.atraso_causa.errors or form.atraso_solicitud.errors %} activo{% endif %}">
@@ -71,6 +87,18 @@
     casillas.forEach(c => c.addEventListener("change", contar));
     contar();
   }
+  // Personal y maquinaria: el resumen dice cuántos hay marcados.
+  document.querySelectorAll(".desplegable-cat").forEach(menu => {
+    const casillas = menu.querySelectorAll("input[type=checkbox]");
+    const resumen = menu.querySelector(".resumen-cat");
+    const base = resumen.textContent;
+    const contar = () => {
+      const n = [...casillas].filter(c => c.checked).length;
+      resumen.textContent = `${base}: ${n} de ${casillas.length}`;
+    };
+    casillas.forEach(c => c.addEventListener("change", contar));
+    contar();
+  });
   // Fecha: avisa al momento si es futura o si ya hay reporte ese día.
   const fecha = document.getElementById("id_fecha_reporte");
   if (fecha) {

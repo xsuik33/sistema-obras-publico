@@ -14,7 +14,7 @@ from django.contrib.auth.views import redirect_to_login
 from django.contrib.messages.views import SuccessMessageMixin
 from django.core.exceptions import PermissionDenied
 from django.db import IntegrityError, connection, transaction
-from django.db.models import ProtectedError, Q, Sum
+from django.db.models import Count, ProtectedError, Q, Sum
 from django.forms import formset_factory
 from django.core.exceptions import ValidationError
 from django.core.files.storage import default_storage
@@ -30,12 +30,12 @@ from .cuentas import (
     ROLES_CUENTA, historial_de, obras_administradas, puede_administrar_cuentas, registrar_accion, rol_actual, ocupante,
 )
 from .forms import (
-    AsignacionForm, BaseConceptoFormSet, ConceptoForm, CuentaEdicionForm, CuentaNuevaForm, CuentaPasswordForm,
+    AsignacionForm, BaseConceptoFormSet, ConceptoExtraForm, ConceptoForm, MaquinariaForm, PersonalForm, CuentaEdicionForm, CuentaNuevaForm, CuentaPasswordForm,
     BaseProgramaFormSet, EfirmaCrearForm, FirmaEfirmaForm, NotaBitacoraForm, ProgramaForm, ReporteDiarioForm, ReporteMensualForm,
     AnticipoForm, ContratoForm, DecisionEstimacionForm, DocumentoForm, EstimacionForm, ObraForm, ValidacionForm,
 )
 from .models import (
-    Anticipo, CatalogoConcepto, UnidadMedida, CatalogoEstatusValidacion, CatalogoTipoNota, Contrato, Documento, Estimacion,
+    Anticipo, CatalogoConcepto, Maquinaria, Personal, UnidadMedida, CatalogoEstatusValidacion, CatalogoTipoNota, Contrato, Documento, Estimacion,
     EstimacionDetalle,
     Evidencia,
     NotaBitacora,
@@ -50,6 +50,7 @@ from .permisos import (
 
 logger = logging.getLogger(__name__)
 
+# Raíz del sitio: a «Mis obras» si hay sesión, si no al inicio de sesión.
 def inicio(request):
     return redirect("mis_obras" if request.user.is_authenticated else "login")
 
@@ -113,6 +114,7 @@ def _roles_con_ocupante(obra):
     return [(r, ocupados.get(r.pk)) for r in Rol.objects.filter(nombre__in=ROLES_CUENTA).order_by("nombre")]
 
 
+# Asigna o retira los roles de las personas en una obra.
 @requiere_permiso(GESTIONAR_USUARIOS)
 def roles_obra(request, obra):
     if request.method == "POST":
@@ -160,6 +162,7 @@ _puede_editar_reporte = reportes.puede_editar
 _puede_ver_reporte = reportes.puede_ver
 
 
+# Busca un reporte diario de la obra; un borrador ajeno solo lo ve su autor o un administrador.
 def _reporte_visible(usuario, obra, reporte_id):
     reporte = get_object_or_404(
         ReporteDiario.objects.select_related("supervisor", "estatus", "obra"), pk=reporte_id, obra=obra
@@ -177,6 +180,7 @@ def _fecha_param(valor):
         return None
 
 
+# Lista de reportes diarios con filtros (CU-03); los borradores ajenos no aparecen.
 @requiere_permiso(VER)
 def reportes_lista(request, obra):
     consulta = ReporteDiario.objects.filter(obra=obra).select_related("supervisor", "estatus", "obra")
@@ -199,6 +203,7 @@ def reportes_lista(request, obra):
     return render(request, "reportes_lista.html", contexto)
 
 
+# Crear un reporte diario (CU-03): se guarda en borrador o se envía a revisión directamente.
 @requiere_permiso(CREAR_REPORTE)
 def reporte_nuevo(request, obra):
     form = ReporteDiarioForm(request.POST or None, obra=obra)
@@ -221,6 +226,7 @@ def reporte_nuevo(request, obra):
                                                  "atraso_critico_dias": reportes.ATRASO_CRITICO_DIAS})
 
 
+# Detalle de un reporte diario con su estado, desviación, personal, maquinaria, evidencias y validaciones.
 @requiere_permiso(VER)
 def reporte_detalle(request, obra, reporte_id):
     reporte = _reporte_visible(request.user, obra, reporte_id)
@@ -246,10 +252,13 @@ def reporte_detalle(request, obra, reporte_id):
         "desviacion": reportes.desviacion(reporte),
         "financiero": reportes.resumen_financiero(reporte),
         "notas": reporte.notas.select_related("tipo", "usuario_creador").order_by("folio"),
+        "personal": list(reporte.personal.order_by("categoria", "nombre")),
+        "maquinaria": list(reporte.maquinaria.order_by("descripcion")),
     }
     return render(request, "reporte_detalle.html", contexto)
 
 
+# Editar un reporte diario; si estaba rechazado o en revisión, vuelve a revisión.
 @requiere_permiso(CREAR_REPORTE)
 def reporte_editar(request, obra, reporte_id):
     reporte = _reporte_visible(request.user, obra, reporte_id)
@@ -280,6 +289,7 @@ def reporte_editar(request, obra, reporte_id):
     )
 
 
+# Descarga el PDF del reporte diario.
 @requiere_permiso(VER)
 def reporte_pdf(request, obra, reporte_id):
     reporte = _reporte_visible(request.user, obra, reporte_id)
@@ -295,6 +305,7 @@ def reporte_pdf(request, obra, reporte_id):
     return respuesta
 
 
+# El Residente aprueba o rechaza el reporte diario (CU-06).
 @requiere_permiso(VALIDAR_REPORTE)
 def reporte_validar(request, obra, reporte_id):
     _reporte_visible(request.user, obra, reporte_id)
@@ -326,6 +337,7 @@ def reporte_validar(request, obra, reporte_id):
     return redirect("reporte_detalle", obra_id=obra.pk, reporte_id=reporte_id)
 
 
+# Bandeja con todo lo que le toca a la persona revisar, firmar o corregir.
 @login_required
 def pendientes(request):
     revisar, corregir = reportes.pendientes_de(request.user)
@@ -342,6 +354,7 @@ def pendientes(request):
 # Programa de obra (CU-03)
 # ---------------------------------------------------------------------------
 
+# Programa de obra (avance programado por fecha).
 @requiere_permiso(VER)
 def programa_ver(request, obra):
     puntos = list(ProgramaObra.objects.filter(obra=obra).order_by("fecha"))
@@ -349,6 +362,7 @@ def programa_ver(request, obra):
     return render(request, "programa.html", contexto)
 
 
+# Capturar o corregir los puntos del programa de obra.
 @requiere_permiso(GESTIONAR_PROGRAMA)
 def programa_editar(request, obra):
     existentes = list(ProgramaObra.objects.filter(obra=obra).order_by("fecha"))
@@ -376,6 +390,7 @@ def programa_editar(request, obra):
 # Reporte mensual (CU-04)
 # ---------------------------------------------------------------------------
 
+# Busca un reporte mensual de la obra; un borrador ajeno solo lo ve su autor o un administrador.
 def _mensual_visible(usuario, obra, reporte_id, bloquear=False):
     consulta = ReporteMensual.objects.select_related("supervisor", "estatus", "obra")
     if bloquear:
@@ -387,6 +402,7 @@ def _mensual_visible(usuario, obra, reporte_id, bloquear=False):
     return reporte
 
 
+# Lista de reportes mensuales (CU-04).
 @requiere_permiso(VER)
 def mensuales_lista(request, obra):
     consulta = ReporteMensual.objects.filter(obra=obra).select_related("supervisor", "estatus", "obra")
@@ -409,6 +425,7 @@ def _vista_previa(obra, form):
     return mensuales.consolidar(ReporteMensual(obra=obra, anio=anio, mes=mes, fecha_corte=corte))
 
 
+# Crear un reporte mensual (CU-04).
 @requiere_permiso(CREAR_REPORTE)
 def mensual_nuevo(request, obra):
     form = ReporteMensualForm(request.POST or None, obra=obra)
@@ -431,6 +448,7 @@ def mensual_nuevo(request, obra):
     return render(request, "mensual_form.html", contexto)
 
 
+# Detalle del mensual con su consolidado (congelado si ya está aprobado) y validaciones.
 @requiere_permiso(VER)
 def mensual_detalle(request, obra, reporte_id):
     reporte = _mensual_visible(request.user, obra, reporte_id)
@@ -460,6 +478,7 @@ def mensual_detalle(request, obra, reporte_id):
     return render(request, "mensual_detalle.html", contexto)
 
 
+# Editar un mensual; si estaba rechazado, vuelve a revisión.
 @requiere_permiso(CREAR_REPORTE)
 def mensual_editar(request, obra, reporte_id):
     reporte = _mensual_visible(request.user, obra, reporte_id)
@@ -495,6 +514,7 @@ def mensual_editar(request, obra, reporte_id):
     return render(request, "mensual_form.html", contexto)
 
 
+# El Residente aprueba o rechaza el mensual (CU-07).
 @requiere_permiso(VALIDAR_REPORTE)
 def mensual_validar(request, obra, reporte_id):
     if request.method == "POST":
@@ -520,6 +540,7 @@ def mensual_validar(request, obra, reporte_id):
     return redirect("mensual_detalle", obra_id=obra.pk, reporte_id=reporte_id)
 
 
+# Descarga el PDF del reporte mensual.
 @requiere_permiso(VER)
 def mensual_pdf(request, obra, reporte_id):
     reporte = _mensual_visible(request.user, obra, reporte_id)
@@ -537,6 +558,7 @@ def mensual_pdf(request, obra, reporte_id):
 # Bitácora de obra (CU-09)
 # ---------------------------------------------------------------------------
 
+# Busca una nota de bitácora de la obra; con bloquear, la bloquea para la transacción.
 def _nota(obra, nota_id, bloquear=False):
     consulta = NotaBitacora.objects.select_related("obra", "tipo", "usuario_creador", "nota_relacionada")
     if bloquear:
@@ -544,6 +566,7 @@ def _nota(obra, nota_id, bloquear=False):
     return get_object_or_404(consulta, pk=nota_id, obra=obra)
 
 
+# ¿El texto es un UUID válido? Evita errores al filtrar con valores escritos a mano en la URL.
 def _es_uuid(valor):
     try:
         uuid.UUID(str(valor))
@@ -552,6 +575,7 @@ def _es_uuid(valor):
         return False
 
 
+# Bitácora de la obra con filtros por estado, tipo y texto (CU-09).
 @requiere_permiso(VER)
 def bitacora_lista(request, obra):
     estado = request.GET.get("estado", "")
@@ -571,6 +595,7 @@ def bitacora_lista(request, obra):
     return render(request, "bitacora_lista.html", contexto)
 
 
+# Escribir una nota de bitácora (CU-09); con «responde» queda relacionada con otra nota.
 @requiere_permiso(CREAR_NOTA)
 def nota_nueva(request, obra):
     inicial = {}
@@ -588,6 +613,7 @@ def nota_nueva(request, obra):
     return render(request, "nota_form.html", {"obra": obra, "form": form, "titulo": "Nueva nota de bitácora"})
 
 
+# Detalle de la nota con sus firmas, evidencias y el formulario para firmar.
 @requiere_permiso(VER)
 def nota_detalle(request, obra, nota_id):
     nota = _nota(obra, nota_id)
@@ -616,6 +642,7 @@ def nota_detalle(request, obra, nota_id):
     return render(request, "nota_detalle.html", contexto)
 
 
+# El autor edita su nota mientras nadie más la haya firmado; si estaba rechazada, vuelve a firma.
 @requiere_permiso(CREAR_NOTA)
 def nota_editar(request, obra, nota_id):
     nota = _nota(obra, nota_id)
@@ -643,6 +670,7 @@ def nota_editar(request, obra, nota_id):
     return render(request, "nota_form.html", contexto)
 
 
+# El autor borra su nota mientras nadie más la haya firmado.
 @requiere_permiso(CREAR_NOTA)
 def nota_borrar(request, obra, nota_id):
     if request.method != "POST":
@@ -738,6 +766,7 @@ def nota_pdf(request, obra, nota_id):
 # Evidencias (fotos y PDF) en Supabase Storage
 # ---------------------------------------------------------------------------
 
+# Datos de la sección de evidencias de un registro (lista y si se pueden cambiar).
 def _contexto_evidencias(usuario, obra, objeto):
     return {
         "lista": evidencias.de(objeto),
@@ -750,12 +779,14 @@ def _contexto_evidencias(usuario, obra, objeto):
     }
 
 
+# Redirección a la página del registro dueño de las evidencias.
 def _volver_a(objeto):
     destino = {"diario": "reporte_detalle", "mensual": "mensual_detalle", "nota": "nota_detalle"}
     clave = "nota_id" if isinstance(objeto, NotaBitacora) else "reporte_id"
     return redirect(destino[evidencias.tipo_de(objeto)], **{"obra_id": objeto.obra_id, clave: objeto.pk})
 
 
+# Busca una evidencia que pertenezca a la obra.
 def _evidencia(obra, evidencia_id):
     return get_object_or_404(
         Evidencia.objects.select_related("reporte_diario__estatus", "reporte_mensual__estatus", "nota_bitacora"),
@@ -764,6 +795,7 @@ def _evidencia(obra, evidencia_id):
     )
 
 
+# Subir fotos o PDF a un reporte o nota; si ya tenía decisiones, vuelve a revisión o firma.
 @requiere_permiso(VER)
 def evidencia_subir(request, obra, tipo, registro_id):
     if tipo not in evidencias.PADRES:
@@ -795,6 +827,7 @@ def evidencia_subir(request, obra, tipo, registro_id):
     return _volver_a(objeto)
 
 
+# Ver o descargar una evidencia: revisa permisos y redirige a una URL firmada temporal.
 @requiere_permiso(VER)
 def evidencia_ver(request, obra, evidencia_id):
     evidencia = _evidencia(obra, evidencia_id)
@@ -814,6 +847,7 @@ def evidencia_ver(request, obra, evidencia_id):
         return _volver_a(objeto)
 
 
+# Quitar una evidencia de un reporte o nota.
 @requiere_permiso(VER)
 def evidencia_borrar(request, obra, evidencia_id):
     evidencia = _evidencia(obra, evidencia_id)
@@ -840,6 +874,7 @@ def evidencia_borrar(request, obra, evidencia_id):
 # Estimaciones (CU-02, CU-05, CU-08)
 # ---------------------------------------------------------------------------
 
+# Busca una estimación de la obra; con bloquear, la bloquea para la transacción.
 def _estimacion(obra, estimacion_id, bloquear=False):
     consulta = Estimacion.objects.select_related("contrato__obra", "estatus", "superintendente")
     if bloquear:
@@ -847,6 +882,7 @@ def _estimacion(obra, estimacion_id, bloquear=False):
     return get_object_or_404(consulta, pk=estimacion_id, contrato__obra=obra)
 
 
+# Igual que _estimacion, pero un borrador solo lo ven su autor y los administradores.
 def _estimacion_visible(usuario, obra, estimacion_id, bloquear=False):
     est = _estimacion(obra, estimacion_id, bloquear)
     if not estimaciones.puede_ver(usuario, obra, est):
@@ -873,10 +909,15 @@ def _filas_estimacion(contrato, est, post=None):
     return filas
 
 
-def _validar_filas(filas, obra):
+# Revisa las cantidades capturadas por concepto. Descarta los conceptos de otro tipo que el de la estimación y
+# exige nota firmada en los renglones excedentes (Reglamento art. 118).
+def _validar_filas(filas, obra, tipo=None):
     notas_validas = {str(n.pk) for n in estimaciones.notas_firmadas(obra)}
     ok = True
     for f in filas:
+        if tipo and f["c"].tipo != tipo:  # cada estimación solo lleva conceptos de su mismo tipo; los demás se descartan
+            f["texto"], f["nota_id"], f["cantidad"] = "", "", Decimal(0)
+            continue
         if not f["texto"]:
             f["cantidad"] = Decimal(0)
             continue
@@ -903,6 +944,7 @@ def _aplicar_amortizacion(est, monto):
         est.amortizacion_anticipo = monto
 
 
+# Crea, actualiza o borra los renglones de la estimación según lo capturado.
 def _guardar_filas(est, filas):
     actuales = {d.concepto_id: d for d in est.estimaciondetalle_set.all()}
     for f in filas:
@@ -921,6 +963,7 @@ def _guardar_filas(est, filas):
     estimaciones.recalcular(est)
 
 
+# Datos comunes del formulario de estimación (nueva o editar).
 def _contexto_form_estimacion(obra, contrato, form, filas, est=None):
     return {
         "obra": obra, "contrato": contrato, "form": form, "filas": filas, "est": est,
@@ -930,6 +973,7 @@ def _contexto_form_estimacion(obra, contrato, form, filas, est=None):
     }
 
 
+# Lista de estimaciones del contrato (CU-02).
 @requiere_permiso(VER)
 def estimaciones_lista(request, obra):
     contrato = estimaciones.contrato_de(obra)
@@ -946,6 +990,7 @@ def estimaciones_lista(request, obra):
     return render(request, "estimaciones_lista.html", contexto)
 
 
+# Crear una estimación (CU-02); necesita contrato y catálogo, y solo una abierta por contrato.
 @requiere_permiso(CREAR_ESTIMACION)
 def estimacion_nueva(request, obra):
     contrato = estimaciones.contrato_de(obra)
@@ -959,7 +1004,7 @@ def estimacion_nueva(request, obra):
     form = EstimacionForm(request.POST or None, contrato=contrato)
     filas = _filas_estimacion(contrato, None, request.POST if request.method == "POST" else None)
     if request.method == "POST":
-        filas_ok = _validar_filas(filas, obra)
+        filas_ok = _validar_filas(filas, obra, request.POST.get("tipo") or "Normal")
         if form.is_valid() and filas_ok:
             with transaction.atomic():
                 Contrato.objects.select_for_update().get(pk=contrato.pk)  # numeración sin choques
@@ -980,6 +1025,7 @@ def estimacion_nueva(request, obra):
     return render(request, "estimacion_form.html", _contexto_form_estimacion(obra, contrato, form, filas))
 
 
+# Editar una estimación en borrador, rechazada o con observaciones.
 @requiere_permiso(CREAR_ESTIMACION)
 def estimacion_editar(request, obra, estimacion_id):
     est = _estimacion_visible(request.user, obra, estimacion_id)
@@ -989,7 +1035,7 @@ def estimacion_editar(request, obra, estimacion_id):
     form = EstimacionForm(request.POST or None, instance=est, contrato=contrato)
     filas = _filas_estimacion(contrato, est, request.POST if request.method == "POST" else None)
     if request.method == "POST":
-        filas_ok = _validar_filas(filas, obra)
+        filas_ok = _validar_filas(filas, obra, request.POST.get("tipo") or est.tipo)
         if form.is_valid() and filas_ok:
             with transaction.atomic():
                 bloqueada = _estimacion(obra, estimacion_id, bloquear=True)
@@ -1009,6 +1055,7 @@ def estimacion_editar(request, obra, estimacion_id):
     return render(request, "estimacion_form.html", _contexto_form_estimacion(obra, contrato, form, filas, est))
 
 
+# Carátula de la estimación con conceptos, deducciones, plazos, documentos y validaciones.
 @requiere_permiso(VER)
 def estimacion_detalle(request, obra, estimacion_id):
     est = _estimacion_visible(request.user, obra, estimacion_id)
@@ -1041,6 +1088,7 @@ def estimacion_detalle(request, obra, estimacion_id):
     return render(request, "estimacion_detalle.html", contexto)
 
 
+# Enviar la estimación a revisión del Supervisor, si no le falta nada (faltantes_para_enviar).
 @requiere_permiso(CREAR_ESTIMACION)
 def estimacion_enviar(request, obra, estimacion_id):
     if request.method == "POST":
@@ -1059,6 +1107,7 @@ def estimacion_enviar(request, obra, estimacion_id):
     return redirect("estimacion_detalle", obra_id=obra.pk, estimacion_id=estimacion_id)
 
 
+# El Supervisor (CU-05) o el Residente (CU-08) deciden sobre la estimación; rechazar exige motivo.
 @requiere_permiso(VALIDAR_ESTIMACION)
 def estimacion_validar(request, obra, estimacion_id):
     if request.method != "POST":
@@ -1099,6 +1148,7 @@ def estimacion_pdf(request, obra, estimacion_id):
     return respuesta
 
 
+# Subir un documento de soporte a la estimación (números generadores, etc.).
 @requiere_permiso(CREAR_ESTIMACION)
 def estimacion_documento_subir(request, obra, estimacion_id):
     if request.method == "POST":
@@ -1124,11 +1174,13 @@ def estimacion_documento_subir(request, obra, estimacion_id):
     return redirect("estimacion_detalle", obra_id=obra.pk, estimacion_id=estimacion_id)
 
 
+# Busca un documento de la obra.
 def _documento(obra, documento_id):
     return get_object_or_404(Documento.objects.select_related("obra", "estimacion__estatus", "usuario_subida"),
                              pk=documento_id, obra=obra)
 
 
+# Descargar un documento; si es de una estimación en borrador, solo su autor o un administrador.
 @requiere_permiso(VER)
 def documento_ver(request, obra, documento_id):
     doc = _documento(obra, documento_id)
@@ -1148,6 +1200,7 @@ def documento_ver(request, obra, documento_id):
         return redirect("documentos_lista", obra_id=obra.pk)
 
 
+# Borrar un documento: quien lo subió o un administrador; queda en el historial de la obra.
 @requiere_permiso(VER)
 def documento_borrar(request, obra, documento_id):
     doc = _documento(obra, documento_id)
@@ -1171,10 +1224,12 @@ def documento_borrar(request, obra, documento_id):
 # Repositorio de documentos de la obra (CU-11) e historial
 # ---------------------------------------------------------------------------
 
+# Categorías que se pueden elegir al subir un documento al repositorio.
 CATEGORIAS_REPOSITORIO = [(c, c) for c in ("Contrato", "Reporte", "Documento técnico", "Plano", "Fotografía", "Factura",
                                            "Números generadores", "Croquis", "Prueba de laboratorio", "Otro")]
 
 
+# Repositorio de documentos de la obra con filtro por categoría y búsqueda (CU-11).
 @requiere_permiso(VER)
 def documentos_lista(request, obra):
     categoria = request.GET.get("categoria", "")
@@ -1200,6 +1255,7 @@ def documentos_lista(request, obra):
     return render(request, "documentos.html", contexto)
 
 
+# Subir un documento al repositorio (CU-11).
 @requiere_permiso(SUBIR_DOCUMENTO)
 def documento_subir(request, obra):
     if request.method == "POST":
@@ -1222,6 +1278,7 @@ def documento_subir(request, obra):
     return redirect("documentos_lista", obra_id=obra.pk)
 
 
+# Historial de movimientos de la obra (los últimos 300).
 @requiere_permiso(VER)
 def obra_historial(request, obra):
     return render(request, "historial_obra.html", {"obra": obra, "movimientos": historial.de_obra(obra, limite=300)})
@@ -1242,6 +1299,7 @@ def expediente_pdf(request, obra):
 # Obras, contratos y anticipos (RF-01, RF-03, RF-04)
 # ---------------------------------------------------------------------------
 
+# Decorador: solo los administradores del sistema (ADMIN_EMAILS) registran obras.
 def _solo_admin_sistema(vista):
     @wraps(vista)
     def envoltura(request, *args, **kwargs):
@@ -1253,6 +1311,7 @@ def _solo_admin_sistema(vista):
     return envoltura
 
 
+# Registrar una obra nueva.
 @_solo_admin_sistema
 def obra_nueva(request):
     form = ObraForm(request.POST or None)
@@ -1265,6 +1324,7 @@ def obra_nueva(request):
     return render(request, "obra_form.html", {"form": form, "titulo": "Registrar obra", "obra": None})
 
 
+# Editar los datos de la obra; los cambios quedan en el historial.
 @requiere_permiso(GESTIONAR_CONTRATO)
 def obra_editar(request, obra):
     form = ObraForm(request.POST or None, instance=obra)
@@ -1278,6 +1338,7 @@ def obra_editar(request, obra):
     return render(request, "obra_form.html", {"form": form, "titulo": "Editar obra", "obra": obra})
 
 
+# Capturar o editar el contrato; si ya hay estimaciones, los montos quedan bloqueados.
 @requiere_permiso(GESTIONAR_CONTRATO)
 def contrato_editar(request, obra):
     contrato = Contrato.objects.filter(obra=obra).first()
@@ -1305,6 +1366,7 @@ def contrato_editar(request, obra):
     return render(request, "contrato_form.html", contexto)
 
 
+# Agregar o editar una ministración del anticipo.
 @requiere_permiso(GESTIONAR_CONTRATO)
 def anticipo_guardar(request, obra, anticipo_id=None):
     contrato = get_object_or_404(Contrato, obra=obra)
@@ -1327,6 +1389,7 @@ def anticipo_guardar(request, obra, anticipo_id=None):
     return render(request, "anticipo_form.html", {"obra": obra, "contrato": contrato, "anticipo": anticipo, "form": form})
 
 
+# Borrar una ministración (una ya pagada no se borra).
 @requiere_permiso(GESTIONAR_CONTRATO)
 def anticipo_borrar(request, obra, anticipo_id):
     anticipo = get_object_or_404(Anticipo, pk=anticipo_id, contrato__obra=obra)
@@ -1343,9 +1406,11 @@ def anticipo_borrar(request, obra, anticipo_id):
 
 
 # ---------------------------------------------------------------------------
-# Módulo de validaciones del administrador (CU-14 y CU-15)
+# Módulo de validaciones del administrador (CU-14 a CU-17)
 # ---------------------------------------------------------------------------
 
+# Cada pestaña de Validaciones: modelo, módulo con sus reglas, cómo llegar a la obra y al autor, historial y
+# cómo se nombra cada registro en la tabla.
 TIPOS_VALIDACION = {
     "diarios": {
         "modelo": ReporteDiario, "reglas": reportes, "nombre": "Reportes diarios", "orden": ("-fecha_reporte",),
@@ -1367,6 +1432,7 @@ ESTATUS_FILTRO = (reportes.PENDIENTE, reportes.EN_REVISION, estimaciones.OBSERVA
                   reportes.RECHAZADO)
 
 
+# Decorador: solo el Administrador abre las pantallas de Validaciones (CU-14 a CU-17).
 def _solo_administradores(vista):
     @wraps(vista)
     def envoltura(request, *args, **kwargs):
@@ -1378,10 +1444,12 @@ def _solo_administradores(vista):
     return envoltura
 
 
+# Obra a la que pertenece un reporte o una estimación.
 def _obra_de(conf, registro):
     return registro.contrato.obra if conf["obra"] == "contrato__obra" else registro.obra
 
 
+# Decisión vigente de cada validador para mostrarla en la tabla.
 def _decisiones_legibles(tipo, conf, registro):
     decs = conf["reglas"].decisiones(registro)
     if tipo == "estimaciones":
@@ -1389,12 +1457,14 @@ def _decisiones_legibles(tipo, conf, registro):
     return [(reportes.ETIQUETA[rol], d) for rol, d in decs.items()]
 
 
+# Formulario de cambio de estatus del Administrador según el tipo (estimación o reporte).
 def _form_validacion(tipo, data=None):
     if tipo == "estimaciones":
         return DecisionEstimacionForm(data, es_admin=True, roles=estimaciones.ROLES)
     return ValidacionForm(data, es_admin=True, roles=reportes.ROLES_VALIDADORES)
 
 
+# Pantalla de Validaciones: pestañas de diarios, mensuales y estimaciones con filtros por obra y estatus.
 @_solo_administradores
 def validaciones(request):
     tipo = request.GET.get("tipo") if request.GET.get("tipo") in TIPOS_VALIDACION else "diarios"
@@ -1422,6 +1492,8 @@ def validaciones(request):
     return render(request, "validaciones.html", contexto)
 
 
+# El Administrador cambia una decisión con motivo (CU-14 a CU-17): se guarda en el historial, se recalcula el
+# estatus y se avisa a los involucrados. Un borrador todavía no tiene validaciones.
 @_solo_administradores
 def validacion_cambiar(request, tipo, reporte_id):
     if tipo not in TIPOS_VALIDACION:
@@ -1465,6 +1537,7 @@ def validacion_cambiar(request, tipo, reporte_id):
 # Cuentas de usuario (CU-13)
 # ---------------------------------------------------------------------------
 
+# Decorador: solo el administrador del sistema gestiona cuentas y catálogos de la institución.
 def _gestiona_cuentas(vista):
     @wraps(vista)
     def envoltura(request, *args, **kwargs):
@@ -1474,6 +1547,7 @@ def _gestiona_cuentas(vista):
     return login_required(envoltura)
 
 
+# Lista de cuentas con búsqueda y filtro de activas o inactivas (CU-13).
 @_gestiona_cuentas
 def usuarios_lista(request):
     q = (request.GET.get("q") or "").strip()
@@ -1493,6 +1567,7 @@ def usuarios_lista(request):
     return render(request, "usuarios_lista.html", {"filas": filas, "q": q, "estado": estado})
 
 
+# Crear una cuenta con su rol en las obras elegidas (CU-13, flujo principal).
 @_gestiona_cuentas
 def usuario_nuevo(request):
     form = CuentaNuevaForm(request.POST or None, obras=obras_administradas(request.user))
@@ -1516,6 +1591,8 @@ def usuario_nuevo(request):
     return render(request, "form_generico.html", contexto)
 
 
+# Detalle de una cuenta: modificar datos, desactivar, restablecer contraseña y agregar o quitar roles
+# (flujos alternativos de CU-13). Cada acción queda en el historial de la cuenta.
 @_gestiona_cuentas
 def usuario_detalle(request, usuario_id):
     usuario = get_object_or_404(Usuario, pk=usuario_id)
@@ -1630,10 +1707,12 @@ def catalogo_en_uso(obra):
     return EstimacionDetalle.objects.filter(concepto__obra=obra).exists()
 
 
+# Conceptos del catálogo de la obra ordenados por clave.
 def _conceptos(obra):
     return list(CatalogoConcepto.objects.filter(obra=obra).order_by("clave"))
 
 
+# Catálogo de conceptos con totales y la diferencia contra el monto del contrato (CU-01).
 @requiere_permiso(VER)
 def catalogo_ver(request, obra):
     contrato = Contrato.objects.filter(obra=obra).first()
@@ -1648,10 +1727,39 @@ def catalogo_ver(request, obra):
         "diferencia": (contrato.monto_total_contratado - total) if contrato else None,
         "en_uso": en_uso,
         "puede_editar": bool(contrato) and not en_uso and puede(request.user, obra, GESTIONAR_CATALOGO),
+        "puede_agregar_extra": bool(contrato) and en_uso and puede(request.user, obra, GESTIONAR_CATALOGO),
     }
     return render(request, "catalogo.html", contexto)
 
 
+@requiere_permiso(GESTIONAR_CATALOGO)
+def concepto_extra_nuevo(request, obra):
+    """Con el catálogo en uso, los conceptos originales quedan fijos, pero se pueden agregar adicionales y extraordinarios."""
+    if not Contrato.objects.filter(obra=obra).exists():
+        messages.error(request, "La obra todavía no tiene contrato registrado.")
+        return redirect("catalogo_ver", obra_id=obra.pk)
+    unidades = list(UnidadMedida.objects.filter(activo=True).order_by("nombre"))
+    form = ConceptoExtraForm(request.POST or None, obra=obra, unidades=unidades)
+    if request.method == "POST" and form.is_valid():
+        d = form.cleaned_data
+        try:
+            CatalogoConcepto.objects.create(
+                obra=obra, capitulo=d["capitulo"] or None, clave=d["clave"], descripcion=d["descripcion"],
+                unidad_medida=d["unidad_medida"], volumen_total_contratado=d["volumen_total_contratado"],
+                precio_unitario=d["precio_unitario"], tipo=d["tipo"],
+            )
+        except IntegrityError:
+            messages.error(request, "La clave ya existe en el catálogo. Usa otra.")
+        else:
+            messages.success(request, f"Concepto {d['tipo'].lower()} «{d['clave']}» agregado al catálogo.")
+            return redirect("catalogo_ver", obra_id=obra.pk)
+    return render(request, "form_generico.html", {
+        "form": form, "titulo": f"Agregar concepto adicional o extraordinario · {obra.nombre}",
+        "volver_url": reverse("catalogo_ver", kwargs={"obra_id": obra.pk}), "volver_texto": "Catálogo de conceptos",
+        "boton": "Agregar concepto"})
+
+
+# Capturar el catálogo completo (CU-01). Cuando ya está en uso por estimaciones, ya no se edita.
 @requiere_permiso(GESTIONAR_CATALOGO)
 def catalogo_editar(request, obra):
     contrato = Contrato.objects.filter(obra=obra).first()
@@ -1670,7 +1778,7 @@ def catalogo_editar(request, obra):
     inicial = [
         {"id": c.pk, "capitulo": c.capitulo or "", "clave": c.clave, "descripcion": c.descripcion,
          "unidad_medida": c.unidad_medida, "volumen_total_contratado": c.volumen_total_contratado,
-         "precio_unitario": c.precio_unitario}
+         "precio_unitario": c.precio_unitario, "tipo": c.tipo}
         for c in existentes
     ]
     CatalogoFormSet = formset_factory(
@@ -1702,15 +1810,16 @@ def catalogo_editar(request, obra):
                         concepto.unidad_medida = d["unidad_medida"]
                         concepto.volumen_total_contratado = d["volumen_total_contratado"]
                         concepto.precio_unitario = d["precio_unitario"]
+                        concepto.tipo = d["tipo"]
                         concepto.save(update_fields=[
                             "capitulo", "clave", "descripcion", "unidad_medida",
-                            "volumen_total_contratado", "precio_unitario",
+                            "volumen_total_contratado", "precio_unitario", "tipo",
                         ])
                     for d in (d for d in finales if not d.get("id")):
                         CatalogoConcepto.objects.create(
                             obra=obra, capitulo=d["capitulo"] or None, clave=d["clave"], descripcion=d["descripcion"],
                             unidad_medida=d["unidad_medida"], volumen_total_contratado=d["volumen_total_contratado"],
-                            precio_unitario=d["precio_unitario"],
+                            precio_unitario=d["precio_unitario"], tipo=d["tipo"],
                         )
             except (ProtectedError, IntegrityError):
                 messages.error(request, "No se pudo guardar: el catálogo ya está en uso o una clave se repite.")
@@ -1742,3 +1851,50 @@ def catalogo_borrar(request, obra, concepto_id):
         concepto.delete()
         messages.success(request, f"Se borró el concepto «{concepto.clave}».")
     return redirect("catalogo_ver", obra_id=obra.pk)
+
+
+# ---------------------------------------------------------------------------
+# Catálogos de personal y maquinaria de la institución (los administra el administrador)
+# ---------------------------------------------------------------------------
+
+# tipo en la URL → (modelo, formulario, título, nombre en singular, orden de la lista).
+CATALOGOS_INSTITUCION = {
+    "personal": (Personal, PersonalForm, "Catálogo de personal", "persona", ("categoria", "nombre")),
+    "maquinaria": (Maquinaria, MaquinariaForm, "Catálogo de maquinaria", "máquina", ("descripcion", "numero_economico")),
+}
+
+
+# Configuración del catálogo de la URL (personal o maquinaria); 404 si no existe.
+def _catalogo_inst(tipo):
+    if tipo not in CATALOGOS_INSTITUCION:
+        raise Http404
+    return CATALOGOS_INSTITUCION[tipo]
+
+
+# Lista del catálogo de personal o maquinaria, con cuántos reportes cita cada registro.
+@_gestiona_cuentas
+def catalogo_inst_lista(request, tipo):
+    modelo, _, titulo, singular, orden = _catalogo_inst(tipo)
+    registros = modelo.objects.annotate(n_reportes=Count("reportes_diarios")).order_by("-activo", *orden)
+    return render(request, "catalogo_inst_lista.html",
+                  {"tipo": tipo, "titulo": titulo, "singular": singular, "registros": registros,
+                   "otros": [(k, v[2]) for k, v in CATALOGOS_INSTITUCION.items()]})
+
+
+# Alta o edición de una persona o máquina del catálogo de la institución.
+@_gestiona_cuentas
+def catalogo_inst_form(request, tipo, registro_id=None):
+    modelo, clase_form, titulo, singular, _ = _catalogo_inst(tipo)
+    registro = get_object_or_404(modelo, pk=registro_id) if registro_id else None
+    form = clase_form(request.POST or None, instance=registro)
+    if request.method == "POST" and form.is_valid():
+        try:
+            form.save()
+        except IntegrityError:
+            messages.error(request, "Ese número económico ya está registrado en otra máquina.")
+        else:
+            messages.success(request, f"Se guardó la {singular} «{form.instance}».")
+            return redirect("catalogo_inst_lista", tipo=tipo)
+    return render(request, "form_generico.html", {
+        "form": form, "titulo": f"Editar {singular}" if registro else f"Nueva {singular}",
+        "volver_url": reverse("catalogo_inst_lista", kwargs={"tipo": tipo}), "volver_texto": titulo})

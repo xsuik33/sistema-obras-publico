@@ -1,4 +1,3 @@
-"""Pruebas del mini proyecto. Correr desde la raíz del repo:  python -m unittest servicio_efirma.test_servicio"""
 import os
 import unittest
 from unittest import mock
@@ -6,6 +5,7 @@ from unittest import mock
 from servicio_efirma import efirma
 from servicio_efirma.app import app
 
+# Pruebas del mini proyecto. Correr desde la raíz del repo:  python -m unittest servicio_efirma.test_servicio
 AUT = {"Authorization": "Bearer secreto"}
 
 

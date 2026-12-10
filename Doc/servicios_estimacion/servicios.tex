@@ -1,0 +1,145 @@
+% Servicios asociados a la estimación: qué piezas intervienen y cómo se relacionan.
+\sloppy\setlength{\emergencystretch}{3em}
+\newcommand{\codigo}[4]{\lstinputlisting[language=#1,firstline=#2,lastline=#3,firstnumber=#2,title={\sffamily\footnotesize\color{gristexto}\detokenize{#4} · líneas #2–#3}]{../../#4}}
+
+\chapter{Introducción}
+
+La estimación es el documento con el que el contratista cobra el trabajo ejecutado en un periodo. En el sistema no es una sola pantalla: alrededor de ella trabajan varios servicios que validan la captura, calculan los importes, revisan la Ley de Obras Públicas y Servicios Relacionados con las Mismas y su Reglamento, guardan los documentos de soporte, avisan a los involucrados y generan el PDF. Este documento explica cada uno de esos servicios, muestra su código y describe cómo se relacionan entre sí. Abarca los casos de uso CU-02 (crear estimaciones), CU-05 y CU-08 (validación del Supervisor y del Residente), CU-16 y CU-17 (correcciones del Administrador) y CU-19 (conceptos adicionales y extraordinarios).
+
+La \cref{fig:servicios-est} resume la relación. El Superintendente trabaja con las \textbf{vistas}, que validan la entrada con el \textbf{formulario} y \cod{\_validar\_filas} y delegan las decisiones al \textbf{servicio de reglas} \cod{estimaciones.py}. Ese servicio se apoya en los datos del \textbf{contrato} (porcentajes y anticipo), del \textbf{programa de obra} (avance para la retención por atraso), de la \textbf{bitácora} (notas firmadas que autorizan excedentes) y de los \textbf{documentos} (números generadores). Al guardar, los \textbf{disparadores} de PostgreSQL calculan los importes y totales. Cada cambio de estatus se registra en el historial de \textbf{validaciones}, se avisa por \textbf{correo} y se puede descargar en \textbf{PDF}.
+
+\begin{figure}[h]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[
+  srv/.style={rectangle,rounded corners=3pt,draw=guinda,fill=guindaclaro,line width=0.6pt,font=\sffamily\scriptsize,align=center,minimum width=3.1cm,minimum height=1.05cm},
+  bd/.style={cylinder,shape border rotate=90,aspect=0.25,draw=azulinfo,fill=azulinfo!10,font=\sffamily\scriptsize,align=center,minimum width=2.8cm,minimum height=1.3cm},
+  act/.style={font=\sffamily\scriptsize\bfseries,align=center},
+  fl/.style={-{Stealth[length=2mm]},draw=black!60,line width=0.55pt},
+  et/.style={font=\sffamily\tiny,text=black!70,align=center}]
+  \node[act] (si) at (-7,0) {Superintendente\\[-1pt]\tiny(CU-02, CU-19)};
+  \node[act] (sr) at (-7,-4.2) {Supervisor (CU-05)\\Residente (CU-08)\\Administrador (CU-16/17)};
+  \node[srv] (vis) at (-2.6,0) {Vistas\\\ttfamily estimacion\_nueva\\\ttfamily estimacion\_editar};
+  \node[srv] (val) at (-2.6,-4.2) {Vistas\\\ttfamily estimacion\_validar\\\ttfamily validacion\_cambiar};
+  \node[srv] (form) at (-2.6,2.6) {Formulario\\\ttfamily EstimacionForm\\\ttfamily \_validar\_filas};
+  \node[srv,minimum width=3.6cm,minimum height=1.6cm,line width=1pt] (reg) at (2.6,-2.1) {\bfseries Servicio de reglas\\\ttfamily estimaciones.py\\\ttfamily recalcular · faltantes\\\ttfamily plazos · registrar\_decision};
+  \node[srv] (con) at (2.6,2.6) {Contrato y anticipo\\\tiny \% anticipo, IVA, retenciones};
+  \node[srv] (prog) at (7.6,2.6) {Programa de obra\\\ttfamily reportes.dias\_atraso};
+  \node[srv] (bit) at (7.6,0) {Bitácora\\\tiny notas firmadas (art.~118)};
+  \node[srv] (doc) at (7.6,-2.1) {Documentos\\\tiny números generadores (art.~132)};
+  \node[bd] (trg) at (2.6,-6.4) {PostgreSQL\\\tiny disparadores de\\\tiny importes y totales};
+  \node[srv] (vali) at (7.6,-4.4) {Historial\\\ttfamily ValidacionEstimacion};
+  \node[srv] (cor) at (-2.6,-7.2) {Correo\\\ttfamily correo.notificar};
+  \node[srv] (pdf) at (7.6,-6.8) {PDF\\\ttfamily pdf.estimacion\_pdf};
+  \draw[fl] (si) -- node[et,above]{captura} (vis);
+  \draw[fl] (sr) -- node[et,above]{decide} (val);
+  \draw[fl] (vis) -- node[et,right]{valida} (form);
+  \draw[fl] (vis) -- node[et,above,sloped]{guarda y recalcula} (reg);
+  \draw[fl] (val) -- node[et,below,sloped]{registra decisión} (reg);
+  \draw[fl] (reg) -- node[et,right]{lee} (con);
+  \draw[fl] (reg) -- node[et,above,sloped]{avance al corte} (prog);
+  \draw[fl] (reg) -- node[et,above,sloped]{excedentes} (bit);
+  \draw[fl] (reg) -- node[et,above]{soporte} (doc);
+  \draw[fl] (reg) -- node[et,right]{renglones} (trg);
+  \draw[fl] (reg) -- node[et,above,sloped]{guarda} (vali);
+  \draw[fl] (reg) -- node[et,above,sloped]{avisa} (cor);
+  \draw[fl] (vali) -- (pdf);
+  \draw[fl,dashed] (trg) -- node[et,below]{subtotal, IVA, neto} (pdf);
+\end{tikzpicture}}
+\caption{Servicios asociados a la estimación y sus relaciones}\label{fig:servicios-est}
+\end{figure}
+
+\chapter{Ciclo de vida}
+
+Una estimación pasa por los estados \estatus{Borrador}, \estatus{Pendiente}, \estatus{En revisión} y \estatus{Aprobado}, con \estatus{Rechazado} como salida desde cualquier revisión. El Superintendente la crea en borrador; al enviarla queda pendiente del Supervisor; si el Supervisor la aprueba pasa a revisión del Residente, y con la aprobación del Residente queda aprobada. Si cualquiera la rechaza, regresa al Superintendente para corregirla y reenviarla, y el reenvío reinicia las decisiones anteriores. El estatus nunca se escribe a mano: lo calcula \cod{estatus\_calculado} a partir de la última decisión de cada rol guardada en \cod{validaciones\_estimaciones}.
+
+La \cref{fig:secuencia-est} muestra el orden de las llamadas entre servicios al crear una estimación, que es el recorrido más largo.
+
+\begin{figure}[h]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[
+  part/.style={rectangle,draw=guinda,fill=guindaclaro,font=\sffamily\scriptsize\bfseries,minimum width=2.3cm,minimum height=0.6cm},
+  msg/.style={-{Stealth[length=1.8mm]},draw=black!70,line width=0.5pt},
+  ret/.style={-{Stealth[length=1.8mm]},draw=black!50,dashed,line width=0.45pt},
+  m/.style={font=\ttfamily\tiny,above}]
+  \foreach \n/\x/\t in {u/0/Superintendente,v/3/Vista,f/6/\_validar\_filas,r/9/estimaciones,b/12/PostgreSQL,d/15/Documentos} {
+    \node[part] (\n) at (\x,0) {\t}; \draw[black!30,dashed] (\x,-0.3) -- (\x,-9.6);}
+  \draw[msg] (0,-0.9) -- node[m]{POST cantidades} (3,-0.9);
+  \draw[msg] (3,-1.6) -- node[m]{valida tipo y excedentes} (6,-1.6);
+  \draw[ret] (6,-2.2) -- node[m]{ok / errores} (3,-2.2);
+  \draw[msg] (3,-2.9) -- node[m]{abierta(contrato)} (9,-2.9);
+  \draw[msg] (3,-3.6) -- node[m]{INSERT estimación y renglones} (12,-3.6);
+  \draw[ret] (12,-4.2) -- node[m]{importe, es\_excedente, subtotal} (3,-4.2);
+  \draw[msg] (3,-4.9) -- node[m]{recalcular(est)} (9,-4.9);
+  \draw[msg] (9,-5.5) -- node[m]{UPDATE amortización y retención} (12,-5.5);
+  \draw[ret] (12,-6.1) -- node[m]{IVA, retención, neto} (9,-6.1);
+  \draw[ret] (3,-6.7) -- node[m]{borrador guardado} (0,-6.7);
+  \draw[msg] (0,-7.4) -- node[m]{sube números generadores} (15,-7.4);
+  \draw[msg] (0,-8.1) -- node[m]{enviar} (3,-8.1);
+  \draw[msg] (3,-8.7) -- node[m]{faltantes\_para\_enviar · enviar\_a\_revision} (9,-8.7);
+  \draw[ret] (9,-9.3) -- node[m]{correo al Supervisor} (0,-9.3);
+\end{tikzpicture}}
+\caption{Secuencia de servicios al crear y enviar una estimación}\label{fig:secuencia-est}
+\end{figure}
+
+\chapter{Los servicios uno por uno}
+
+\section{Vistas y validación de la captura}
+La vista \cod{estimacion\_nueva} comprueba que la obra tenga contrato y catálogo y que no haya otra estimación abierta (\cod{estimaciones.abierta}), porque los acumulados y las retenciones de la siguiente se calculan sobre cifras definitivas. Después valida el formulario (tipo, periodo de máximo un mes, amortización opcional) y las cantidades con \cod{\_validar\_filas}, que descarta los conceptos de otro tipo (CU-19) y exige una nota de bitácora firmada en los renglones que rebasan el volumen contratado (Reglamento, art.~118). Si todo es válido, dentro de una transacción bloquea el contrato para que dos personas no generen el mismo número, guarda la estimación en borrador y llama a \cod{\_guardar\_filas}, que a su vez llama a \cod{recalcular}.
+
+\codigo{Python}{912}{938}{obras/views.py}
+\codigo{Python}{993}{1026}{obras/views.py}
+
+\section{Disparadores de la base de datos}
+Los cálculos de cada renglón y los totales los hace PostgreSQL, para que nunca dependan de la aplicación. Al insertar un renglón, \cod{fn\_preparar\_detalle\_estimacion} comprueba que el concepto sea de la misma obra, toma el precio del catálogo, suma lo estimado antes del mismo concepto y marca el renglón como excedente si el acumulado rebasa el volumen contratado. \cod{fn\_actualizar\_subtotal\_estimacion} actualiza el subtotal con la suma de los importes cada vez que cambia un renglón. Por último, \cod{fn\_calcular\_totales\_estimacion} calcula la retención por derechos, el IVA sobre el importe menos la amortización, y el monto neto. El script \cod{cu02\_estimaciones.sql} reemplazó esta última función para restar la retención por atraso y sumar su devolución.
+
+\codigo{SQL}{415}{474}{db/esquema_obras.sql}
+\codigo{SQL}{36}{49}{db/cu02_estimaciones.sql}
+
+\section{Servicio de reglas: amortización y retención por atraso}
+\cod{recalcular} toma el subtotal que ya calculó la base de datos y decide las dos cifras que dependen de otras partes del sistema. La amortización del anticipo (Reglamento, art.~143) es la que capturó el Superintendente o, si no capturó nada, el porcentaje de anticipo del contrato sobre el importe, sin pasar del saldo por amortizar. La retención económica por atraso (Ley, art.~46~Bis) compara el avance real contra el programado a la fecha de corte, usando el programa de obra y los reportes diarios; si va atrasado, retiene un porcentaje del importe atrasado, descontando lo ya retenido en estimaciones anteriores, y si se regulariza lo devuelve. Al guardar, el disparador recalcula el monto neto con estas cifras.
+
+\codigo{Python}{223}{262}{obras/estimaciones.py}
+
+\section{Requisitos para enviar y plazos}
+\cod{faltantes\_para\_enviar} devuelve la lista de motivos por los que una estimación todavía no se puede enviar: que no tenga cantidades, que lleve conceptos de otro tipo, que un excedente no tenga nota firmada, que falten los números generadores (Reglamento, art.~132) o la justificación de un atraso no imputable. La vista \cod{estimacion\_enviar} no deja enviar mientras la lista no esté vacía. \cod{plazos} calcula los plazos del artículo~54 de la Ley (6 días naturales para presentarla después del corte y 15 para revisarla) y solo informa: no aprueba ni rechaza nada por sí misma.
+
+\codigo{Python}{281}{321}{obras/estimaciones.py}
+
+\section{Envío, decisiones y avisos}
+\cod{enviar\_a\_revision} reinicia las decisiones anteriores, pone la estimación en \estatus{Pendiente}, guarda la fecha de presentación y avisa al Supervisor con su plazo. \cod{registrar\_decision} guarda la decisión del Supervisor o del Residente (o la corrección del Administrador, con \cod{por\_admin=True}) en el historial, recalcula el estatus y avisa a quien corresponda. Las dos se llaman dentro de una transacción con la estimación bloqueada.
+
+\codigo{Python}{355}{386}{obras/estimaciones.py}
+\codigo{Python}{1110}{1136}{obras/views.py}
+
+\section{Documentos de soporte y PDF}
+Los números generadores se suben desde el detalle de la estimación con \cod{estimacion\_documento\_subir}, que usa el mismo servicio del repositorio (\cod{documentos.guardar}) y liga el documento a la estimación; por eso aparecen también en el repositorio de la obra. Mientras la estimación está en borrador, solo su autor y el Administrador pueden verlos. El PDF (\cod{pdf.estimacion\_pdf}) junta la carátula, los conceptos, las deducciones y el historial de validaciones.
+
+\codigo{Python}{1151}{1175}{obras/views.py}
+
+\chapter{Resumen de relaciones}
+
+\begin{table}[h]
+\centering\small
+\caption{Qué aporta cada servicio a la estimación}
+\renewcommand{\arraystretch}{1.15}
+\rowcolors{2}{grisfondo}{white}
+\begin{tabularx}{\linewidth}{@{}>{\ttfamily\scriptsize}p{5.9cm}X@{}}
+\toprule
+\normalfont\sffamily\bfseries Servicio & \sffamily\bfseries Relación con la estimación\\\midrule
+views.estimacion\_nueva/editar & Reciben la captura, la validan y la guardan en transacción.\\
+views.\_validar\_filas & Descarta conceptos de otro tipo y exige nota en excedentes.\\
+Disparadores SQL & Calculan precio, acumulado, excedente, subtotal, IVA, retención y neto.\\
+estimaciones.recalcular & Amortización del anticipo y retención o devolución por atraso.\\
+reportes.dias\_atraso & Avance real contra programado al corte.\\
+bitacora (notas firmadas) & Autorizan los renglones excedentes.\\
+documentos.guardar & Guarda los números generadores ligados a la estimación.\\
+estimaciones.faltantes\_para\_enviar & Impide enviar una estimación incompleta.\\
+estimaciones.plazos & Informa los plazos del art.~54.\\
+estimaciones.registrar\_decision & Guarda decisiones y recalcula el estatus.\\
+correo.notificar & Avisa cada envío, decisión y corrección.\\
+pdf.estimacion\_pdf & Genera el documento descargable.\\
+\bottomrule
+\end{tabularx}
+\end{table}

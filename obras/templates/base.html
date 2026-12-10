@@ -274,6 +274,7 @@
         <a href="{% url 'mis_obras' %}" class="{% if ruta == 'mis_obras' or request.resolver_match.kwargs.obra_id %}activo{% endif %}">Obras</a>
         <a href="{% url 'pendientes' %}" class="{% if ruta == 'pendientes' %}activo{% endif %}">Pendientes{% if n_pendientes %} <span class="contador">{{ n_pendientes }}</span>{% endif %}</a>
         {% if puede_cuentas %}<a href="{% url 'validaciones' %}" class="{% if ruta == 'validaciones' or ruta == 'validacion_cambiar' %}activo{% endif %}">Validaciones</a>{% endif %}
+        {% if puede_cuentas %}<a href="{% url 'catalogo_inst_lista' 'personal' %}" class="{% if ruta == 'catalogo_inst_lista' or ruta == 'catalogo_inst_nuevo' or ruta == 'catalogo_inst_editar' %}activo{% endif %}">Catálogos</a>{% endif %}
         {% if puede_cuentas %}<a href="{% url 'usuarios_lista' %}" class="{% if ruta == 'usuarios_lista' or ruta == 'usuario_detalle' or ruta == 'usuario_nuevo' %}activo{% endif %}">Usuarios</a>{% endif %}
         {% if user.is_staff %}<a href="{% url 'admin:index' %}">Panel</a>{% endif %}
       </nav>

@@ -1,4 +1,3 @@
-"""PDF de los reportes diario y mensual y de las notas de bitácora (reportlab)."""
 from io import BytesIO
 from xml.sax.saxutils import escape
 
@@ -10,6 +9,9 @@ from reportlab.lib.units import cm
 from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
 
+# PDF de los reportes diario y mensual, las notas de bitácora, las estimaciones y el expediente (reportlab).
+
+# Párrafo con el texto escapado; los saltos de línea se conservan.
 def _p(texto, estilo):
     return Paragraph(escape(str(texto)).replace("\n", "<br/>"), estilo)
 
@@ -19,10 +21,12 @@ def _local(momento):
     return timezone.localtime(momento) if momento and timezone.is_aware(momento) else momento
 
 
+# «$ 1,234.56».
 def _dinero(valor):
     return f"$ {valor:,.2f}"
 
 
+# Reporte diario: datos del día, avance contra programa, personal y maquinaria, y validaciones.
 def reporte_diario_pdf(reporte, estado, desviacion, financiero, validaciones):
     base = getSampleStyleSheet()
     normal = ParagraphStyle("n", parent=base["Normal"], fontSize=9.5, leading=13)
@@ -71,6 +75,12 @@ def reporte_diario_pdf(reporte, estado, desviacion, financiero, validaciones):
         if texto:
             historia += [_p(titulo, h2), _p(texto, normal)]
 
+    personal = [f"{p.nombre} ({p.categoria})" for p in reporte.personal.order_by("categoria", "nombre")]
+    maquinaria = [str(m) for m in reporte.maquinaria.order_by("descripcion")]
+    historia.append(_p("Personal y maquinaria", h2))
+    historia.append(_p(f"Personal ({len(personal)}): " + (", ".join(personal) or "sin registro"), normal))
+    historia.append(_p(f"Maquinaria ({len(maquinaria)}): " + (", ".join(maquinaria) or "sin registro"), normal))
+
     if desviacion and desviacion.get("critico"):
         dias = desviacion["dias_atraso"]
         historia.append(_p(f"Atraso crítico · {dias} día{'s' if dias != 1 else ''} detrás del programa", h2))
@@ -115,6 +125,7 @@ def reporte_diario_pdf(reporte, estado, desviacion, financiero, validaciones):
     return buffer.getvalue()
 
 
+# Tabla con el estilo del sistema; «derecha» son las columnas numéricas que se alinean a la derecha.
 def _tabla(filas, anchos, encabezado=False, derecha=()):
     t = Table(filas, colWidths=anchos, repeatRows=1 if encabezado else 0)
     estilo = [
@@ -129,6 +140,7 @@ def _tabla(filas, anchos, encabezado=False, derecha=()):
     return t
 
 
+# Reporte mensual con su consolidado (congelado si ya está aprobado) y sus validaciones.
 def reporte_mensual_pdf(reporte, mes, estado, c, congelado, validaciones):
     """PDF del reporte mensual (CU-04). `c` es el consolidado de obras.mensuales.consolidar."""
     base = getSampleStyleSheet()
@@ -216,6 +228,7 @@ def reporte_mensual_pdf(reporte, mes, estado, c, congelado, validaciones):
     return buffer.getvalue()
 
 
+# Nota de bitácora con sus firmas y los sellos de e.firma.
 def nota_bitacora_pdf(nota, estado, firmas):
     """
     PDF de una nota de bitácora (CU-09/CU-10). `firmas` es una lista de (FirmaNotaBitacora, sello_valido),
@@ -283,6 +296,7 @@ def nota_bitacora_pdf(nota, estado, firmas):
     return buffer.getvalue()
 
 
+# Estimación: carátula con importes, deducciones y conceptos, y validaciones.
 def estimacion_pdf(est, estado, c, conceptos, validaciones):
     """
     PDF de una estimación (incremento 2): carátula con los datos que pide el profesor, detalle de cada concepto y
@@ -298,6 +312,7 @@ def estimacion_pdf(est, estado, c, conceptos, validaciones):
     h1 = ParagraphStyle("h1", parent=base["Title"], fontSize=16, alignment=0, spaceAfter=2)
     h2 = ParagraphStyle("h2", parent=base["Heading2"], fontSize=11, spaceBefore=8, spaceAfter=3)
 
+    # Cantidad con hasta 4 decimales, sin ceros de sobra.
     def cant(v):
         return f"{v:,.4f}".rstrip("0").rstrip(".") if v is not None else "—"
 
@@ -391,6 +406,8 @@ def estimacion_pdf(est, estado, c, conceptos, validaciones):
     return buffer.getvalue()
 
 
+# Expediente de la obra (CU-12): datos, equipo, contrato, avance, estimaciones, reportes, bitácora, documentos e
+# historial.
 def expediente_pdf(obra, identificador, estado, equipo, x, movimientos):
     """
     PDF del expediente de la obra (incremento 3, CU-12): datos generales, equipo, contrato, avance, estimaciones,
@@ -412,6 +429,7 @@ def expediente_pdf(obra, identificador, estado, equipo, x, movimientos):
         t.setStyle(TableStyle(estilo))
         return t
 
+    # Agrega una sección; si su carga falló o no tiene datos, pone un aviso en su lugar.
     def seccion(titulo, clave, armar, vacio):
         historia.append(_p(titulo, h2))
         s = x.get(clave) or {"ok": False}
@@ -446,6 +464,7 @@ def expediente_pdf(obra, identificador, estado, equipo, x, movimientos):
     filas = [["Rol", "Persona", "Correo"]] + [[a.rol.nombre, str(a.usuario), a.usuario.correo] for a in equipo]
     historia.append(tabla(filas, [5 * cm, 6 * cm, 6.9 * cm]) if len(filas) > 1 else _p("Sin equipo asignado.", suave))
 
+    # Funciones que arman cada sección a partir de los datos del expediente.
     def _contrato(d):
         if not d:
             return None

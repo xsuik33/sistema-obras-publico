@@ -1,11 +1,13 @@
-"""Candado de las cuentas de solo consulta: rechaza cualquier petición que modifique algo."""
 from django.contrib import messages
 from django.shortcuts import redirect
 from django.urls import reverse
 
+# Métodos HTTP que solo leen; cualquier otro (POST, PUT, DELETE…) intenta modificar algo.
 METODOS_LECTURA = {"GET", "HEAD", "OPTIONS"}
 
 
+# Candado de las cuentas de solo consulta: rechaza cualquier petición que modifique algo.
+# Cerrar sesión sí se permite aunque sea un POST.
 class SoloLecturaMiddleware:
     def __init__(self, get_response):
         self.get_response = get_response

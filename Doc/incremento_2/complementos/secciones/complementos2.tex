@@ -20,6 +20,7 @@ La \cref{fig:seq-estimacion} muestra el recorrido completo de una estimación. E
 
 \begin{figure}[p]
 \centering
+\resizebox{\linewidth}{!}{%
 \begin{tikzpicture}[x=1cm,y=1cm]
   \foreach \x/\n in {0/Superintendente,2.6/Supervisor,5.2/Residente,7.8/Django y\\estimaciones.py,10.6/pdf.py,13.2/PostgreSQL}
     \node[part] at (\x,0) {\n};
@@ -59,7 +60,7 @@ La \cref{fig:seq-estimacion} muestra el recorrido completo de una estimación. E
   \node[font=\sffamily\tiny\bfseries,fill=white,draw=black!50,anchor=north west,inner sep=2pt] at (-0.7,-15.4) {opt};
   \node[font=\sffamily\tiny,anchor=west] at (0.1,-15.67) {[el Administrador corrige una decisión (CU-16 / CU-17)]};
   \node[font=\sffamily\tiny,anchor=west,align=left] at (0.1,-16.3) {cambia el estatus con motivo obligatorio; se registra como validación\\y se avisa por correo al Superintendente, al Supervisor y al Residente};
-\end{tikzpicture}
+\end{tikzpicture}}
 \caption{Secuencia de creación, revisión y PDF de una estimación}\label{fig:seq-estimacion}
 \end{figure}
 

@@ -19,7 +19,7 @@
   {% if formset.non_form_errors %}<div class="mensaje error">{{ formset.non_form_errors }}</div>{% endif %}
   <div class="tabla-edicion">
     <table>
-      <thead><tr><th>Clave</th><th>Capítulo (opcional)</th><th>Descripción</th><th>Unidad</th><th>Cantidad</th><th>Precio unitario</th><th class="num">Importe</th><th></th></tr></thead>
+      <thead><tr><th>Clave</th><th>Capítulo (opcional)</th><th>Descripción</th><th>Unidad</th><th>Cantidad</th><th>Precio unitario</th><th>Tipo</th><th class="num">Importe</th><th></th></tr></thead>
       <tbody id="filas">
         {% for form in formset %}{% include "_concepto_fila.html" %}{% endfor %}
       </tbody>

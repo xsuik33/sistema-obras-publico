@@ -1,4 +1,3 @@
-"""Pruebas de evidencias (fotos y PDF) en el almacenamiento. Corren contra PostgreSQL (ver obras/pruebas_bd.py)."""
 import json
 from datetime import date
 from decimal import Decimal
@@ -25,10 +24,12 @@ MEMORIA = {
 }
 
 
+# Pruebas de evidencias (fotos y PDF) en el almacenamiento.
 def archivo(nombre="foto.jpg", contenido=JPG, tipo="image/jpeg"):
     return SimpleUploadedFile(nombre, contenido, content_type=tipo)
 
 
+# Datos comunes: obra, roles y almacenamiento en una carpeta temporal.
 @override_settings(ADMIN_EMAILS=[], SITE_URL="", STORAGES=MEMORIA, EVIDENCIA_MAX_MB=1, EVIDENCIA_MAX_ARCHIVOS=3)
 class BaseEvidencias(TestCase):
     @classmethod
@@ -65,6 +66,7 @@ class BaseEvidencias(TestCase):
         return self.client.get(reverse("evidencia_ver", args=[self.obra.pk, evidencia.pk]), params)
 
 
+# Subir evidencias: formatos, tamaño, cantidad y permisos.
 class SubidaTests(BaseEvidencias):
     def test_autor_sube_fotos_y_pdf(self):
         reporte = self.diario()
@@ -144,6 +146,7 @@ class SubidaTests(BaseEvidencias):
         self.assertFalse(Evidencia.objects.exists())
 
 
+# Ver y descargar evidencias según los permisos.
 class ConsultaTests(BaseEvidencias):
     def setUp(self):
         self.reporte = self.diario()
@@ -187,6 +190,7 @@ class ConsultaTests(BaseEvidencias):
         self.assertFalse(default_storage.exists(ruta))
 
 
+# Evidencias en reportes mensuales y notas de bitácora.
 class MensualYNotaTests(BaseEvidencias):
     def test_reporte_mensual(self):
         mensual = ReporteMensual.objects.create(obra=self.obra, supervisor=self.supervisor, anio=2026, mes=10,
@@ -223,6 +227,7 @@ class MensualYNotaTests(BaseEvidencias):
         self.assertFalse(Evidencia.objects.exists())
 
 
+# Cliente de Supabase Storage sin conectarse de verdad.
 @override_settings(SUPABASE_URL="https://proyecto.supabase.co", SUPABASE_SERVICE_KEY="clave-prueba",
                    SUPABASE_BUCKET="evidencias", SUPABASE_URL_CADUCIDAD=300)
 class SupabaseStorageTests(SimpleTestCase):

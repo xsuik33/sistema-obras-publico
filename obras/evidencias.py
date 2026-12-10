@@ -1,16 +1,3 @@
-"""
-Evidencias (fotos y PDF) de reportes diarios, reportes mensuales y notas de bitácora.
-
-Reglas:
-  - Ver/descargar: quien puede ver el registro (VER en la obra; un borrador, solo su autor y los administradores).
-  - Subir/quitar: quien puede editar el registro (mismas reglas que «Editar»). En un reporte aprobado o una nota
-    firmada por otros ya no se pueden cambiar.
-  - Si el registro ya tenía decisiones (reporte en revisión o rechazado, nota rechazada), cambiar sus evidencias
-    cuenta como corrección: se reenvía a revisión/firma, igual que al editarlo.
-  - Solo JPG, PNG, WEBP y PDF, reconocidos por su contenido (no por la extensión), de hasta EVIDENCIA_MAX_MB.
-  - Los archivos se guardan en el almacenamiento por defecto (Supabase Storage en producción, ver almacenamiento.py)
-    en obras/<obra>/<tipo>/<registro>/<uuid>.<ext>; la tabla «evidencias» guarda la ruta.
-"""
 import logging
 import uuid
 from pathlib import PurePath
@@ -27,20 +14,24 @@ from .permisos import VER, puede
 
 logger = logging.getLogger(__name__)
 
+# Evidencias (fotos y PDF) de reportes diarios, reportes mensuales y notas de bitácora.
 # tipo de registro en la URL → (modelo, campo de la evidencia)
 PADRES = {
     "diario": (ReporteDiario, "reporte_diario"),
     "mensual": (ReporteMensual, "reporte_mensual"),
     "nota": (NotaBitacora, "nota_bitacora"),
 }
+# Solo JPG, PNG, WEBP y PDF, con el tipo MIME con que se guardan y sirven.
 FORMATOS = {"jpg": "image/jpeg", "png": "image/png", "webp": "image/webp", "pdf": "application/pdf"}
 ACEPTA = ".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf"
 
 
+# «diario», «mensual» o «nota» según el registro.
 def tipo_de(objeto):
     return next(t for t, (modelo, _) in PADRES.items() if isinstance(objeto, modelo))
 
 
+# Busca el registro de la URL dentro de la obra (404 si no existe); con bloquear, lo bloquea para la transacción.
 def registro(obra, tipo, registro_id, bloquear=False):
     if tipo not in PADRES:
         raise ValueError(tipo)
@@ -51,10 +42,12 @@ def registro(obra, tipo, registro_id, bloquear=False):
     return get_object_or_404(consulta, pk=registro_id, obra=obra)
 
 
+# Registro al que pertenece una evidencia.
 def registro_de(evidencia):
     return evidencia.reporte_diario or evidencia.reporte_mensual or evidencia.nota_bitacora
 
 
+# Evidencias de un registro, de la más antigua a la más reciente.
 def de(objeto):
     return Evidencia.objects.filter(**{PADRES[tipo_de(objeto)][1]: objeto}).select_related("usuario_subida") \
         .order_by("fecha_subida")
@@ -64,6 +57,7 @@ def de(objeto):
 # Permisos
 # ---------------------------------------------------------------------------
 
+# Ver o descargar: quien puede ver el registro (VER en la obra; un borrador, solo su autor y los administradores).
 def puede_ver(usuario, obra, objeto):
     if not puede(usuario, obra, VER):
         return False
@@ -72,6 +66,8 @@ def puede_ver(usuario, obra, objeto):
     return reportes.puede_ver(usuario, obra, objeto)
 
 
+# Subir o quitar: quien puede editar el registro (mismas reglas que «Editar»). En un reporte aprobado o en una
+# nota firmada por otros ya no se pueden cambiar.
 def puede_modificar(usuario, obra, objeto):
     if isinstance(objeto, ReporteDiario):
         return reportes.puede_editar(usuario, obra, objeto)
@@ -84,6 +80,7 @@ def puede_modificar(usuario, obra, objeto):
 # Archivos
 # ---------------------------------------------------------------------------
 
+# Reconoce el formato por los primeros bytes (su contenido), no por la extensión; None si no es permitido.
 def _formato(cabecera):
     if cabecera.startswith(b"\xff\xd8\xff"):
         return "jpg"
@@ -111,14 +108,17 @@ def validar(archivo):
     return formato
 
 
+# ¿Se muestra como miniatura?
 def es_imagen(evidencia):
     return (evidencia.tipo or "").startswith("image/")
 
 
+# Nombre con que se descarga: «evidencia-<id corto>.<ext>».
 def nombre_descarga(evidencia):
     return f"evidencia-{str(evidencia.pk)[:8]}{PurePath(evidencia.ruta).suffix}"
 
 
+# Borra archivos del almacenamiento; si alguno falla solo se registra.
 def _borrar_archivos(rutas):
     for ruta in rutas:
         try:
@@ -127,6 +127,7 @@ def _borrar_archivos(rutas):
             logger.exception("No se pudo borrar el archivo %s", ruta)
 
 
+# Borra los archivos solo cuando la transacción se confirma (si se revierte, se quedan).
 def borrar_archivos_al_confirmar(rutas):
     rutas = list(rutas)
     if rutas:
@@ -151,7 +152,10 @@ def _reenviar_si_hay_decisiones(objeto, usuario):
 
 
 def agregar(objeto, archivos, descripcion, usuario):
-    """Valida todos, sube los archivos y registra las evidencias. Devuelve (evidencias, reenviado)."""
+    """
+    Valida todos, sube los archivos y registra las evidencias. Devuelve (evidencias, reenviado).
+    Se guardan en obras/<obra>/<tipo>/<registro>/<uuid>.<ext>; la tabla «evidencias» guarda la ruta.
+    """
     if not archivos:
         raise ValidationError("Elige al menos un archivo.")
     if len(archivos) > settings.EVIDENCIA_MAX_ARCHIVOS:
@@ -175,6 +179,7 @@ def agregar(objeto, archivos, descripcion, usuario):
     return nuevas, reenviado
 
 
+# Quita una evidencia; si el registro ya tenía decisiones, vuelve a revisión o a firma.
 def quitar(evidencia, usuario):
     objeto = registro_de(evidencia)
     ruta = evidencia.ruta

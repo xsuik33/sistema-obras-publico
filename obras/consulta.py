@@ -1,21 +1,3 @@
-"""
-Consulta del expediente de una obra (CU-12).
-
-Flujo:
-  1. El usuario busca la obra por nombre, identificador (inicio del ID o número de contrato) o estado.
-  2. Se muestran las obras que coinciden (solo las suyas; 2a: si no hay, se avisa).
-  3-4. Al elegir una, se muestra su expediente: avance físico y financiero (programado contra real), contrato,
-       catálogo, estimaciones, reportes, bitácora y documentos.
-  4a. Lo que el rol no puede ver se oculta: los borradores ajenos de reportes no aparecen (ni en conteos).
-  4b. Si una sección falla al cargar, se muestra un aviso en esa sección y se puede reintentar; el resto sigue.
-Solo consulta: nada aquí modifica datos.
-
-Estado de la obra (se deriva de sus fechas oficiales):
-  Por iniciar   la fecha de inicio aún no llega
-  En ejecución  ya inició y no ha llegado la fecha de fin (o no tiene fecha de fin)
-  Concluida     ya pasó la fecha de fin
-  Sin fechas    no tiene fecha de inicio
-"""
 import logging
 import re
 from decimal import ROUND_HALF_UP, Decimal
@@ -32,16 +14,22 @@ from .permisos import es_administrador, obras_de
 
 logger = logging.getLogger(__name__)
 
+# Consulta del expediente de una obra (CU-12). Solo consulta: nada aquí modifica datos.
+
+# Estado de la obra, derivado de sus fechas oficiales (ver estado_obra).
 POR_INICIAR, EN_EJECUCION, CONCLUIDA, SIN_FECHAS = "Por iniciar", "En ejecución", "Concluida", "Sin fechas"
 ESTADOS = (EN_EJECUCION, POR_INICIAR, CONCLUIDA, SIN_FECHAS)
 CENTAVOS = Decimal("0.01")
-RECIENTES = 5
+RECIENTES = 5  # cuántos registros recientes se muestran en cada sección
 
 
+# Fecha de hoy en hora de México.
 def hoy():
     return timezone.localdate()
 
 
+# Por iniciar: la fecha de inicio aún no llega. En ejecución: ya inició y no ha llegado la fecha de fin (o no
+# tiene). Concluida: ya pasó la fecha de fin. Sin fechas: no tiene fecha de inicio.
 def estado_obra(obra, fecha=None):
     fecha = fecha or hoy()
     if not obra.fecha_inicio_oficial:
@@ -53,6 +41,7 @@ def estado_obra(obra, fecha=None):
     return EN_EJECUCION
 
 
+# El mismo cálculo de estado_obra, como filtro de la base de datos.
 def _filtro_estado(estado, fecha):
     if estado == SIN_FECHAS:
         return Q(fecha_inicio_oficial__isnull=True)
@@ -66,7 +55,10 @@ def _filtro_estado(estado, fecha):
 
 
 def buscar(usuario, texto="", estado=""):
-    """Obras del usuario que coinciden con el texto (nombre, ubicación, contrato, contratista o ID) y el estado."""
+    """
+    Pasos 1 y 2: obras del usuario (solo las suyas) que coinciden con el texto (nombre, ubicación, contrato,
+    contratista o ID) y el estado. Si no hay ninguna, la vista avisa (flujo 2a).
+    """
     consulta = obras_de(usuario)
     texto = (texto or "").strip()
     if texto:
@@ -81,6 +73,7 @@ def buscar(usuario, texto="", estado=""):
     return consulta.distinct().order_by("nombre")
 
 
+# ID corto de la obra que se muestra y se puede buscar (primeros 8 caracteres).
 def identificador(obra):
     return str(obra.pk)[:8].upper()
 
@@ -89,14 +82,17 @@ def identificador(obra):
 # Avance físico y financiero
 # ---------------------------------------------------------------------------
 
+# Redondea a centavos.
 def _q(valor):
     return Decimal(valor).quantize(CENTAVOS, ROUND_HALF_UP)
 
 
+# Porcentaje redondeado, o None si el total es cero.
 def _pct(parte, total):
     return _q(Decimal(parte) * 100 / Decimal(total)) if total else None
 
 
+# Puntos del programa de obra para la gráfica; si el programa empieza después del inicio, se agrega el 0 %.
 def serie_programada(obra):
     puntos = list(ProgramaObra.objects.filter(obra=obra).order_by("fecha")
                   .values_list("fecha", "avance_programado_porcentaje"))
@@ -139,12 +135,14 @@ def avance(obra, contrato=None, fecha=None):
     return datos
 
 
+# Clase CSS para colorear la desviación (atraso, adelanto o a tiempo).
 def clase_desviacion(dif):
     if dif is None:
         return ""
     return "atraso" if dif < 0 else "adelanto" if dif > 0 else "tiempo"
 
 
+# Texto de la desviación en puntos porcentuales.
 def texto_desviacion(dif):
     if dif is None:
         return "Sin datos suficientes"
@@ -166,16 +164,19 @@ def grafica(datos):
 # ---------------------------------------------------------------------------
 
 def _visibles(usuario, obra, consulta):
-    """Oculta los borradores ajenos de reportes (diarios o mensuales) a quien no es administrador."""
+    """Flujo 4a: oculta los borradores ajenos de reportes (diarios o mensuales) a quien no es administrador."""
     if es_administrador(usuario, obra):
         return consulta
     return consulta.exclude(Q(estatus__nombre=reportes.BORRADOR) & ~Q(supervisor=usuario))
 
 
+# {valor: cuántos} para mostrar conteos por estatus.
 def _conteo(consulta, campo):
     return dict(consulta.values_list(campo).annotate(n=Count("pk")).order_by())
 
 
+# Secciones del expediente (pasos 3 y 4). Cada una recibe la obra y el usuario y devuelve sus datos.
+# Contrato con sus anticipos.
 def _contrato(obra, **_):
     contrato = Contrato.objects.filter(obra=obra).first()
     if not contrato:
@@ -183,6 +184,7 @@ def _contrato(obra, **_):
     return {"c": contrato, "anticipos": list(contrato.anticipo_set.order_by("fecha_programada", "fecha_registro"))}
 
 
+# Catálogo de conceptos: total e importe por capítulo.
 def _catalogo(obra, **_):
     conceptos = CatalogoConcepto.objects.filter(obra=obra)
     total = conceptos.aggregate(n=Count("pk"), importe=Sum("importe_contratado"))
@@ -191,6 +193,7 @@ def _catalogo(obra, **_):
     return {"n": total["n"], "importe": total["importe"] or Decimal(0), "capitulos": capitulos}
 
 
+# Estimaciones; las que están en borrador solo las ve su autor o un administrador.
 def _estimaciones(obra, usuario, **_):
     consulta = Estimacion.objects.filter(contrato__obra=obra)
     if not es_administrador(usuario, obra):
@@ -199,6 +202,7 @@ def _estimaciones(obra, usuario, **_):
     return {"lista": lista, "conteo": _conteo(consulta, "estatus__nombre")}
 
 
+# Reportes diarios: total, conteo por estatus y los más recientes.
 def _diarios(obra, usuario, **_):
     consulta = _visibles(usuario, obra, ReporteDiario.objects.filter(obra=obra))
     recientes = consulta.select_related("supervisor", "estatus", "obra").order_by("-fecha_reporte")[:RECIENTES]
@@ -206,6 +210,7 @@ def _diarios(obra, usuario, **_):
             "recientes": [(r, reportes.estado_legible(r)) for r in recientes]}
 
 
+# Reportes mensuales: total, conteo por estatus y los más recientes.
 def _mensuales(obra, usuario, **_):
     consulta = _visibles(usuario, obra, ReporteMensual.objects.filter(obra=obra))
     recientes = consulta.select_related("supervisor", "estatus", "obra").order_by("-anio", "-mes")[:RECIENTES]
@@ -213,12 +218,14 @@ def _mensuales(obra, usuario, **_):
             "recientes": [(r, mensuales.nombre_mes(r)) for r in recientes]}
 
 
+# Notas de bitácora: total, conteo por estado de firma y las más recientes.
 def _bitacora(obra, **_):
     consulta = NotaBitacora.objects.filter(obra=obra)
     recientes = consulta.select_related("tipo", "usuario_creador").order_by("-folio")[:RECIENTES]
     return {"n": consulta.count(), "conteo": _conteo(consulta, "estado_firma"), "recientes": list(recientes)}
 
 
+# Documentos del repositorio; los de una estimación en borrador ajena se ocultan.
 def _documentos(obra, usuario, **_):
     consulta = Documento.objects.filter(obra=obra)
     if not es_administrador(usuario, obra):
@@ -232,6 +239,7 @@ SECCIONES = {
 }
 
 
+# Flujo 4b: carga una sección y, si falla, deja un aviso solo en esa sección; el resto del expediente sigue.
 def _seccion(nombre, funcion, **kwargs):
     try:
         return {"ok": True, "datos": funcion(**kwargs)}
@@ -240,6 +248,7 @@ def _seccion(nombre, funcion, **kwargs):
         return {"ok": False, "datos": None}
 
 
+# Arma el expediente completo: todas las secciones más el avance físico y financiero.
 def expediente(usuario, obra):
     secciones = {nombre: _seccion(nombre, f, obra=obra, usuario=usuario) for nombre, f in SECCIONES.items()}
     contrato = (secciones["contrato"]["datos"] or {}).get("c")

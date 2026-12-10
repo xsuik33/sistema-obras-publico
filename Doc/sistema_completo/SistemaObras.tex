@@ -1,0 +1,95 @@
+% Documentación completa del Sistema de Obras: incrementos 1, 2 y 3 y código fuente · versión formal.
+% Compilar: latexmk -pdf SistemaObras.tex
+\documentclass[11pt,letterpaper,oneside]{report}
+\input{../incremento_3/especificacion/preambulo}
+\usepackage{import}
+\usepackage{etoolbox}
+\usepackage{listings}
+\graphicspath{{../latex/figuras/}}
+
+% Encabezado según la parte del documento.
+\newcommand{\parteactual}{Documentación completa}
+\fancyhead[L]{\sffamily\footnotesize\color{gristexto}Sistema de Obras · \parteactual}
+
+% Índice: más espacio para los números, porque los capítulos pasan de 9 al juntar los tres incrementos.
+\makeatletter
+\titlecontents{chapter}[2.1em]{\addvspace{0.7em}\sffamily\bfseries}{\contentslabel{2.1em}}{\hspace*{-2.1em}}{\hfill\contentspage}
+\renewcommand*\@pnumwidth{2.2em}
+\renewcommand*\@tocrmarg{3em}
+\renewcommand*\l@section{\@dottedtocline{1}{2.1em}{2.9em}}
+\renewcommand*\l@subsection{\@dottedtocline{2}{5.0em}{3.7em}}
+\makeatother
+
+% Portada de cada parte.
+\titleformat{\part}[display]{\centering\sffamily\bfseries\Huge\color{guinda}}
+  {\large\color{gristexto}\MakeUppercase{\partname}~\thepart}{0.6em}{}[\vspace{0.4em}{\color{guinda}\titlerule[1.2pt]}]
+
+% Cada documento de un incremento se carga dentro de un grupo, para que sus macros no choquen con las de los
+% demás. Sus etiquetas llevan un prefijo propio (lo agrega preparar.py en la copia de fuentes/).
+\newcommand{\documento}[2]{% carpeta, archivo
+  \begingroup\subimport{#1}{#2}\endgroup}
+
+% Código fuente: los acentos y símbolos del texto se escriben con literate porque listings no maneja UTF-8.
+\definecolor{codfondo}{HTML}{F7F6F3}
+\definecolor{codcomentario}{HTML}{127A3E}
+\definecolor{codcadena}{HTML}{8A5A00}
+\lstset{
+  basicstyle=\ttfamily\scriptsize, columns=fullflexible, keepspaces=true, breaklines=true,
+  breakatwhitespace=false, postbreak=\mbox{\textcolor{gristexto}{$\hookrightarrow$}\space},
+  numbers=left, numberstyle=\tiny\color{gristexto}, numbersep=6pt, frame=l, framerule=0.6pt,
+  rulecolor=\color{guinda}, backgroundcolor=\color{codfondo}, xleftmargin=1.6em, showstringspaces=false,
+  keywordstyle=\color{guinda}\bfseries, commentstyle=\color{codcomentario}\itshape,
+  stringstyle=\color{codcadena}, tabsize=4, upquote=true, extendedchars=true, inputencoding=utf8,
+  literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1 {ñ}{{\~n}}1
+           {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1 {Ñ}{{\~N}}1
+           {«}{{\guillemotleft}}1 {»}{{\guillemotright}}1 {·}{{\textperiodcentered}}1
+           {—}{{---}}1 {–}{{--}}1 {−}{{-}}1 {→}{{$\rightarrow$}}1 {…}{{\ldots}}1 {×}{{$\times$}}1
+           {¿}{{?`}}1 {°}{{\textdegree}}1 {º}{{\textordmasculine}}1 {³}{{\textthreesuperior}}1
+           {²}{{\texttwosuperior}}1 {•}{{\textbullet}}1,
+}
+
+\begin{document}
+\input{portada}
+\pagenumbering{roman}
+\tableofcontents
+\clearpage
+\pagenumbering{arabic}
+
+\chapter*{Presentación}\addcontentsline{toc}{chapter}{Presentación}
+\markboth{Presentación}{Presentación}
+Este documento reúne en un solo volumen la documentación del Sistema Web para la Administración, Supervisión y Seguimiento de Obras Públicas, desarrollado en tres incrementos. Cada parte corresponde a un incremento y conserva sus documentos en el orden en que se entregaron: primero la especificación, con el alcance, los roles, la base de datos, los casos de uso y la interfaz; después los complementos, con el despliegue, las secuencias, las pruebas y el cronograma; y, a partir del segundo incremento, la prueba completa que recorre el sistema en el sitio publicado.
+
+La tercera parte incluye además la documentación de pruebas de los casos de uso del Administrador (CU-13 a CU-17), cuyos casos de prueba se derivan de los flujos principal y alternativos de cada caso de uso. La cuarta parte contiene el código fuente completo del sistema, del servicio de e.firma, de las pruebas automáticas y de los scripts de la base de datos, comentado de modo que cada nota explica la parte del código a la que precede.
+
+% ---------------------------------------------------------------------------
+\renewcommand{\parteactual}{Primer incremento}
+\part{Primer incremento}
+\documento{fuentes/i1/}{secciones/contenido}
+\documento{fuentes/i1/}{secciones/bocetos}
+\documento{fuentes/i1c/}{secciones/despliegue_secuencia}
+\documento{fuentes/i1c/}{secciones/pruebas_cronograma}
+
+% ---------------------------------------------------------------------------
+\renewcommand{\parteactual}{Segundo incremento}
+\part{Segundo incremento}
+\documento{fuentes/i2/}{secciones/contenido}
+\documento{fuentes/i2/}{secciones/bocetos}
+\documento{fuentes/i2c/}{secciones/complementos2}
+\documento{fuentes/i2p/}{secciones/prueba}
+
+% ---------------------------------------------------------------------------
+\renewcommand{\parteactual}{Tercer incremento}
+\part{Tercer incremento}
+\documento{fuentes/i3/}{secciones/contenido}
+\documento{fuentes/i3/}{secciones/bocetos}
+\documento{fuentes/i3c/}{secciones/complementos3}
+\documento{fuentes/i3p/}{secciones/prueba}
+\documento{fuentes/pa/}{secciones/pruebas}
+
+% ---------------------------------------------------------------------------
+\renewcommand{\parteactual}{Código fuente}
+\part{Código fuente}
+\chapter{Código fuente del sistema}\label{cap:codigo}
+El código se presenta por módulos. Cada archivo conserva los comentarios que explican sus partes: qué hace cada función, a qué caso de uso o flujo corresponde y qué regla de la Ley de Obras Públicas o de su Reglamento aplica cuando es el caso. Las plantillas HTML no se incluyen porque solo contienen la presentación de las pantallas, ya descrita en los bocetos de interfaz de cada incremento.
+\input{codigo}
+\end{document}

@@ -60,17 +60,19 @@ Las estimaciones se validan en dos etapas sucesivas (\cref{fig:estados-estimacio
 \begin{itemize}
   \item Solo puede haber una estimación abierta (no aprobada) por contrato, para que los acumulados y las retenciones cuadren.
   \item Mientras está \estatus{Pendiente} o \estatus{En revisión}, sus volúmenes y documentos no se modifican.
-  \item \estatus{Con observaciones} regresa la estimación al Superintendente sin que cuente como rechazo; ambos casos exigen comentario.
+  \item El Supervisor y el Residente solo aprueban o rechazan; el rechazo exige comentario y regresa la estimación al Superintendente.
   \item Al reenviarla, las decisiones previas se reinician y queda constancia en el historial.
+  \item Cada concepto del catálogo es normal (del contrato), adicional o extraordinario, y cada estimación usa solo conceptos de su mismo tipo: al guardar se descartan las cantidades de otro tipo y no se puede enviar una estimación que tenga alguno (CU-19).
+  \item Una vez que el catálogo está en uso, los conceptos del contrato ya no se modifican, pero se pueden agregar conceptos adicionales y extraordinarios conforme surgen en la obra.
 \end{itemize}
 
 \section{Cálculos de la estimación}
 Sean $I$ el importe de los trabajos del periodo, $a$, $t$ y $r$ los porcentajes de anticipo, IVA y retención por derechos del contrato, $R_{\text{atr}}$ la retención por atraso y $D$ la devolución de retenciones anteriores. Entonces:
 \begin{align*}
-I &= \textstyle\sum_{i} q_i \, p_i & &\text{(cantidad ejecutada por precio unitario de cada concepto)}\\
-A &= I \cdot a & &\text{amortización del anticipo (\reg, art.~143)}\\
+I &= \textstyle\sum_{i} q_i \, p_i && \text{\small cantidad ejecutada por precio unitario}\\
+A &= I \cdot a && \text{\small amortización del anticipo (Reglamento, art.~143)}\\
 \mathit{IVA} &= (I - A)\cdot t\\
-R_{\text{der}} &= I \cdot r & &\text{retención por derechos (\reg, art.~128)}\\
+R_{\text{der}} &= I \cdot r && \text{\small retención por derechos (Reglamento, art.~128)}\\
 \text{Neto} &= I - A + \mathit{IVA} - R_{\text{der}} - R_{\text{atr}} + D
 \end{align*}
 Los totales los calcula la base de datos con disparadores, de modo que no pueden quedar inconsistentes con los renglones.
@@ -95,7 +97,7 @@ Contrato de \$1{,}000{,}000.00 con anticipo de 30\,\%, IVA de 16\,\% y retenció
 
 \section{Plazos de las estimaciones}
 \begin{itemize}
-  \item El periodo de una estimación no puede ser mayor a un mes ni traslaparse con el anterior (\ley, art.~54).
+  \item El periodo de una estimación puede ser de cualquier duración, pero una estimación normal no puede traslaparse con otra normal; las adicionales y extraordinarias sí.
   \item El sistema muestra si se presentó dentro de los 6 días naturales siguientes al corte y cuántos días quedan de los 15 de revisión; al vencer avisa, pero no la autoriza de forma automática.
 \end{itemize}
 

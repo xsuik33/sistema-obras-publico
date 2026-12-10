@@ -1,6 +1,6 @@
 \section{Plan de incrementos}
 
-El desarrollo se divide en tres incrementos que se apoyan en la misma base: la base de datos completa en PostgreSQL, el inicio de sesión con roles por obra y el despliegue en Render y Supabase. Cada incremento agrega módulos sobre lo anterior sin cambiar lo que ya funciona, como muestra la \cref{fig:incrementos}. El primero, que es el que describe este documento, deja operando el trabajo diario de la obra; el segundo agrega la parte financiera, que depende del catálogo y de los reportes aprobados del primero; y el tercero completa el expediente con documentos, evidencias y la consulta para los directivos.
+El desarrollo se divide en tres incrementos que se apoyan en la misma base: la base de datos completa en PostgreSQL, el inicio de sesión con roles por obra y el despliegue en Render y Supabase. Cada incremento agrega módulos sobre lo anterior sin cambiar lo que ya funciona, como muestra la \cref{fig:incrementos}. El primero, que es el que describe este documento, deja operando el trabajo diario de la obra; el segundo agrega la parte financiera, que depende del catálogo y de los reportes aprobados del primero; y el tercero completa el expediente con documentos, evidencias y la consulta para los directivos, además del catálogo de personal y maquinaria (CU-18) y de los conceptos adicionales y extraordinarios (CU-19).
 
 \begin{figure}[h]
 \centering
@@ -26,7 +26,7 @@ El desarrollo se divide en tres incrementos que se apoyan en la misma base: la b
   \node[inc=verdeok] (i3) at (9.8,-0.3) {};
   \node[tit=verdeok,anchor=north] at ([yshift=-6pt]i3.north) {Incremento 3};
   \node[sub,anchor=north] at ([yshift=-22pt]i3.north) {Expediente y consulta};
-  \foreach \t [count=\k] in {CU-11 Documentos,Evidencias (Storage),CU-12 Expediente,Historial de la obra}
+  \foreach \t [count=\k] in {CU-11 Documentos,Evidencias (Storage),CU-12 Expediente,Historial de la obra,CU-18 Personal y maquinaria,CU-19 Conceptos adicionales}
     \node[mod] at (9.8,2.0-0.6*\k) {\t};
   \draw[flecha] (i1.east) -- (i2.west);
   \draw[flecha] (i2.east) -- (i3.west);

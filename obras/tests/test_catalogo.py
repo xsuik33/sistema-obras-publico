@@ -1,4 +1,3 @@
-"""CU-01: catálogo de conceptos con unidades de una lista y botón de borrar."""
 from decimal import Decimal
 
 from django.test import TestCase, override_settings
@@ -7,6 +6,7 @@ from django.urls import reverse
 from obras.models import CatalogoConcepto, Contrato, Obra, Rol, UnidadMedida, Usuario, UsuarioProyectoRol
 
 
+# CU-01: catálogo de conceptos con unidades de una lista y botón de borrar.
 @override_settings(ADMIN_EMAILS=["admin@obras.test"], SITE_URL="")
 class CatalogoTests(TestCase):
     @classmethod

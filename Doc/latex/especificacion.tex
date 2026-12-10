@@ -124,6 +124,9 @@ Requerimientos relacionados & #9\\\hline
 % Encabezado de tabla de diccionario de datos
 \newcommand{\tablabd}[2]{\subsection*{\cod{#1}}\nota{#2}\par}
 
+% Índice: espacio para números de dos cifras (10.1, 6.10...).
+\makeatletter\renewcommand*\l@section{\@dottedtocline{1}{1.5em}{3.0em}}\renewcommand*\l@figure{\@dottedtocline{1}{1.5em}{2.8em}}\let\l@table\l@figure\makeatother
+\titlecontents{chapter}[2.1em]{\addvspace{0.7em}\sffamily\bfseries}{\contentslabel{2.1em}}{\hspace*{-2.1em}}{\hfill\contentspage}
 \begin{document}
 
 % ======================================================================

@@ -1,5 +1,3 @@
-"""Pruebas de los ajustes al documento de especificación: atraso crítico en días y notas vinculadas (CU-03)
-y módulo de validaciones del administrador con motivo obligatorio (CU-14, CU-15)."""
 from datetime import date
 from decimal import Decimal
 
@@ -15,6 +13,8 @@ from obras.models import (
 RES, SINT = reportes.ROL_RESIDENTE, reportes.ROL_SUPERINTENDENTE
 
 
+# Pruebas de los ajustes al documento de especificación: atraso crítico en días y notas vinculadas (CU-03)
+# y módulo de validaciones del administrador con motivo obligatorio (CU-14, CU-15).
 @override_settings(ADMIN_EMAILS=["admin@obras.test"], SITE_URL="")
 class Base(TestCase):
     @classmethod
@@ -41,6 +41,7 @@ class Base(TestCase):
         return self.client.post(reverse("reporte_nuevo", args=[self.obra.pk]), datos)
 
 
+# Días de atraso contra el programa y cuándo el atraso es crítico.
 class AtrasoTests(Base):
     def test_dias_de_atraso(self):
         self.assertEqual(reportes.dias_atraso(self.obra, date(2026, 1, 21), Decimal("15")), 5)
@@ -74,6 +75,7 @@ class AtrasoTests(Base):
         self.assertIsNone(reporte.atraso_solicitud)
 
 
+# Notas de bitácora relacionadas con el reporte diario.
 class NotasVinculadasTests(Base):
     def test_vincular_notas_de_la_obra(self):
         self.client.force_login(self.supervisor)
@@ -91,6 +93,7 @@ class NotasVinculadasTests(Base):
         self.assertContains(detalle, reverse("nota_detalle", args=[self.obra.pk, nota.pk]))
 
 
+# Pantalla de Validaciones del Administrador con motivo obligatorio (CU-14, CU-15).
 class ValidacionesTests(Base):
     def setUp(self):
         self.nuevo("20")
@@ -147,6 +150,7 @@ class ValidacionesTests(Base):
         self.assertEqual(len(self.client.get(reverse("pendientes")).context["revisar"]), 0)
 
 
+# El estatus se recalcula después de un cambio del Administrador.
 class RecalcularValidacionesTests(Base):
     def test_en_revision_con_residente_aprobado_queda_aprobado(self):
         from io import StringIO
@@ -175,6 +179,7 @@ class RecalcularValidacionesTests(Base):
         self.assertIn("Actualizados: 1", salida.getvalue())
 
 
+# No se reporta un día que aún no llega.
 class FechaFuturaTests(Base):
     def test_no_se_reporta_un_dia_que_aun_no_llega(self):
         from datetime import timedelta

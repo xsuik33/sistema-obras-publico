@@ -24,12 +24,12 @@ Los requerimientos no funcionales establecen las características de calidad, re
 \subsubsection{Seguridad}
 \rnf{RNF-11}{Autenticación}{Se requiere iniciar sesión para acceder a las funciones restringidas.\cumple{autenticación de Django con contraseñas almacenadas como hash.}}
 \rnf{RNF-12}{Control de acceso}{El acceso a funciones e información se restringe por rol y permisos.\cumple{cada vista verifica el permiso del rol en la obra; un usuario sin rol en la obra no la ve.}}
-\rnf{RNF-13}{Gestión de sesiones}{Se evita el acceso no autorizado cuando una sesión expira o se cierra.\cumple{sesiones de Django con cookies seguras en producción y protección CSRF.}}
+\rnf{RNF-13}{Gestión de sesiones}{Se evita el acceso no autorizado cuando una sesión expira o se cierra.\cumple{parcial: sesiones de Django con cookies seguras en producción y protección CSRF; la sesión no caduca por inactividad (dura dos semanas).}}
 
 \subsubsection{Eficiencia}
 \rnf{RNF-16}{Uso eficiente de recursos}{Se evitan procesos que consuman memoria, almacenamiento, procesamiento o ancho de banda en exceso.\cumple{límites de tamaño en archivos (10\,MB evidencias, 20\,MB documentos) y cálculos de totales en la base de datos.}}
 \rnf{RNF-17}{Optimización de recursos}{Las consultas, el almacenamiento y la transferencia de información están optimizados.\cumple{archivos estáticos comprimidos y consultas con \cod{select\_related}.}}
-\rnf{RNF-18}{Operación con conectividad limitada}{Si forma parte del alcance definitivo, el sistema almacenará temporalmente la información de supervisión sin conexión para sincronizarla después.\cumple{fuera del alcance de esta versión; los borradores permiten capturar por partes.}}
+\rnf{RNF-18}{Operación con conectividad limitada}{Si forma parte del alcance definitivo, el sistema almacenará temporalmente la información de supervisión sin conexión para sincronizarla después.\cumple{no implementado: fuera del alcance de esta versión; los borradores permiten capturar por partes.}}
 
 \subsection{Requerimientos de la organización}
 \subsubsection{Ambientales}
@@ -40,24 +40,24 @@ Los requerimientos no funcionales establecen las características de calidad, re
 \subsubsection{Operacionales}
 \rnf{RNF-22}{Gestión de usuarios}{La creación, modificación, desactivación y asignación de roles la realiza exclusivamente el Administrador.\cumple{módulo de cuentas restringido a administradores (CU-13).}}
 \rnf{RNF-23}{Administración de permisos}{Los permisos se asocian a los roles del sistema: Superintendente, Supervisor, Residente, Directivo y Administrador.\cumple{\cref{tab:permisos}.}}
-\rnf{RNF-24}{Respaldo de información}{Existen mecanismos de respaldo según las políticas de operación.\cumple{respaldos de la base de datos administrada en Supabase.}}
+\rnf{RNF-24}{Respaldo de información}{Existen mecanismos de respaldo según las políticas de operación.\cumple{parcial: depende de los respaldos de Supabase; en el plan gratuito no hay respaldos automáticos descargables, por lo que conviene exportar la base de datos periódicamente.}}
 \rnf{RNF-25}{Auditoría}{Las operaciones relevantes conservan información suficiente para su revisión.\cumple{historial de validaciones, firmas, cuentas y de cada obra (quién, cuándo y qué).}}
 
 \subsubsection{Desarrollo}
 \rnf{RNF-26}{Arquitectura modular}{Los componentes principales están separados para facilitar el mantenimiento.\cumple{reglas de negocio por módulo, separadas de las vistas (\cref{cap:arquitectura}).}}
-\rnf{RNF-27}{Mantenibilidad}{El código está organizado y documentado.\cumple{cada módulo documenta sus reglas en su encabezado.}}
+\rnf{RNF-27}{Mantenibilidad}{El código está organizado y documentado.\cumple{cada función, clase y regla lleva un comentario junto al código que explica qué hace y a qué caso de uso corresponde.}}
 \rnf{RNF-28}{Control de versiones}{El código y los artefactos se gestionan con control de versiones.\cumple{repositorios Git en GitHub.}}
-\rnf{RNF-29}{Pruebas}{Los módulos se someten a pruebas que verifican los requerimientos.\cumple{pruebas automatizadas contra PostgreSQL y recorrido de pruebas con cuentas reales por rol.}}
+\rnf{RNF-29}{Pruebas}{Los módulos se someten a pruebas que verifican los requerimientos.\cumple{237 pruebas automatizadas contra PostgreSQL, recorridos de prueba con cuentas reales por rol y casos de prueba de los flujos de cada caso de uso del Administrador.}}
 \rnf{RNF-30}{Documentación técnica}{Hay documentación para instalar, configurar, mantener y evolucionar el sistema.\cumple{este documento, el archivo README y los scripts SQL comentados.}}
 
 \subsection{Requerimientos externos, regulatorios y normativos}
 \rnf{RNF-31}{Cumplimiento del marco jurídico}{El diseño considera las disposiciones legales aplicables a la ejecución, supervisión y seguimiento de obras públicas.\cumple{\cref{tab:articulos}.}}
 \rnf{RNF-32}{Ley de Obras Públicas}{La administración y el seguimiento de las obras consideran la \ley.}
 \rnf{RNF-33}{Reglamento aplicable}{La ejecución, supervisión, documentación y seguimiento consideran el \reg\ y demás ordenamientos.}
-\rnf{RNF-34}{Protección de información}{Los datos personales se tratan conforme a la legislación de protección de datos personales.\cumple{solo se guardan nombre, apellidos, correo y rol.}}
+\rnf{RNF-34}{Protección de información}{Los datos personales se tratan conforme a la legislación de protección de datos personales.\cumple{parcial: solo se guardan nombre, apellidos, correo y rol; falta publicar un aviso de privacidad.}}
 \rnf{RNF-35}{Normas aplicables}{Se consideran las normas técnicas y administrativas aplicables a los procesos soportados.}
 \rnf{RNF-36}{Calidad del software}{El desarrollo y la evaluación consideran criterios reconocidos de calidad.}
-\rnf{RNF-37}{ISO/IEC 25010}{Se toma como referencia el modelo de calidad del producto ISO/IEC 25010, del que derivan los requerimientos RNF-38 a RNF-45.}
+\rnf{RNF-37}{ISO/IEC 25010}{Se toma como referencia el modelo de calidad del producto ISO/IEC 25010, del que derivan los requerimientos RNF-38 a RNF-45.\cumple{parcial: se usa como referencia de diseño; no se ha hecho una evaluación formal contra el modelo.}}
 \rnf{RNF-38}{Adecuación funcional}{El sistema ofrece las funciones necesarias para administrar, supervisar y dar seguimiento a las obras.}
 \rnf{RNF-39}{Eficiencia del desempeño}{El sistema usa adecuadamente los recursos y responde acorde con las operaciones.}
 \rnf{RNF-40}{Compatibilidad}{El sistema es compatible con los navegadores y dispositivos definidos para el proyecto.}
@@ -74,7 +74,7 @@ Un requerimiento funcional describe una función que el sistema debe realizar: q
 \newcommand{\parcial}{\textcolor{ambar}{\sffamily\bfseries Parcial}}
 \newcommand{\fuera}{\textcolor{gristexto}{\sffamily\bfseries Fuera de alcance}}
 
-\begin{xltabular}{\linewidth}{@{}>{\sffamily\bfseries\small\color{guinda}}p{1.3cm}>{\small}X>{\small}p{2.1cm}>{\small}p{2.2cm}@{}}
+\begin{xltabular}{\linewidth}{@{}>{\sffamily\bfseries\small\color{guinda}}p{1.3cm}>{\small}X>{\small\raggedright\arraybackslash}p{2.5cm}>{\small\raggedright\arraybackslash}p{2.8cm}@{}}
 \caption{Requerimientos funcionales, casos de uso y estado}\label{tab:rf}\\
 \toprule
 \normalfont\sffamily\bfseries ID & \sffamily\bfseries Requerimiento & \sffamily\bfseries Casos de uso & \sffamily\bfseries Estado\\\midrule\endfirsthead
@@ -99,11 +99,13 @@ RF-15 & \textbf{Revisar estimaciones}: el Supervisor y el Residente consultan co
 RF-16 & \textbf{Registrar reportes de obra} diarios y mensuales con documentos o evidencias. & CU-03, CU-04 & \hecho\\
 RF-17 & \textbf{Consultar reportes} por obra, fecha y estado; si no hay resultados, se informa. & CU-06, CU-07, CU-12 & \hecho\\
 RF-18 & \textbf{Generar tableros de control} con avance físico y financiero, programado y real, y sus diferencias. & CU-12 & \hecho\\
-RF-19 & \textbf{Generar reportes de información} de la obra. & CU-03, CU-04 & \parcial\ (PDF de reportes)\\
-RF-20 & \textbf{Buscar información de una obra} por nombre, identificador, contrato, fecha, tipo de documento o concepto. & CU-11, CU-12 & \parcial\\
+RF-19 & \textbf{Generar reportes de información} de la obra. & CU-03, CU-04, CU-12 & \parcial: PDF de reportes, notas, estimaciones y expediente; no hay reportes a la medida ni exportación a hoja de cálculo.\\
+RF-20 & \textbf{Buscar información de una obra} por nombre, identificador, contrato, fecha, tipo de documento o concepto. & CU-11, CU-12 & \parcial: obras por nombre, identificador, contrato, contratista o estado, y documentos por categoría o nombre; no hay búsqueda general por concepto o fecha.\\
 RF-21 & \textbf{Consultar el expediente} integrado de la obra, solo con la información permitida al usuario. & CU-12 & \hecho\\
 RF-22 & \textbf{Registrar evidencias} (fotografías y PDF) asociadas a reportes y notas de bitácora. & CU-03, CU-04, CU-09 & \hecho\\
 RF-23 & \textbf{Administrar usuarios}: registrar, modificar, consultar, desactivar y asignar roles. & CU-13 & \hecho\\
 RF-24 & \textbf{Administrar permisos de acceso} por rol y por obra. & CU-13 & \hecho\\
-RF-25 & \textbf{Consultar el historial} de acciones y modificaciones sobre la información de las obras. & CU-11, CU-14 a CU-17 & \parcial\\
+RF-25 & \textbf{Consultar el historial} de acciones y modificaciones sobre la información de las obras. & CU-11, CU-14 a CU-17 & \parcial: registra obra, contrato, anticipos, documentos, cuentas, validaciones y firmas; las ediciones de reportes y notas no aparecen en el historial de la obra.\\
+RF-26 & \textbf{Administrar el catálogo de personal y maquinaria} de la institución y registrar en cada reporte diario el personal y la maquinaria que participaron. & CU-18 & \hecho\\
+RF-27 & \textbf{Clasificar los conceptos} en normales, adicionales y extraordinarios, agregar adicionales y extraordinarios con el catálogo en uso y limitar cada estimación a los conceptos de su tipo. & CU-19 & \hecho\\
 \end{xltabular}

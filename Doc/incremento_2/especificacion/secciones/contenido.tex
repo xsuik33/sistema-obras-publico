@@ -65,7 +65,7 @@ Cada estimación lleva una carátula con los datos generales del contrato y los 
 
 \section{Plan de incrementos}
 
-La \cref{fig:incrementos2} muestra dónde queda este incremento dentro del plan. El primero está entregado y sigue funcionando sin cambios; el segundo se apoya en él, porque una estimación necesita el catálogo de conceptos para calcular sus importes, los reportes diarios aprobados para comparar el avance físico y la bitácora para justificar los excedentes; el tercero completará el expediente con el repositorio general de documentos, las evidencias fotográficas y la consulta para los directivos.
+La \cref{fig:incrementos2} muestra dónde queda este incremento dentro del plan. El primero está entregado y sigue funcionando sin cambios; el segundo se apoya en él, porque una estimación necesita el catálogo de conceptos para calcular sus importes, los reportes diarios aprobados para comparar el avance físico y la bitácora para justificar los excedentes; el tercero completará el expediente con el repositorio general de documentos, las evidencias fotográficas, la consulta para los directivos, el catálogo de personal y maquinaria de la institución (CU-18) y los conceptos adicionales y extraordinarios (CU-19).
 
 \begin{figure}[h]
 \centering
@@ -89,7 +89,7 @@ La \cref{fig:incrementos2} muestra dónde queda este incremento dentro del plan.
   \node[inc=verdeok] (i3) at (9.8,-0.3) {};
   \node[tit=verdeok,anchor=north] at ([yshift=-6pt]i3.north) {Incremento 3};
   \node[sub,anchor=north] at ([yshift=-22pt]i3.north) {Expediente y consulta};
-  \foreach \t [count=\k] in {CU-11 Documentos,Evidencias (Storage),CU-12 Expediente,Historial de la obra}
+  \foreach \t [count=\k] in {CU-11 Documentos,Evidencias (Storage),CU-12 Expediente,Historial de la obra,CU-18 Personal y maquinaria,CU-19 Conceptos adicionales}
     \node[mod] at (9.8,2.0-0.6*\k) {\t};
   \draw[flecha] (i1.east) -- (i2.west);
   \draw[flecha] (i2.east) -- (i3.west);

@@ -33,14 +33,15 @@
   </div>
 
   <div class="tarjeta tabla-lista">
-    <div class="titulo-sec" style="padding:16px 20px 0"><h2>Conceptos ejecutados</h2><span class="tenue">Deja en blanco los que no se ejecutaron en el periodo</span></div>
+    <div class="titulo-sec" style="padding:16px 20px 0"><h2>Conceptos ejecutados</h2><span class="tenue">Solo aparecen los conceptos del mismo tipo que la estimación. Deja en blanco los que no se ejecutaron.</span></div>
+    <p class="vacio-sec" id="sin-conceptos" hidden style="padding:0 20px">El catálogo no tiene conceptos de este tipo. Pide al Superintendente que los agregue al catálogo.</p>
     <div class="tabla-scroll">
       <table class="conceptos" style="min-width:980px">
         <thead><tr><th>Clave</th><th>Descripción</th><th>Unidad</th><th class="num">P. unitario</th><th class="num">Contratado</th><th class="num">Estimado antes</th><th class="num">Esta estimación</th><th class="num">Acumulado</th><th class="num">Importe</th></tr></thead>
         <tbody>
         {% for f in filas %}
-          <tr data-pu="{{ f.c.precio_unitario|stringformat:'s' }}" data-vol="{{ f.c.volumen_total_contratado|stringformat:'s' }}" data-ant="{{ f.anterior|stringformat:'s' }}" class="{% if f.error %}con-error{% endif %}">
-            <td class="mono principal">{{ f.c.clave }}</td>
+          <tr data-tipo="{{ f.c.tipo }}" data-pu="{{ f.c.precio_unitario|stringformat:'s' }}" data-vol="{{ f.c.volumen_total_contratado|stringformat:'s' }}" data-ant="{{ f.anterior|stringformat:'s' }}" class="{% if f.error %}con-error{% endif %}">
+            <td class="mono principal">{{ f.c.clave }}{% if f.c.tipo != "Normal" %}<br><span class="chip">{{ f.c.get_tipo_display }}</span>{% endif %}</td>
             <td class="desc">{{ f.c.descripcion }}{% if f.error %}<div class="errorlist">{{ f.error }}</div>{% endif %}
               <div class="nota-excedente" {% if not f.nota_id and not f.error %}hidden{% endif %}>
                 <label class="tenue" for="nota_{{ f.c.pk }}">Nota de bitácora que autorizó el excedente</label><br>
@@ -90,7 +91,12 @@
   const pctAnticipo = parseFloat("{{ contrato.porcentaje_anticipo|stringformat:'s' }}") || 0;
   function recalcular() {
     let total = 0;
+    const tipo = (document.getElementById("id_tipo") || {}).value || "Normal";
+    let visibles = 0;
     document.querySelectorAll(".conceptos tbody tr").forEach(tr => {
+      tr.hidden = tr.dataset.tipo !== tipo;
+      if (tr.hidden) return;
+      visibles++;
       const cant = parseFloat((tr.querySelector(".cant").value || "").replace(/,/g, ""));
       const pu = parseFloat(tr.dataset.pu), vol = parseFloat(tr.dataset.vol), ant = parseFloat(tr.dataset.ant);
       const valido = !isNaN(cant) && cant > 0;
@@ -103,12 +109,14 @@
       tr.classList.toggle("excede", excede);
       tr.querySelector(".nota-excedente").hidden = !excede;
     });
+    document.getElementById("sin-conceptos").hidden = visibles > 0;
     document.getElementById("total").textContent = "$ " + fmt.format(total);
     const capturada = parseFloat((document.getElementById("id_amortizacion") || {}).value);
     const amort = isNaN(capturada) ? Math.round(total * pctAnticipo) / 100 : Math.min(capturada, total);
     document.getElementById("amort").textContent = "$ " + fmt.format(amort);
   }
   document.getElementById("form-estimacion").addEventListener("input", recalcular);
+  document.getElementById("form-estimacion").addEventListener("change", recalcular);
   recalcular();
 })();
 </script>

@@ -1,4 +1,3 @@
-"""Pruebas del repositorio de documentos (CU-11), del historial y de las pantallas de obra, contrato y anticipos."""
 from datetime import date
 from decimal import Decimal
 
@@ -17,6 +16,7 @@ MEMORIA = {
 PDF = b"%PDF-1.7\n" + b"x" * 64
 
 
+# Pruebas del repositorio de documentos (CU-11), del historial y de las pantallas de obra, contrato y anticipos.
 @override_settings(ADMIN_EMAILS=["root@obras.test", "admin@obras.test"], SITE_URL="", STORAGES=MEMORIA, DOCUMENTO_MAX_MB=1)
 class Base(TestCase):
     @classmethod
@@ -41,6 +41,7 @@ class Base(TestCase):
                                 {"archivo": archivo, "categoria": categoria, "descripcion": "Planta general"})
 
 
+# Subir, descargar y borrar documentos del repositorio.
 class RepositorioTests(Base):
     def test_subir_consultar_y_borrar(self):
         self.subir(self.supervisor)
@@ -79,6 +80,7 @@ class RepositorioTests(Base):
         self.assertEqual(len(self.client.get(url, {"q": "volumen"}).context["filas"]), 1)
 
 
+# Pantallas de obra, contrato y anticipos, y su historial.
 class ObraContratoTests(Base):
     def test_registrar_obra_solo_admin_del_sistema(self):
         self.client.force_login(self.supervisor)

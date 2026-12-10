@@ -5,26 +5,32 @@ from django.urls import path
 from obras import views
 
 urlpatterns = [
+    # Inicio y sesión
     path("", views.inicio, name="inicio"),
     path("login/", auth_views.LoginView.as_view(), name="login"),
     path("logout/", auth_views.LogoutView.as_view(), name="logout"),
+    # Obras y roles de cada obra
     path("obras/", views.mis_obras, name="mis_obras"),
     path("obras/<uuid:obra_id>/", views.obra_detalle, name="obra_detalle"),
     path("obras/<uuid:obra_id>/roles/", views.roles_obra, name="roles_obra"),
+    # Reportes diarios (CU-03, CU-06)
     path("obras/<uuid:obra_id>/reportes/", views.reportes_lista, name="reportes_lista"),
     path("obras/<uuid:obra_id>/reportes/nuevo/", views.reporte_nuevo, name="reporte_nuevo"),
     path("obras/<uuid:obra_id>/reportes/<uuid:reporte_id>/", views.reporte_detalle, name="reporte_detalle"),
     path("obras/<uuid:obra_id>/reportes/<uuid:reporte_id>/editar/", views.reporte_editar, name="reporte_editar"),
     path("obras/<uuid:obra_id>/reportes/<uuid:reporte_id>/validar/", views.reporte_validar, name="reporte_validar"),
     path("obras/<uuid:obra_id>/reportes/<uuid:reporte_id>/pdf/", views.reporte_pdf, name="reporte_pdf"),
+    # Programa de obra (avance programado)
     path("obras/<uuid:obra_id>/programa/", views.programa_ver, name="programa_ver"),
     path("obras/<uuid:obra_id>/programa/editar/", views.programa_editar, name="programa_editar"),
+    # Reportes mensuales (CU-04, CU-07)
     path("obras/<uuid:obra_id>/mensuales/", views.mensuales_lista, name="mensuales_lista"),
     path("obras/<uuid:obra_id>/mensuales/nuevo/", views.mensual_nuevo, name="mensual_nuevo"),
     path("obras/<uuid:obra_id>/mensuales/<uuid:reporte_id>/", views.mensual_detalle, name="mensual_detalle"),
     path("obras/<uuid:obra_id>/mensuales/<uuid:reporte_id>/editar/", views.mensual_editar, name="mensual_editar"),
     path("obras/<uuid:obra_id>/mensuales/<uuid:reporte_id>/validar/", views.mensual_validar, name="mensual_validar"),
     path("obras/<uuid:obra_id>/mensuales/<uuid:reporte_id>/pdf/", views.mensual_pdf, name="mensual_pdf"),
+    # Bitácora de obra (CU-09, CU-10)
     path("obras/<uuid:obra_id>/bitacora/", views.bitacora_lista, name="bitacora_lista"),
     path("obras/<uuid:obra_id>/bitacora/nueva/", views.nota_nueva, name="nota_nueva"),
     path("obras/<uuid:obra_id>/bitacora/<uuid:nota_id>/", views.nota_detalle, name="nota_detalle"),
@@ -32,12 +38,15 @@ urlpatterns = [
     path("obras/<uuid:obra_id>/bitacora/<uuid:nota_id>/borrar/", views.nota_borrar, name="nota_borrar"),
     path("obras/<uuid:obra_id>/bitacora/<uuid:nota_id>/firmar/", views.nota_firmar, name="nota_firmar"),
     path("obras/<uuid:obra_id>/bitacora/<uuid:nota_id>/pdf/", views.nota_pdf, name="nota_pdf"),
+    # Evidencias (fotos y PDF) de reportes y notas
     path("obras/<uuid:obra_id>/evidencias/<str:tipo>/<uuid:registro_id>/subir/", views.evidencia_subir,
          name="evidencia_subir"),
     path("obras/<uuid:obra_id>/evidencias/<uuid:evidencia_id>/", views.evidencia_ver, name="evidencia_ver"),
     path("obras/<uuid:obra_id>/evidencias/<uuid:evidencia_id>/borrar/", views.evidencia_borrar, name="evidencia_borrar"),
+    # Cambio de estatus de validaciones por el Administrador (CU-14 a CU-17)
     path("validaciones/", views.validaciones, name="validaciones"),
     path("validaciones/<str:tipo>/<uuid:reporte_id>/", views.validacion_cambiar, name="validacion_cambiar"),
+    # Estimaciones (CU-02, CU-05, CU-08)
     path("obras/<uuid:obra_id>/estimaciones/", views.estimaciones_lista, name="estimaciones_lista"),
     path("obras/<uuid:obra_id>/estimaciones/nueva/", views.estimacion_nueva, name="estimacion_nueva"),
     path("obras/<uuid:obra_id>/estimaciones/<uuid:estimacion_id>/", views.estimacion_detalle, name="estimacion_detalle"),
@@ -47,27 +56,40 @@ urlpatterns = [
     path("obras/<uuid:obra_id>/estimaciones/<uuid:estimacion_id>/pdf/", views.estimacion_pdf, name="estimacion_pdf"),
     path("obras/<uuid:obra_id>/estimaciones/<uuid:estimacion_id>/documentos/", views.estimacion_documento_subir,
          name="estimacion_documento_subir"),
+    # Descarga y borrado de documentos
     path("obras/<uuid:obra_id>/documentos/<uuid:documento_id>/", views.documento_ver, name="documento_ver"),
     path("obras/<uuid:obra_id>/documentos/<uuid:documento_id>/borrar/", views.documento_borrar, name="documento_borrar"),
+    # Alta y edición de la obra, su contrato y anticipos
     path("obras/nueva/", views.obra_nueva, name="obra_nueva"),
     path("obras/<uuid:obra_id>/editar/", views.obra_editar, name="obra_editar"),
     path("obras/<uuid:obra_id>/contrato/", views.contrato_editar, name="contrato_editar"),
     path("obras/<uuid:obra_id>/contrato/anticipos/nuevo/", views.anticipo_guardar, name="anticipo_nuevo"),
     path("obras/<uuid:obra_id>/contrato/anticipos/<uuid:anticipo_id>/", views.anticipo_guardar, name="anticipo_editar"),
     path("obras/<uuid:obra_id>/contrato/anticipos/<uuid:anticipo_id>/borrar/", views.anticipo_borrar, name="anticipo_borrar"),
+    # Repositorio de documentos, historial y expediente en PDF (CU-11, CU-12)
     path("obras/<uuid:obra_id>/documentos/", views.documentos_lista, name="documentos_lista"),
     path("obras/<uuid:obra_id>/documentos/subir/", views.documento_subir, name="documento_subir"),
     path("obras/<uuid:obra_id>/historial/", views.obra_historial, name="obra_historial"),
     path("obras/<uuid:obra_id>/expediente.pdf", views.expediente_pdf, name="expediente_pdf"),
+    # Pendientes de la persona (lo que le toca revisar o corregir)
     path("pendientes/", views.pendientes, name="pendientes"),
+    # Catálogo de conceptos de la obra (CU-01), incluidos adicionales y extraordinarios
     path("obras/<uuid:obra_id>/catalogo/", views.catalogo_ver, name="catalogo_ver"),
     path("obras/<uuid:obra_id>/catalogo/editar/", views.catalogo_editar, name="catalogo_editar"),
     path("obras/<uuid:obra_id>/catalogo/<uuid:concepto_id>/borrar/", views.catalogo_borrar, name="catalogo_borrar"),
+    path("obras/<uuid:obra_id>/catalogo/adicional/", views.concepto_extra_nuevo, name="concepto_extra_nuevo"),
+    # Catálogos de la institución: personal y maquinaria (solo Administrador)
+    path("catalogos/<str:tipo>/", views.catalogo_inst_lista, name="catalogo_inst_lista"),
+    path("catalogos/<str:tipo>/nuevo/", views.catalogo_inst_form, name="catalogo_inst_nuevo"),
+    path("catalogos/<str:tipo>/<uuid:registro_id>/", views.catalogo_inst_form, name="catalogo_inst_editar"),
+    # Cuentas de usuario (CU-13)
     path("usuarios/", views.usuarios_lista, name="usuarios_lista"),
     path("usuarios/nuevo/", views.usuario_nuevo, name="usuario_nuevo"),
     path("usuarios/<uuid:usuario_id>/", views.usuario_detalle, name="usuario_detalle"),
+    # Cuenta propia: contraseña y e.firma
     path("cuenta/password/", views.CambiarPasswordView.as_view(), name="cambiar_password"),
     path("cuenta/efirma/", views.mi_efirma, name="mi_efirma"),
+    # Revisión de que el sitio responde (la usa Render) y panel de Django
     path("salud/", views.salud, name="salud"),
     path("admin/", admin.site.urls),
 ]

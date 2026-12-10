@@ -1,6 +1,8 @@
 \chapter{Base de datos del incremento}\label{cap:bd}
 
-{\sloppy El tercer incremento no necesita ningún script nuevo: sus tablas ya estaban en el esquema (\cod{db/esquema\_obras.sql}) desde el primer incremento, y el bucket de Storage se creó para los documentos de soporte de las estimaciones. La tabla \cod{documentos} guarda los archivos del repositorio y los de soporte de las estimaciones, que se distinguen porque estos últimos tienen \cod{estimacion\_id}; la tabla \cod{evidencias} guarda las fotografías y una restricción obliga a que cada una pertenezca exactamente a un reporte diario, a un reporte mensual o a una nota; y el historial usa la tabla \cod{django\_admin\_log} de Django, ligada a la obra. La \cref{fig:er-inc3} muestra estas tablas y cómo se ligan con las de los incrementos anteriores, que aparecen en gris.\par}
+{\sloppy Lo central del tercer incremento no necesitó tablas nuevas: las del repositorio y las evidencias ya estaban en el esquema (\cod{db/esquema\_obras.sql}) desde el primer incremento, y el bucket de Storage se creó para los documentos de soporte de las estimaciones. La tabla \cod{documentos} guarda los archivos del repositorio y los de soporte de las estimaciones, que se distinguen porque estos últimos tienen \cod{estimacion\_id}; la tabla \cod{evidencias} guarda las fotografías y una restricción obliga a que cada una pertenezca exactamente a un reporte diario, a un reporte mensual o a una nota; y el historial usa la tabla \cod{django\_admin\_log} de Django, ligada a la obra. La \cref{fig:er-inc3} muestra estas tablas y cómo se ligan con las de los incrementos anteriores, que aparecen en gris.\par}
+
+{\sloppy Lo que sí pidió un script es lo que se agregó a petición del equipo: los catálogos de personal y de maquinaria de la institución, su registro en los reportes diarios y el tipo de cada concepto del catálogo. El script \cod{db/cu14\_personal\_maquinaria\_tipos.sql} crea las tablas \cod{catalogo\_personal} y \cod{catalogo\_maquinaria}, las tablas intermedias \cod{reportes\_diarios\_personal} y \cod{reportes\_diarios\_maquinaria}, que dicen quién estuvo y qué maquinaria se usó en cada reporte, y la columna \cod{tipo} de \cod{catalogo\_conceptos}, que solo admite Normal, Adicional o Extraordinaria. Como los demás scripts, se puede correr varias veces sin dañar nada y da permisos al rol de la aplicación en Supabase. Una persona o máquina que ya aparece en un reporte no se puede borrar, solo darse de baja, para que los reportes anteriores la conserven; al borrar un reporte se borran también sus registros de personal y maquinaria. La \cref{sec:er-completo} presenta el diagrama de toda la base.\par}
 
 \tikzset{
   ent/.style={rectangle split,rectangle split parts=2,draw=#1,line width=0.6pt,rounded corners=2pt,
@@ -37,3 +39,38 @@
 \end{figure}
 
 {\sloppy En el diagrama, la línea punteada indica que un documento puede pertenecer a una estimación (documento de soporte) o solo a la obra (repositorio general). Por claridad se omiten las llaves foráneas hacia \cod{usuarios} de quien sube cada documento y cada evidencia, que siguen el mismo patrón. Ninguna tabla guarda el archivo en sí: la columna \cod{ruta} apunta a su ubicación en el bucket, \cod{obras/<obra>/documentos/<id>.<ext>} para los documentos y \cod{obras/<obra>/<tipo>/<registro>/<id>.<ext>} para las evidencias.\par}
+
+
+\section{Diagrama completo de la base de datos}\label{sec:er-completo}
+
+{\sloppy La base tiene 28 tablas propias del sistema, además de las que crea Django para sesiones, permisos y el historial. Los diagramas de esta sección se generaron a partir del esquema real (el de \cod{db/esquema\_obras.sql} más todos los scripts \cod{db/cu*.sql}), así que muestran exactamente las columnas y llaves que hay en Supabase. La \cref{fig:er-general} es la vista general con todas las tablas y sus relaciones; para que se pueda leer omite las ligas hacia \cod{usuarios} y hacia \cod{catalogo\_estatus\_validacion}, porque casi todas las tablas tienen una. Las figuras siguientes muestran cada módulo con sus columnas, sus llaves primarias (PK) y foráneas (FK), y el nombre de la columna que hace cada relación.\par}
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=\linewidth,height=0.88\textheight,keepaspectratio]{figuras/er_general.pdf}
+\caption{Vista general de la base de datos}\label{fig:er-general}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\rotatebox{90}{\includegraphics[width=0.86\textheight,height=\linewidth,keepaspectratio]{figuras/er_obras.pdf}}
+\caption{Obras, usuarios, contratos y catálogo de conceptos}\label{fig:er-obras}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=\linewidth,height=0.88\textheight,keepaspectratio]{figuras/er_estimaciones.pdf}
+\caption{Estimaciones y su validación}\label{fig:er-estimaciones}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\rotatebox{90}{\includegraphics[width=0.86\textheight,height=\linewidth,keepaspectratio]{figuras/er_reportes.pdf}}
+\caption{Reportes diarios y mensuales, con el personal y la maquinaria}\label{fig:er-reportes}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\rotatebox{90}{\includegraphics[width=0.86\textheight,height=\linewidth,keepaspectratio]{figuras/er_bitacora.pdf}}
+\caption{Bitácora, documentos, evidencias y e.firma}\label{fig:er-bitacora}
+\end{figure}

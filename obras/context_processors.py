@@ -7,6 +7,8 @@ from .reportes import pendientes_de
 logger = logging.getLogger(__name__)
 
 
+# Datos que necesita el menú de todas las páginas: si se ve «Usuarios» y cuántos pendientes tiene la persona
+# (reportes, notas de bitácora, mensuales y estimaciones por revisar o por corregir).
 def navegacion(request):
     usuario = request.user
     if not usuario.is_authenticated:

@@ -1,4 +1,3 @@
-"""Pruebas de la consulta del expediente (CU-12). Corren contra PostgreSQL (ver obras/pruebas_bd.py)."""
 from datetime import date, timedelta
 from decimal import Decimal
 from unittest import mock
@@ -14,6 +13,7 @@ from obras.models import (
 HOY = date(2026, 6, 15)
 
 
+# Pruebas de la consulta del expediente (CU-12).
 @override_settings(ADMIN_EMAILS=[], SITE_URL="")
 class BaseConsulta(TestCase):
     def setUp(self):
@@ -54,6 +54,7 @@ class BaseConsulta(TestCase):
         return self.client.get(reverse("mis_obras"), params)
 
 
+# Búsqueda de obras (pasos 1 y 2 de CU-12).
 class BusquedaTests(BaseConsulta):
     def nombres(self, r):
         return [f["obra"].nombre for f in r.context["filas"]]
@@ -86,6 +87,7 @@ class BusquedaTests(BaseConsulta):
         self.assertEqual(fila["clase"], "atraso")
 
 
+# Expediente de la obra y lo que se oculta según el rol (pasos 3 y 4).
 class ExpedienteTests(BaseConsulta):
     def expediente(self, usuario, obra=None):
         self.client.force_login(usuario)

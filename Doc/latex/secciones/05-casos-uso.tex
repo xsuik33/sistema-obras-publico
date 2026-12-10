@@ -1,6 +1,6 @@
 \chapter{Casos de uso}
 
-El diagrama de casos de uso (\cref{fig:casos-uso}) muestra qué puede hacer cada actor. El Superintendente registra el catálogo de conceptos y las estimaciones. El Supervisor elabora los reportes diarios y mensuales y revisa las estimaciones del Superintendente. El Residente valida los reportes y da la validación final de las estimaciones. El Administrador crea las cuentas y puede cambiar el estatus de las validaciones. El Directivo solo consulta. Las notas de bitácora, la carga de documentos y la consulta del proyecto las comparten varios actores.
+El diagrama de casos de uso (\cref{fig:casos-uso}) muestra qué puede hacer cada actor. El Superintendente registra el catálogo de conceptos y las estimaciones. El Supervisor elabora los reportes diarios y mensuales y revisa las estimaciones del Superintendente. El Residente valida los reportes y da la validación final de las estimaciones. El Administrador crea las cuentas, puede cambiar el estatus de las validaciones y mantiene el catálogo de personal y maquinaria de la institución, que el Supervisor usa en los reportes diarios. El Superintendente también agrega al catálogo los conceptos adicionales y extraordinarios que surgen durante la obra. El Directivo solo consulta. Las notas de bitácora, la carga de documentos y la consulta del proyecto las comparten varios actores.
 
 \begin{figure}[h]
 \centering
@@ -39,6 +39,8 @@ El diagrama de casos de uso (\cref{fig:casos-uso}) muestra qué puede hacer cada
   \node[cu] (c10) at (0,-5.3) {CU-10 Firmar notas de bitácora};
   \node[cu] (c11) at (0,-6.7) {CU-11 Subir documentos al repositorio};
   \node[cu] (c12) at (0,-11.9) {CU-12 Consultar información del proyecto};
+  \node[cu] (c19) at (-3.95,-5.3) {CU-19 Conceptos adicionales y extraordinarios};
+  \node[cu] (c18) at (-0.45,-14.35) {CU-18 Catálogo de personal y maquinaria};
   % columna derecha
   \node[cu] (c03) at (3.6,-1.1) {CU-03 Crear reportes diarios};
   \node[cu] (c04) at (3.6,-2.5) {CU-04 Crear reportes mensuales};
@@ -50,11 +52,11 @@ El diagrama de casos de uso (\cref{fig:casos-uso}) muestra qué puede hacer cada
   \node[cu] (c17) at (3.6,-14.3) {CU-17 Cambiar estatus de estimaciones (Residente)};
   % enlaces: entre el recuadro (fondo) y los casos de uso
   \begin{pgfonlayer}{lineas}
-  \foreach \c in {c01,c02,c09,c10,c11,c12} \draw[enlace] ([xshift=0.35cm]SI) -- (\c);
+  \foreach \c in {c01,c02,c19,c09,c10,c11,c12} \draw[enlace] ([xshift=0.35cm]SI) -- (\c);
   \foreach \c in {c06,c07,c08,c09,c10,c11,c12} \draw[enlace] ([xshift=0.35cm]RE) -- (\c);
   \draw[enlace] ([xshift=0.35cm]DI) -- (c12);
-  \foreach \c in {c03,c04,c05,c09,c10,c11,c12} \draw[enlace] ([xshift=-0.35cm]SU) -- (\c);
-  \foreach \c in {c12,c13,c14,c15,c16,c17} \draw[enlace] ([xshift=-0.35cm]AD) -- (\c);
+  \foreach \c in {c03,c04,c05,c09,c10,c11,c12,c18} \draw[enlace] ([xshift=-0.35cm]SU) -- (\c);
+  \foreach \c in {c12,c13,c14,c15,c16,c17,c18} \draw[enlace] ([xshift=-0.35cm]AD) -- (\c);
   \end{pgfonlayer}
 \end{tikzpicture}}
 \caption{Diagrama de casos de uso}\label{fig:casos-uso}
@@ -62,7 +64,7 @@ El diagrama de casos de uso (\cref{fig:casos-uso}) muestra qué puede hacer cada
 
 
 \section{Índice de casos de uso}
-Del diagrama se obtienen 17 casos de uso (\cref{tab:indice-cu}). Los identificadores siguen el orden de las funciones de cada rol, del Superintendente al Administrador; las funciones compartidas se describen una sola vez.
+Del diagrama se obtienen 19 casos de uso (\cref{tab:indice-cu}). Los identificadores siguen el orden de las funciones de cada rol, del Superintendente al Administrador; las funciones compartidas se describen una sola vez. Los casos CU-18 y CU-19 se agregaron durante el tercer incremento a petición del equipo, por eso van al final.
 
 \begin{table}[h]
 \centering\small
@@ -89,6 +91,8 @@ CU-14 & Cambiar estatus de validaciones de reportes diarios & Administrador\\
 CU-15 & Cambiar estatus de validaciones de reportes mensuales & Administrador\\
 CU-16 & Cambiar estatus de validaciones de estimaciones del Superintendente & Administrador\\
 CU-17 & Cambiar estatus de validaciones de estimaciones del Residente & Administrador\\
+CU-18 & Administrar el catálogo de personal y maquinaria & Administrador, Supervisor\\
+CU-19 & Registrar conceptos adicionales y extraordinarios & Superintendente\\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -131,9 +135,9 @@ Cada caso de uso se describe con el mismo formato: actores, requerimientos que a
  \item El Superintendente revisa los importes y la envía; queda \estatus{Pendiente} y se avisa al Supervisor.}
 {\item \textbf{3a. Concepto excedente:} si el acumulado rebasa lo contratado, el renglón debe citar la nota de bitácora firmada que autorizó el excedente (\reg, art.~118).
  \item \textbf{3b. Atraso no imputable al contratista:} el Superintendente lo indica con su justificación y evidencia; no se aplica la retención por atraso y queda a revisión de los validadores.
- \item \textbf{Periodo mayor a un mes o traslapado:} el sistema no lo acepta (\ley, art.~54).
+ \item \textbf{Periodo traslapado:} una estimación normal no puede cubrir fechas de otra normal; el sistema no la acepta. Las adicionales y extraordinarias sí pueden traslaparse. El periodo puede ser de cualquier duración.
  \item \textbf{Falta soporte:} sin números generadores el sistema no permite enviarla.
- \item \textbf{Estimación rechazada o con observaciones:} el Superintendente la corrige y la reenvía; las decisiones previas se reinician.}
+ \item \textbf{Estimación rechazada:} el Superintendente la corrige y la reenvía; las decisiones previas se reinician.}
 {\item Sesión activa con rol de Superintendente.
  \item El contrato está formalizado y tiene catálogo de conceptos.
  \item No hay otra estimación abierta (sin aprobar) del contrato.}
@@ -174,19 +178,18 @@ Cada caso de uso se describe con el mismo formato: actores, requerimientos que a
 {RF-16, RF-19}
 
 \casouso{CU-05}{Supervisor}{Validar estimaciones del Superintendente}
-{Permite al Supervisor revisar las estimaciones enviadas por el Superintendente y aprobarlas, regresarlas con observaciones o rechazarlas, antes de que pasen al Residente.}
+{Permite al Supervisor revisar las estimaciones enviadas por el Superintendente y aprobarlas o rechazarlas, antes de que pasen al Residente.}
 {\item El Supervisor abre una estimación \estatus{Pendiente} desde su bandeja.
  \item El sistema muestra conceptos, cantidades, importes, documentos de soporte, avance y plazos de revisión.
  \item El Supervisor verifica la información contra el avance real y la bitácora.
  \item El Supervisor elige el resultado y escribe sus comentarios.
  \item El sistema registra la validación con usuario, rol, fecha y comentarios.}
-{\item \textbf{4a. Con observaciones:} la estimación regresa al Superintendente para corregirla sin que cuente como rechazo.
- \item \textbf{4b. Rechazada:} regresa al Superintendente con el motivo.
+{\item \textbf{4a. Rechazada:} regresa al Superintendente con el motivo, que es obligatorio.
  \item \textbf{Plazo vencido:} el sistema avisa que pasaron los 15 días de revisión, sin autorizarla en automático.}
 {\item Sesión activa con rol de Supervisor.
  \item Existe una estimación \estatus{Pendiente}.}
 {\item Aprobada, queda \estatus{En revisión} y se avisa al Superintendente y al Residente.
- \item Con observaciones o rechazada, se avisa al Superintendente.}
+ \item Rechazada, se avisa al Superintendente.}
 {RF-15}
 
 \casouso{CU-06}{Residente}{Validar reportes diarios}
@@ -332,7 +335,7 @@ Cada caso de uso se describe con el mismo formato: actores, requerimientos que a
 {RF-25}
 
 \casouso{CU-16}{Administrador}{Cambiar estatus de validaciones de estimaciones del Superintendente}
-{Permite cambiar la decisión que el Supervisor registró sobre una estimación (Pendiente, Aprobado, Con observaciones o Rechazado), sin modificar la estimación.}
+{Permite cambiar la decisión que el Supervisor registró sobre una estimación (Pendiente, Aprobado o Rechazado), sin modificar la estimación.}
 {\item El Administrador abre el módulo de validaciones, pestaña de estimaciones.
  \item El sistema muestra las estimaciones con la decisión del Supervisor y del Residente.
  \item El Administrador elige una estimación, el rol Supervisor y el nuevo estatus.
@@ -358,3 +361,33 @@ Cada caso de uso se describe con el mismo formato: actores, requerimientos que a
 {\item El estatus queda actualizado y el cambio en el historial.
  \item Se avisa al Residente, al Superintendente y al Supervisor.}
 {RF-25}
+
+\casouso{CU-18}{Administrador, Supervisor}{Administrar el catálogo de personal y maquinaria}
+{Permite al Administrador mantener el catálogo del personal y de la maquinaria de la institución, y al Supervisor registrar en cada reporte diario quién estuvo en la obra y qué maquinaria se usó.}
+{\item El Administrador abre el menú \emph{Catálogos} y elige la pestaña de personal o de maquinaria.
+ \item El sistema muestra los registros con su estado y el número de reportes que los citan.
+ \item El Administrador agrega un registro o edita uno existente (nombre, puesto y área; o equipo, número económico, marca y modelo) y confirma.
+ \item El sistema valida los datos y guarda el registro.
+ \item Al crear o editar un reporte diario, el Supervisor marca el personal y la maquinaria activos que participaron.
+ \item El sistema guarda la relación y la muestra en el detalle y en el PDF del reporte.}
+{\item \textbf{3a. Número económico repetido:} el sistema indica que ya existe y no guarda el registro.
+ \item \textbf{3b. Dar de baja:} el Administrador desmarca «activo»; el registro deja de ofrecerse en los reportes nuevos, pero los reportes anteriores lo conservan.
+ \item \textbf{1a. Usuario sin rol de Administrador:} el sistema niega el acceso al catálogo.}
+{\item Sesión activa con rol de Administrador (pasos 1 a 4) o de Supervisor de la obra (pasos 5 y 6).}
+{\item El catálogo queda actualizado y cada reporte diario conserva su personal y maquinaria.}
+{RF-09, RF-16, RF-26}
+
+\casouso{CU-19}{Superintendente}{Registrar conceptos adicionales y extraordinarios}
+{Permite clasificar cada concepto del catálogo como normal (del contrato), adicional o extraordinario y agregar conceptos adicionales y extraordinarios aunque el catálogo ya esté en uso, de modo que cada estimación use solo conceptos de su mismo tipo.}
+{\item El Superintendente abre el catálogo de la obra.
+ \item Si el catálogo ya está en uso por alguna estimación, el sistema bloquea los conceptos del contrato y ofrece agregar un concepto adicional o extraordinario.
+ \item El Superintendente captura el tipo, la clave, la descripción, la unidad, la cantidad y el precio unitario, y confirma.
+ \item El sistema valida los datos y agrega el concepto al catálogo.
+ \item Al capturar una estimación, el sistema muestra solo los conceptos del mismo tipo que la estimación.}
+{\item \textbf{3a. Clave repetida:} el sistema indica que la clave ya existe en el catálogo y no guarda el concepto.
+ \item \textbf{5a. Cambio de tipo de la estimación:} las cantidades capturadas en conceptos de otro tipo se descartan al guardar.
+ \item \textbf{5b. Concepto de otro tipo:} el sistema no permite enviar a revisión una estimación que contenga un concepto de tipo distinto.}
+{\item Sesión activa con rol de Superintendente o de Administrador.
+ \item La obra tiene contrato y catálogo de conceptos.}
+{\item El concepto queda en el catálogo con su tipo y disponible para las estimaciones de ese tipo.}
+{RF-07, RF-14, RF-27}

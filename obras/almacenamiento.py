@@ -1,15 +1,3 @@
-"""
-Almacenamiento de archivos en Supabase Storage (API HTTP, sin dependencias extra).
-
-Variables de entorno (en Render; nunca en el repo):
-  SUPABASE_URL          https://<proyecto>.supabase.co
-  SUPABASE_SERVICE_KEY  Secret key «sb_secret_…» (Project Settings → API Keys) o la antigua service_role.
-                        Solo vive en el servidor.
-  SUPABASE_BUCKET       bucket PRIVADO donde se guardan los archivos (por defecto «evidencias»)
-
-Sin SUPABASE_URL se usa el disco local (MEDIA_ROOT), útil en desarrollo y pruebas.
-Los archivos nunca son públicos: la app revisa permisos y redirige a una URL firmada que caduca pronto.
-"""
 import json
 import urllib.error
 import urllib.parse
@@ -21,10 +9,17 @@ from django.core.files.storage import Storage
 from django.utils.deconstruct import deconstructible
 
 
+# Error al hablar con Supabase Storage; lleva el código y el detalle que respondió el servicio.
 class ErrorAlmacenamiento(Exception):
     pass
 
 
+# Almacenamiento de archivos en Supabase Storage por su API HTTP (sin dependencias extra).
+# Variables de entorno (en Render; nunca en el repo):
+#   SUPABASE_URL          https://<proyecto>.supabase.co
+#   SUPABASE_SERVICE_KEY  secret key «sb_secret_…» (o la antigua service_role); solo vive en el servidor
+#   SUPABASE_BUCKET       bucket PRIVADO donde se guardan los archivos (por defecto «evidencias»)
+# Sin SUPABASE_URL, settings.py usa el disco local (MEDIA_ROOT), útil en desarrollo y pruebas.
 @deconstructible
 class SupabaseStorage(Storage):
     def __init__(self, url=None, clave=None, bucket=None, caducidad=None):
@@ -34,9 +29,11 @@ class SupabaseStorage(Storage):
         self.caducidad = caducidad or settings.SUPABASE_URL_CADUCIDAD
 
     # -- HTTP -------------------------------------------------------------------
+    # Ruta del objeto dentro del bucket, codificada para usarse en la URL.
     def _ruta(self, nombre):
         return urllib.parse.quote(nombre.lstrip("/"))
 
+    # Hace una petición a la API de Storage y devuelve el cuerpo; cualquier error se convierte en ErrorAlmacenamiento.
     def _peticion(self, metodo, ruta, datos=None, tipo="application/json", extra=None):
         cabeceras = {"apikey": self.clave, "Content-Type": tipo}
         if self.clave.startswith("eyJ"):  # clave antigua (JWT service_role); las nuevas sb_secret_ van solo en apikey
@@ -52,16 +49,19 @@ class SupabaseStorage(Storage):
         except urllib.error.URLError as e:
             raise ErrorAlmacenamiento(f"No se pudo conectar con Supabase Storage: {e.reason}") from e
 
+    # Igual que _peticion, pero envía y recibe JSON.
     def _json(self, metodo, ruta, cuerpo):
         return json.loads(self._peticion(metodo, ruta, json.dumps(cuerpo).encode()) or b"null")
 
     # -- API de Storage de Django -------------------------------------------------
+    # Sube el archivo; x-upsert: false impide sobrescribir uno que ya exista.
     def _save(self, name, content):
         content.seek(0)
         tipo = getattr(content, "content_type", None) or "application/octet-stream"
         self._peticion("POST", f"object/{self.bucket}/{self._ruta(name)}", content.read(), tipo, {"x-upsert": "false"})
         return name
 
+    # Descarga el archivo con la clave del servidor (el bucket es privado).
     def _open(self, name, mode="rb"):
         return ContentFile(self._peticion("GET", f"object/authenticated/{self.bucket}/{self._ruta(name)}"), name=name)
 
@@ -71,6 +71,8 @@ class SupabaseStorage(Storage):
     def exists(self, name):
         return False  # los nombres llevan un UUID; si chocaran, Supabase rechaza la subida (x-upsert: false)
 
+    # Los archivos nunca son públicos: la app revisa permisos y redirige a esta URL firmada, que caduca pronto.
+    # Con «descargar», el navegador lo baja con ese nombre en lugar de abrirlo.
     def url_firmada(self, name, descargar=None):
         datos = self._json("POST", f"object/sign/{self.bucket}/{self._ruta(name)}", {"expiresIn": self.caducidad})
         firmada = f"{self.url}/storage/v1{datos['signedURL']}"

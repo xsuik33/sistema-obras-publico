@@ -1,16 +1,3 @@
-"""
-Reglas de la bitácora de obra (CU-09).
-
-Firmantes: Residente, Supervisor y Superintendente Contratista (el Administrador y el Directivo no firman).
-  - Firman los roles que tienen al menos una persona activa asignada en la obra.
-  - Quien escribe la nota la firma automáticamente con cada rol firmante que tenga en la obra.
-  - Firmada cuando todos los roles requeridos firmaron; Rechazada en cuanto uno rechaza (con motivo).
-  - Cada rol decide UNA vez; un administrador puede corregir cualquier firma (incluso regresarla a Pendiente).
-Edición:
-  - El autor edita o borra la nota mientras nadie más la haya firmado o rechazado.
-  - Si fue rechazada, el autor la corrige y vuelve a Pendiente: se reinician las firmas de los demás.
-  - El folio (consecutivo por obra) lo asigna la BD y nunca se reutiliza.
-"""
 from django.conf import settings
 from django.db.models import Q
 from django.urls import reverse
@@ -20,12 +7,15 @@ from .correo import notificar
 from .models import FirmaNotaBitacora, NotaBitacora, UsuarioProyectoRol
 from .permisos import CREAR_NOTA, obras_de, puede, roles_en
 
+# Bitácora de obra (CU-09 y CU-10).
+# Firmantes: Residente, Supervisor y Superintendente Contratista (el Administrador y el Directivo no firman).
 ROL_RESIDENTE = "Residente"
 ROL_SUPERVISOR = "Supervisor"
 ROL_SUPERINTENDENTE = "Superintendente Contratista"
 ROLES_FIRMANTES = (ROL_RESIDENTE, ROL_SUPERVISOR, ROL_SUPERINTENDENTE)
 ETIQUETA = {ROL_RESIDENTE: "Residente", ROL_SUPERVISOR: "Supervisor", ROL_SUPERINTENDENTE: "Superintendente"}
 
+# Estados de una nota y decisiones de cada firma.
 PENDIENTE, FIRMADA, RECHAZADA = "Pendiente", "Firmada", "Rechazada"
 
 
@@ -46,6 +36,7 @@ def firmas_vigentes(nota):
     return resultado
 
 
+# {rol: «Firmada» | «Rechazada» | None} a partir de las firmas vigentes.
 def decisiones(vigentes):
     return {rol: (f.decision if f else None) for rol, f in vigentes.items()}
 
@@ -64,6 +55,7 @@ def roles_requeridos(obra, vigentes):
     return [r for r in ROLES_FIRMANTES if r in presentes]
 
 
+# Firmada cuando todos los roles requeridos firmaron; Rechazada en cuanto uno rechaza; si no, Pendiente.
 def estado_calculado(vigentes, requeridos):
     decs = decisiones(vigentes)
     if RECHAZADA in decs.values():
@@ -73,6 +65,7 @@ def estado_calculado(vigentes, requeridos):
     return PENDIENTE
 
 
+# «Residente y Supervisor» para los mensajes.
 def _lista(roles):
     return " y ".join(ETIQUETA[r] for r in roles)
 
@@ -97,6 +90,8 @@ def estado_legible(nota, vigentes=None, requeridos=None):
     return f"Pendiente · faltan {_lista(faltan)}"
 
 
+# Guarda una decisión (con su sello de e.firma, si lo hay). Cada rol decide una vez; un administrador puede
+# corregir cualquier firma, incluso regresarla a Pendiente.
 def _registrar(nota, usuario, rol, decision, comentarios=None, efirma=None):
     # Hora explícita (no now() de la transacción): ordena bien varias firmas guardadas en la misma operación.
     efirma = efirma or {}
@@ -122,6 +117,7 @@ def cadena_original(nota, rol, usuario):
     return "||" + "|".join(" ".join(c.split()) for c in campos) + "||"
 
 
+# Vuelve a calcular el estado de la nota con las firmas vigentes y lo guarda.
 def _recalcular(nota):
     vigentes = firmas_vigentes(nota)
     nota.estado_firma = estado_calculado(vigentes, roles_requeridos(nota.obra, vigentes))
@@ -152,6 +148,7 @@ def roles_que_firma(usuario, obra, nota, vigentes=None, es_admin=False):
     return [r for r in requeridos if r in propios and vigentes[r] is None]
 
 
+# ¿Alguien distinto del autor ya firmó o rechazó? Desde ese momento el autor ya no la edita ni la borra.
 def firmada_por_otros(nota, vigentes=None):
     vigentes = vigentes if vigentes is not None else firmas_vigentes(nota)
     return any(f and f.usuario_firmante_id != nota.usuario_creador_id for f in vigentes.values())
@@ -178,7 +175,10 @@ def puede_borrar(usuario, obra, nota, vigentes=None):
 # ---------------------------------------------------------------------------
 
 def crear_nota(nota, autor):
-    """Guarda una nota nueva (el folio lo pone la BD), la firma el autor y avisa a los demás firmantes."""
+    """
+    Guarda una nota nueva, la firma el autor con cada rol firmante que tenga en la obra y avisa a los demás.
+    El folio (consecutivo por obra) lo asigna la BD y nunca se reutiliza.
+    """
     nota.usuario_creador = autor
     nota.save()
     nota.refresh_from_db(fields=["folio", "fecha_nota"])
@@ -223,12 +223,14 @@ def registrar_firma(nota, usuario, rol, decision, comentarios, efirma=None):
 # Correos
 # ---------------------------------------------------------------------------
 
+# Liga a la nota para el final de los correos (vacía si no hay SITE_URL).
 def _enlace(nota):
     if not settings.SITE_URL:
         return ""
     return "\n\n" + settings.SITE_URL + reverse("nota_detalle", args=[nota.obra_id, nota.pk])
 
 
+# Correos de las personas activas con esos roles en la obra, sin contar a «excepto».
 def _correos_de(obra, roles, excepto=None):
     asignaciones = UsuarioProyectoRol.objects.filter(obra=obra, rol__nombre__in=roles, usuario__activo=True)
     if excepto is not None:
@@ -236,6 +238,7 @@ def _correos_de(obra, roles, excepto=None):
     return list(asignaciones.values_list("usuario__correo", flat=True))
 
 
+# Avisa a los roles que todavía no firman que tienen una nota por firmar.
 def _avisar_por_firmar(nota, autor, verbo):
     vigentes = firmas_vigentes(nota)
     faltan = [r for r in roles_requeridos(nota.obra, vigentes) if vigentes[r] is None]
@@ -250,6 +253,7 @@ def _avisar_por_firmar(nota, autor, verbo):
     )
 
 
+# Avisa al autor que la nota quedó firmada o rechazada (con el motivo del rechazo).
 def _avisar_resultado(nota, comentarios):
     autor = nota.usuario_creador
     resultado = nota.estado_firma.lower()
@@ -288,6 +292,7 @@ def pendientes_de(usuario):
     return firmar, corregir
 
 
+# Notas de la obra filtradas por estado, tipo y texto de la descripción.
 def buscar(obra, estado="", tipo="", texto=""):
     consulta = NotaBitacora.objects.filter(obra=obra).select_related("tipo", "usuario_creador", "obra")
     if estado:

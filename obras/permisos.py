@@ -1,14 +1,3 @@
-"""
-Permisos por rol y por obra.
-
-Un usuario tiene a lo más un rol en cada obra (tabla usuarios_proyectos_roles, índice único usuario+obra).
-
-Administradores:
-  - Ya no existe un rol "Administrador" dentro de cada obra; cada persona tiene un solo rol por obra.
-  - Los correos de ADMIN_EMAILS son administradores de todas las obras y del panel /admin/ (donde se crean usuarios).
-
-Para cambiar lo que puede hacer cada rol, edita PERMISOS_POR_ROL.
-"""
 from functools import wraps
 
 from django.contrib.auth.decorators import login_required
@@ -17,6 +6,7 @@ from django.shortcuts import get_object_or_404
 
 from .models import Obra, UsuarioProyectoRol
 
+# Permisos que se revisan en las vistas. Para cambiar lo que puede hacer cada rol, edita PERMISOS_POR_ROL.
 VER = "ver"
 GESTIONAR_USUARIOS = "gestionar_usuarios"
 GESTIONAR_CONTRATO = "gestionar_contrato"
@@ -37,6 +27,9 @@ TODOS = {VER, GESTIONAR_USUARIOS, GESTIONAR_CONTRATO, GESTIONAR_CATALOGO, CREAR_
 # y las notas de bitácora las redactan y firman solo los roles de campo (CU-09 y CU-10): la firma es personal.
 SOLO_POR_ROL = {CREAR_REPORTE, CREAR_NOTA, FIRMAR_NOTA, CREAR_ESTIMACION}
 
+# Lo que puede hacer cada rol dentro de una obra. Un usuario tiene a lo más un rol en cada obra (índice único
+# usuario+obra en usuarios_proyectos_roles). No hay rol «Administrador» por obra: los correos de ADMIN_EMAILS son
+# administradores de todas las obras y del panel /admin/.
 PERMISOS_POR_ROL = {
     "Residente": {VER, VALIDAR_ESTIMACION, VALIDAR_REPORTE, CREAR_NOTA, FIRMAR_NOTA, SUBIR_DOCUMENTO},
     "Supervisor": {VER, CREAR_REPORTE, GESTIONAR_PROGRAMA, VALIDAR_ESTIMACION, CREAR_NOTA, FIRMAR_NOTA, SUBIR_DOCUMENTO},
@@ -53,11 +46,13 @@ def roles_en(usuario, obra):
     )
 
 
+# ¿Puede el usuario hacer esta acción en esta obra? Revisa cuenta activa, cuenta de consulta, administrador y rol.
 def puede(usuario, obra, permiso):
     if not usuario.is_authenticated or not usuario.is_active:
         return False
     if usuario.es_consulta:
         return permiso == VER  # solo consulta: ve todas las obras, no hace nada más
+    # El administrador puede todo, menos lo que es personal del rol (SOLO_POR_ROL).
     if usuario.es_admin_panel and permiso not in SOLO_POR_ROL:
         return True
     return any(permiso in PERMISOS_POR_ROL.get(rol, ()) for rol in roles_en(usuario, obra))

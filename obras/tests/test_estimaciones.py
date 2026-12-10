@@ -1,4 +1,3 @@
-"""Pruebas de estimaciones (CU-02, CU-05, CU-08, CU-16, CU-17). Corren contra PostgreSQL (ver obras/pruebas_bd.py)."""
 from datetime import date
 from unittest import mock
 from decimal import Decimal
@@ -24,6 +23,7 @@ MEMORIA = {
 PDF = b"%PDF-1.7\n" + b"x" * 64
 
 
+# Pruebas de estimaciones (CU-02, CU-05, CU-08, CU-16, CU-17).
 @override_settings(ADMIN_EMAILS=["admin@obras.test"], SITE_URL="", STORAGES=MEMORIA)
 class Base(TestCase):
     @classmethod
@@ -83,6 +83,7 @@ class Base(TestCase):
         return sorted({d for m in mail.outbox for d in m.to})
 
 
+# Captura de cantidades por concepto y validaciones del formulario.
 class CapturaTests(Base):
     def test_admin_no_crea_estimaciones(self):
         self.client.force_login(self.admin)
@@ -139,6 +140,7 @@ class CapturaTests(Base):
             validar(SimpleUploadedFile("virus.pdf", b"MZ\x90\x00" + b"0" * 40))
 
 
+# Envío, revisión del Supervisor, validación del Residente y cambios del Administrador.
 class FlujoTests(Base):
     def test_flujo_completo_con_rechazo_y_reenvio(self):
         est = self.crear()
@@ -209,6 +211,7 @@ class FlujoTests(Base):
         self.assertEqual(self.destinatarios(), ["residente@obras.test", "superint@obras.test", "supervisor@obras.test"])
 
 
+# Retención por atraso y su devolución al regularizarse.
 class RetencionAtrasoTests(Base):
     def diario(self, fecha, avance):
         ReporteDiario.objects.create(obra=self.obra, supervisor=self.supervisor, fecha_reporte=fecha,
@@ -323,12 +326,17 @@ class PeriodoYAmortizacionTests(Base):
         self.assertEqual(est.amortizacion_anticipo, 0)
 
     def test_editar_cambia_tipo_y_amortizacion(self):
+        adicional = CatalogoConcepto.objects.create(obra=self.obra, clave="AD-1", descripcion="Rampa", unidad_medida="m2",
+                                                    volumen_total_contratado=100, precio_unitario=1000, tipo="Adicional")
         est = self.crear({self.a: "10"})
         self.client.post(reverse("estimacion_editar", args=[self.obra.pk, est.pk]),
                          {"tipo": "Adicional", "periodo_inicio": "2026-01-01", "fecha_corte": "2026-01-31",
-                          "observaciones": "", "amortizacion": "1500", f"cant_{self.a.pk}": "10"})
+                          "observaciones": "", "amortizacion": "1500", f"cant_{self.a.pk}": "10",
+                          f"cant_{adicional.pk}": "10"})
         est.refresh_from_db()
         self.assertEqual((est.tipo, est.amortizacion_anticipo), ("Adicional", Decimal("1500.00")))
+        # Al volverse adicional, el concepto normal se descarta y queda solo el adicional.
+        self.assertEqual([d.concepto.clave for d in est.estimaciondetalle_set.all()], ["AD-1"])
 
 
 class CaratulaTests(Base):

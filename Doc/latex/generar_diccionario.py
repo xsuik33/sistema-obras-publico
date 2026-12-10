@@ -241,7 +241,7 @@ def main():
             pk = re.search(r"PRIMARY KEY \(([^)]*)\)", "\n".join(lineas))
             pk_compuesta = [c.strip() for c in pk.group(1).split(",")] if pk else []
             salida.append(f"\\tablabd{{{tex(nombre)}}}{{{tex(TABLAS.get(nombre, ''))}}}")
-            salida.append("\\begin{xltabular}{\\linewidth}{@{}>{\\ttfamily\\footnotesize}p{4.9cm}>{\\ttfamily\\footnotesize}p{2.4cm}"
+            salida.append("\\begin{xltabular}{\\linewidth}{@{}>{\\ttfamily\\footnotesize}p{5.7cm}>{\\ttfamily\\footnotesize}p{2.6cm}"
                           ">{\\raggedright\\arraybackslash\\footnotesize}p{3.3cm}>{\\footnotesize}X@{}}")
             salida.append("\\toprule\\normalfont\\sffamily\\bfseries\\footnotesize Campo & \\normalfont\\sffamily\\bfseries\\footnotesize Tipo & "
                           "\\sffamily\\bfseries Restricciones & \\sffamily\\bfseries Descripción\\\\\\midrule\\endfirsthead")

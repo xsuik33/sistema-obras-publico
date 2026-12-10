@@ -39,3 +39,18 @@ Las reglas del incremento viven en cuatro módulos que ya usaban los incrementos
 \end{xltabular}}
 
 {\sloppy Las vistas del incremento son \cod{documentos\_lista}, \cod{documento\_subir}, \cod{documento\_ver} y \cod{documento\_borrar} para el repositorio; \cod{evidencia\_subir}, \cod{evidencia\_ver} y \cod{evidencia\_borrar} para las evidencias; y \cod{obra\_detalle}, \cod{expediente\_pdf} y \cod{obra\_historial} para la consulta.\par}
+
+\section{Personal, maquinaria y tipos de concepto}
+{\small
+\begin{xltabular}{\linewidth}{@{}>{\raggedright\arraybackslash}p{5.7cm}X@{}}
+\caption{Funciones de los catálogos de la institución y de los tipos de concepto}\label{tab:fn-catalogos}\\
+\toprule\sffamily\bfseries Función & \sffamily\bfseries Qué hace\\\midrule\endfirsthead
+\toprule\sffamily\bfseries Función & \sffamily\bfseries Qué hace\\\midrule\endhead
+\bottomrule\endfoot
+\funcion{views.catalogo\_inst\_lista(\newline tipo)}{Lista el catálogo de personal o el de maquinaria con cuántos reportes usan cada registro. Solo entra el Administrador.}
+\funcion{views.catalogo\_inst\_form(tipo, registro)}{Registra o edita una persona o una máquina, o la da de baja. El número económico de una máquina no se repite.}
+\funcion{ReporteDiarioForm}{Ofrece el personal y la maquinaria disponibles para marcar quién estuvo y qué se usó; al editar conserva los que se dieron de baja después.}
+\funcion{views.concepto\_extra\_nuevo(\newline obra)}{Con el catálogo ya en uso, agrega conceptos adicionales o extraordinarios sin tocar los del contrato.}
+\funcion{views.\_validar\_filas(filas, obra, tipo)}{Al guardar una estimación descarta las cantidades de conceptos de otro tipo, así una estimación normal solo lleva conceptos del contrato, una adicional solo adicionales y una extraordinaria solo extraordinarios.}
+\funcion{estimaciones.\newline faltantes\_para\_enviar(est)}{Además de lo anterior, impide enviar una estimación con algún concepto de otro tipo.}
+\end{xltabular}}

@@ -1,14 +1,3 @@
-"""
-Cliente de la e.firma del sistema (mini proyecto en servicio_efirma/).
-
-Cada usuario crea su e.firma en «Mi e.firma» con un PIN: la autoridad certificadora del sistema le emite un
-certificado (solo nombre y correo) y una llave privada cifrada con ese PIN, que se guardan en efirmas_usuarios.
-Para firmar una nota solo escribe su PIN. No se usa la e.firma del SAT ni datos fiscales.
-
-Si EFIRMA_URL está configurada, emitir y firmar se hacen en el servicio aparte (por HTTPS, con EFIRMA_TOKEN).
-Si no, se usa el mismo núcleo en este proceso ("modo local"). La verificación siempre es local: solo necesita
-el certificado guardado y la semilla de la autoridad certificadora (EFIRMA_SEMILLA).
-"""
 import json
 import logging
 from datetime import datetime
@@ -25,6 +14,12 @@ from .models import EfirmaUsuario
 logger = logging.getLogger(__name__)
 
 
+# Cliente de la e.firma del sistema (mini proyecto servicio_efirma/; no es la del SAT ni usa datos fiscales).
+# Si EFIRMA_URL está configurada, emitir y firmar se hacen en el servicio aparte (por HTTPS, con EFIRMA_TOKEN);
+# si no, se usa el mismo núcleo en este proceso («modo local»).
+
+# Llama al servicio de e.firma. Un 422 trae un mensaje para el usuario (por ejemplo, PIN incorrecto); cualquier
+# otro error se convierte en un aviso genérico de que el servicio no respondió.
 def _servicio(ruta, datos):
     peticion = Request(settings.EFIRMA_URL.rstrip("/") + ruta, data=json.dumps(datos).encode(), method="POST",
                        headers={"Content-Type": "application/json", "Authorization": f"Bearer {settings.EFIRMA_TOKEN}"})
@@ -46,7 +41,11 @@ def _servicio(ruta, datos):
 
 
 def emitir(usuario, pin):
-    """Crea (o renueva) la e.firma del usuario con el PIN que eligió. Devuelve el EfirmaUsuario guardado."""
+    """
+    Crea (o renueva) la e.firma del usuario con el PIN que eligió. Devuelve el EfirmaUsuario guardado.
+    La autoridad certificadora del sistema emite un certificado (solo nombre y correo) y una llave privada cifrada
+    con el PIN; los dos se guardan en efirmas_usuarios. El PIN no se guarda.
+    """
     nombre = f"{usuario.nombre} {usuario.apellidos}".strip()
     if settings.EFIRMA_URL:
         r = _servicio("/emitir", {"nombre": nombre, "correo": usuario.correo, "pin": pin})
@@ -59,6 +58,7 @@ def emitir(usuario, pin):
     return efirma
 
 
+# e.firma del usuario, o None si todavía no la crea.
 def de(usuario):
     return EfirmaUsuario.objects.filter(usuario=usuario).first()
 
@@ -76,10 +76,14 @@ def firmar(cadena, efirma, pin):
 
 
 def verificar(firma):
-    """True si el sello guardado corresponde a su cadena original y a un certificado de la AC del sistema."""
+    """
+    True si el sello guardado corresponde a su cadena original y a un certificado de la AC del sistema.
+    Siempre es local: solo necesita el certificado guardado y la semilla de la AC (EFIRMA_SEMILLA).
+    """
     return bool(firma.sello) and nucleo.verificar(firma.cadena_original or "", firma.sello, firma.certificado or "",
                                                   semilla=settings.EFIRMA_SEMILLA)
 
 
+# Datos legibles del certificado (nombre, correo, número y vigencia) para mostrarlos en pantalla.
 def datos(efirma):
     return nucleo.datos_certificado(nucleo.cargar_certificado(efirma.certificado))

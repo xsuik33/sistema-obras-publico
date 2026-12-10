@@ -1,19 +1,24 @@
-"""Configuración del Sistema de Obras (Django + PostgreSQL en Supabase, despliegue en Render)."""
 import hashlib
 import os
 from pathlib import Path
 
 from django.core.exceptions import ImproperlyConfigured
 
+# Configuración del Sistema de Obras (Django + PostgreSQL en Supabase, despliegue en Render).
+# Todo lo secreto o que cambia por servidor se lee de variables de entorno; nunca se escribe aquí.
+
+# Carpeta raíz del proyecto.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 
+# Lee una variable de entorno como sí/no.
 def env_bool(nombre, defecto=False):
     return os.environ.get(nombre, str(defecto)).strip().lower() in ("1", "true", "yes", "si", "sí")
 
 
 DEBUG = env_bool("DEBUG", False)
 
+# Clave para firmar sesiones y tokens. En producción es obligatoria; en desarrollo hay una de relleno.
 SECRET_KEY = os.environ.get("SECRET_KEY")
 if not SECRET_KEY:
     if DEBUG:
@@ -21,6 +26,7 @@ if not SECRET_KEY:
     else:
         raise ImproperlyConfigured("Define la variable de entorno SECRET_KEY.")
 
+# Dominios desde los que se acepta el sitio y orígenes de confianza para los formularios (CSRF).
 ALLOWED_HOSTS = [h.strip() for h in os.environ.get("ALLOWED_HOSTS", "").split(",") if h.strip()]
 CSRF_TRUSTED_ORIGINS = []
 RENDER_HOST = os.environ.get("RENDER_EXTERNAL_HOSTNAME")  # Render la define sola
@@ -40,6 +46,7 @@ CONSULTA_USUARIOS = [c.strip().lower() for c in os.environ.get("CONSULTA_USUARIO
 if CONSULTA_USUARIO:
     CONSULTA_USUARIOS.append(CONSULTA_USUARIO)
 
+# Aplicaciones de Django que usa el sistema; «obras» es la del proyecto.
 INSTALLED_APPS = [
     "django.contrib.admin",
     "django.contrib.auth",
@@ -50,6 +57,7 @@ INSTALLED_APPS = [
     "obras",
 ]
 
+# Capas por las que pasa cada petición, en orden.
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
@@ -64,6 +72,7 @@ MIDDLEWARE = [
 
 ROOT_URLCONF = "obras_site.urls"
 
+# Plantillas HTML (en obras/templates/). navegacion agrega a todas los datos del menú.
 TEMPLATES = [
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",
@@ -82,6 +91,7 @@ TEMPLATES = [
 
 WSGI_APPLICATION = "obras_site.wsgi.application"
 
+# Base de datos PostgreSQL (en producción, la de Supabase).
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.postgresql",
@@ -104,6 +114,7 @@ LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "mis_obras"
 LOGOUT_REDIRECT_URL = "login"
 
+# Reglas que debe cumplir una contraseña nueva.
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
     {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
@@ -111,11 +122,13 @@ AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
 ]
 
+# Idioma y hora de México; las fechas se guardan en UTC y se muestran en hora local.
 LANGUAGE_CODE = "es-mx"
 TIME_ZONE = "America/Mexico_City"
 USE_I18N = True
 USE_TZ = True
 
+# Archivos estáticos (CSS, JS), servidos por WhiteNoise.
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 # Evidencias: Supabase Storage (bucket privado) si hay SUPABASE_URL; si no, disco local en media/.
@@ -129,6 +142,7 @@ STORAGES = {
                 else "django.core.files.storage.FileSystemStorage"},
     "staticfiles": {"BACKEND": "whitenoise.storage.CompressedStaticFilesStorage"},
 }
+# Límites de los archivos que se suben.
 EVIDENCIA_MAX_MB = 10  # tamaño máximo por archivo
 EVIDENCIA_MAX_ARCHIVOS = 10  # por envío
 DOCUMENTO_MAX_MB = 20  # documentos de la obra y de estimaciones (CU-11)
@@ -152,6 +166,7 @@ EMAIL_BACKEND = (
     "obras.correo.BrevoEmailBackend" if BREVO_API_KEY else "django.core.mail.backends.console.EmailBackend"
 )
 
+# En producción las cookies solo viajan por HTTPS y se confía en el encabezado HTTPS del proxy de Render.
 if not DEBUG:
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
     SESSION_COOKIE_SECURE = True

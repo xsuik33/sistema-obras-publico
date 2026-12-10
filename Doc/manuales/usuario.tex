@@ -1,0 +1,112 @@
+% Manual de usuario del Sistema de Obras.
+\sloppy\setlength{\emergencystretch}{3em}
+
+\chapter{Introducción}
+
+Este manual explica cómo usar el Sistema Web para la Administración, Supervisión y Seguimiento de Obras Públicas. El sistema reúne en un solo lugar la información de cada obra: su contrato y catálogo de conceptos, los reportes diarios y mensuales de supervisión, la bitácora con firmas electrónicas, las estimaciones de pago, los documentos y las evidencias fotográficas, y permite consultar todo ello como un expediente.
+
+Cada persona entra con su propia cuenta y tiene un rol en cada obra en la que participa. El rol decide qué puede ver y hacer. La \cref{tab:roles-manual} resume lo que corresponde a cada uno; los capítulos siguientes explican las tareas comunes y después las de cada rol.
+
+\begin{table}[h]
+\centering\small
+\caption{Roles del sistema y sus tareas principales}\label{tab:roles-manual}
+\renewcommand{\arraystretch}{1.15}
+\rowcolors{2}{grisfondo}{white}
+\begin{tabularx}{\linewidth}{@{}>{\sffamily\bfseries}p{3.4cm}X@{}}
+\toprule
+Rol & \sffamily\bfseries Tareas principales\\\midrule
+Administrador & Crea las cuentas y asigna roles, registra las obras y su contrato, corrige el estatus de las validaciones y mantiene el catálogo de personal y maquinaria.\\
+Superintendente (contratista) & Captura el catálogo de conceptos, agrega conceptos adicionales y extraordinarios y elabora las estimaciones.\\
+Supervisor & Elabora los reportes diarios y mensuales, mantiene el programa de obra y revisa primero las estimaciones.\\
+Residente & Valida los reportes y da la validación final de las estimaciones.\\
+Directivo & Consulta la información y el expediente de las obras.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+El Superintendente, el Supervisor y el Residente comparten además la bitácora de obra (redactar y firmar notas) y la carga de documentos al repositorio.
+
+\chapter{Primeros pasos}
+
+\section{Entrar al sistema}
+Abre la dirección del sistema en un navegador actual (Chrome, Firefox, Edge o Safari, en computadora o celular). Escribe el correo y la contraseña que te dio el Administrador y pulsa «Entrar». Si es tu primera vez, cambia la contraseña desde el menú \emph{Mi contraseña}. Si olvidas tu contraseña, pide al Administrador que la restablezca. Para terminar, pulsa «Salir» en la parte superior.
+
+Existe además una cuenta de solo consulta, con la que se pueden ver todas las obras y sus registros sin modificar nada; el Administrador indica su usuario y contraseña a quien la necesite.
+
+\section{Navegación}
+La barra superior muestra el menú según tu rol: \emph{Obras} para todos; \emph{Validaciones}, \emph{Catálogos} y \emph{Usuarios} solo para el Administrador; \emph{Mi contraseña} y \emph{Mi e.firma} para cada persona. Junto al menú aparece el número de \emph{pendientes}: reportes por revisar, notas por firmar o estimaciones por corregir. Al pulsarlo se abre la bandeja con cada pendiente y su enlace.
+
+En \emph{Obras} aparecen las obras en las que participas, con su avance real contra el programado. Puedes buscar por nombre, identificador, número de contrato, contratista o estado. Al abrir una obra se muestra su expediente: indicadores, gráfica de avance físico y financiero y las secciones de contrato, catálogo, estimaciones, reportes, bitácora y documentos, con enlaces a cada módulo.
+
+\section{Estados de los registros}
+Los reportes, las notas y las estimaciones muestran una franja de color con su estado. \estatus{Borrador} significa que aún no se envía y solo lo ve su autor. \estatus{Pendiente} y \estatus{En revisión} indican que espera la decisión de alguien. \estatus{Aprobado} o \estatus{Firmada} indican que terminó bien; \estatus{Rechazado}, que su autor debe corregirlo y reenviarlo. Cada cambio de estado se avisa por correo a quien le corresponde actuar.
+
+\chapter{Tareas comunes}
+
+\section{Crear tu e.firma}
+Para firmar notas de bitácora necesitas la e.firma del sistema (no es la del SAT ni pide datos fiscales). Entra a \emph{Mi e.firma}, escribe la contraseña de tu cuenta, elige un PIN de al menos seis caracteres, distinto a tu contraseña, y confírmalo. El sistema crea tu certificado con tu nombre y correo. Guarda bien el PIN: no se almacena en ningún lado y lo pedirá cada vez que firmes. Si lo olvidas, puedes renovar la e.firma con un PIN nuevo.
+
+\section{Bitácora de obra}
+Desde la obra entra a \emph{Bitácora} y pulsa «Registrar una nota». Elige el tipo de nota, escribe su contenido y, si responde a otra, indícalo; también puedes adjuntar fotos o PDF. Al guardar, la nota recibe un folio consecutivo, queda firmada por ti y se avisa a los demás firmantes. Los demás roles abren la nota, pulsan «Firmar o rechazar →», eligen la decisión y escriben su PIN para firmar, o el motivo si rechazan. La nota queda \estatus{Firmada} cuando firman todos los roles de la obra y \estatus{Rechazada} si alguno la rechaza; en ese caso el autor la corrige y se reenvía. Mientras nadie más la haya firmado, el autor puede editarla o borrarla.
+
+\section{Documentos de la obra}
+En \emph{Documentos} elige el archivo, la categoría (contrato, plano, factura, números generadores, etc.), un nombre y una descripción, y pulsa «Subir documento». Se aceptan PDF, Word (.docx), Excel (.xlsx), JPG, PNG, WEBP y planos DWG de hasta 20\,MB. El sistema revisa el contenido real del archivo, así que un archivo con la extensión cambiada se rechaza. Puedes filtrar por categoría o buscar por nombre. Un documento solo lo puede borrar quien lo subió o el Administrador.
+
+\section{Evidencias}
+En el detalle de un reporte o de una nota, la sección \emph{Evidencias} permite subir fotografías (JPG, PNG o WEBP) y PDF, hasta diez archivos por envío y de hasta 10\,MB cada uno. Las fotos se ven como miniaturas y se abren en grande. Si el registro ya estaba en revisión o rechazado, agregar o quitar evidencias lo regresa a revisión, igual que una edición; en un reporte aprobado o una nota firmada por otros ya no se pueden cambiar.
+
+\section{Consultar el expediente}
+En la página de la obra, «Expediente PDF» descarga en un archivo toda la información que tu rol puede ver, y «Historial» muestra los movimientos de la obra con usuario y fecha.
+
+\chapter{Administrador}
+
+\section{Cuentas de usuario}
+En \emph{Usuarios} pulsa «Nueva cuenta», captura nombre, apellidos, correo y la contraseña inicial dos veces, elige el rol y marca las obras donde lo tendrá, y pulsa «Crear cuenta». Una obra solo puede tener una persona por rol y cada persona un solo rol por obra; si eliges un rol que ya está ocupado, el sistema lo indica. En el detalle de cada cuenta puedes corregir sus datos, desactivarla (ya no podrá entrar), restablecer su contraseña y agregar o quitar roles. Todo queda en el historial de la cuenta.
+
+\section{Obras, contrato y anticipos}
+Desde \emph{Obras} registra una obra nueva con su nombre, ubicación marcada en el mapa y fechas oficiales. En la obra, captura el contrato (número, contratista, montos, porcentajes de anticipo, IVA y retenciones, fianza) y sus ministraciones de anticipo. Cuando ya hay estimaciones, los montos del contrato quedan bloqueados.
+
+\section{Validaciones}
+En \emph{Validaciones} hay una pestaña para reportes diarios, otra para mensuales y otra para estimaciones, con filtros por obra y estatus. Pulsa «Cambiar» en un registro, elige el rol cuya decisión vas a cambiar y el nuevo estatus, escribe el motivo (es obligatorio) y confirma. El cambio queda en el historial del registro y se avisa a los involucrados. Un borrador todavía no tiene validaciones.
+
+\section{Catálogos de personal y maquinaria}
+En \emph{Catálogos} mantén la lista del personal (nombre, puesto u oficio y área) y de la maquinaria (equipo, número económico, marca y modelo) de la institución. Para dejar de usar un registro, desmarca «activo»: deja de ofrecerse en los reportes nuevos, pero los anteriores lo conservan. El número económico no se puede repetir.
+
+\chapter{Superintendente}
+
+\section{Catálogo de conceptos}
+En la obra entra a \emph{Catálogo} y captura cada concepto: tipo, capítulo, clave, descripción, unidad, cantidad y precio unitario. El sistema calcula el importe de cada renglón y la diferencia entre el total y el monto del contrato. La clave no se puede repetir. Cuando alguna estimación ya usa el catálogo, los conceptos del contrato quedan bloqueados, pero puedes seguir agregando conceptos adicionales y extraordinarios con el enlace «Agregar concepto adicional o extraordinario» que aparece en el catálogo.
+
+\section{Estimaciones}
+En \emph{Estimaciones} crea una nueva: elige el tipo (normal, adicional o extraordinaria), el periodo (una normal no puede traslaparse con otra normal) y captura la cantidad ejecutada de cada concepto; el sistema solo muestra los conceptos del mismo tipo que la estimación. Calcula importes, amortización del anticipo, IVA, retenciones y neto. Si un concepto rebasa el volumen contratado, debes indicar la nota de bitácora firmada que lo autorizó. Sube como documento de soporte los números generadores y pulsa «Enviar a revisión»; si falta algo, el sistema lo indica. Solo puede haber una estimación abierta por contrato. Si te la rechazan o regresan con observaciones, corrígela y reenvíala.
+
+\chapter{Supervisor}
+
+\section{Programa de obra}
+En \emph{Programa} captura el avance programado acumulado en fechas clave; el sistema calcula lo programado entre esas fechas y lo usa para comparar el avance real.
+
+\section{Reportes diarios}
+En \emph{Reportes diarios} crea el reporte del día: jornada, clima y temperatura, actividades realizadas, incidencias, avance físico real y observaciones. Marca el personal y la maquinaria que estuvieron en la obra y relaciona las notas de bitácora del día. No se puede reportar un día futuro ni repetir una fecha. Si el avance va atrasado, el sistema pide la causa y la solicitud. Pulsa «Guardar borrador» para seguir después o «Enviar a revisión» para que lo valide el Residente. Cada reporte tiene su PDF.
+
+\section{Reportes mensuales}
+En \emph{Mensuales} elige el mes y la fecha de corte; el sistema junta automáticamente los reportes diarios, el avance, el clima, las incidencias, las estimaciones y las notas del periodo, y advierte si faltan días o hay diarios sin aprobar. Escribe el resumen del mes y envíalo a revisión. Cuando se aprueba, sus cifras quedan fijas.
+
+\section{Revisar estimaciones}
+Las estimaciones enviadas aparecen en tus pendientes. Revisa conceptos, cantidades, importes y documentos, elige el resultado de la revisión (aprobado o rechazado, con motivo si lo rechazas) y pulsa «Registrar decisión». Si la apruebas, pasa al Residente.
+
+\chapter{Residente y Directivo}
+
+El \textbf{Residente} recibe en sus pendientes los reportes diarios y mensuales enviados y las estimaciones que aprobó el Supervisor. En cada uno revisa la información y registra su decisión; para rechazar debe escribir el motivo. Su aprobación es la validación final de una estimación.
+
+El \textbf{Directivo} solo consulta. Busca las obras, abre su expediente, revisa avances y documentos y descarga el expediente en PDF. No ve borradores ajenos ni botones para modificar.
+
+\chapter{Preguntas frecuentes}
+
+\begin{description}[style=nextline,leftmargin=1.2em,itemsep=0.4em]
+\item[No veo una obra.] Solo aparecen las obras donde tienes un rol; pide al Administrador que te asigne.
+\item[No me deja firmar una nota.] Revisa que hayas creado tu e.firma y que el PIN sea correcto.
+\item[El sistema rechaza mi archivo.] Revisa el formato y el tamaño permitidos; el sistema revisa el contenido real del archivo.
+\item[No puedo editar un reporte.] Un reporte aprobado ya no se edita; si hay un error, el Administrador puede regresarlo a revisión.
+\item[No puedo crear otra estimación.] Solo puede haber una abierta por contrato; termina primero la que está en revisión.
+\item[No me llegan los correos.] Revisa la carpeta de correo no deseado; los avisos también aparecen en tus pendientes.
+\end{description}

@@ -1,0 +1,54 @@
+% Pruebas de los casos de uso
+\documentclass[11pt,letterpaper,oneside]{report}
+\input{../incremento_3/especificacion/preambulo}
+\graphicspath{{../latex/figuras/}}
+\fancyhead[L]{\sffamily\footnotesize\color{gristexto}Sistema de Obras · Pruebas de los casos de uso}
+\titlecontents{chapter}[2.1em]{\addvspace{0.7em}\sffamily\bfseries}{\contentslabel{2.1em}}{\hspace*{-2.1em}}{\hfill\contentspage}
+\makeatletter\renewcommand*\l@section{\@dottedtocline{1}{1.5em}{3.0em}}\renewcommand\@pnumwidth{2.2em}\renewcommand\@tocrmarg{3em}\makeatother
+\begin{document}
+\begin{titlepage}
+\begin{tikzpicture}[remember picture,overlay]
+  \fill[black!85] (current page.north west) rectangle ([yshift=-1.6cm]current page.north east);
+  \fill[guinda] ([yshift=-2.2cm]current page.north west) -- ++(13.2,0) -- ++(1.6,-1.4) -- ++(-14.8,0) -- cycle;
+  \fill[black!85] ([xshift=13.6cm,yshift=-2.2cm]current page.north west) -- ++(8,0) -- ++(0,-1.4) -- ++(-6.4,0) -- cycle;
+  \fill[black!85] (current page.south east) -- ++(-6.5,0) -- ++(1.6,1.5) -- ++(4.9,0) -- cycle;
+  \fill[guinda] ([xshift=-7.2cm]current page.south east) -- ++(-2.2,0) -- ++(1.6,1.5) -- ++(2.2,0) -- cycle;
+\end{tikzpicture}
+\vspace*{3.4cm}
+\begin{minipage}[c]{0.6\linewidth}
+{\sffamily\bfseries\large INSTITUTO POLITÉCNICO NACIONAL\\[2pt]
+\normalsize ESCUELA SUPERIOR DE CÓMPUTO\\[2pt]
+INGENIERÍA EN SISTEMAS COMPUTACIONALES}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.32\linewidth}\raggedleft
+\includegraphics[width=\linewidth]{logos-ipn-escom.png}
+\end{minipage}
+
+\vspace{2.4cm}
+{\sffamily\small\color{guinda}\bfseries PRUEBAS DE LOS CASOS DE USO}\\[0.4em]
+{\sffamily\bfseries\LARGE\color{black!85}\setstretch{1.05}%
+Sistema Web para la Administración, Supervisión y Seguimiento de Obras Públicas\par}
+\vspace{0.6em}
+{\large conforme a la Ley de Obras Públicas y Servicios Relacionados con las Mismas\par}
+{\color{guinda}\rule{0.35\linewidth}{1.5pt}}
+
+\vspace{1.6cm}
+\begin{tabular}{@{}>{\sffamily\bfseries\small\color{gristexto}}ll@{}}
+Unidad de aprendizaje & Análisis y Diseño de Sistemas · 5CV5 \\[4pt]
+Integrantes & Alva León Leonardo Aldair \\
+            & González Ortiz Iker Saúl \\
+            & Hernández Ríos Cristian Sebastian \\
+            & Pérez Flores Arale \\
+            & Santiago Acosta Zareth Samai \\[4pt]
+Profesor & Ary Shared Rosas Castillo \\[4pt]
+Fecha & Diciembre de 2026 \\[4pt]
+Casos de uso & CU-01 a CU-19 (incrementos 1, 2 y 3)
+\end{tabular}
+\end{titlepage}
+\pagenumbering{roman}
+\tableofcontents
+\clearpage
+\pagenumbering{arabic}
+
+\input{casos_prueba}
+\end{document}

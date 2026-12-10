@@ -4,6 +4,8 @@ El tercer incremento completa el expediente de cada obra. Con los dos primeros e
 
 {\sloppy El incremento se publica en el mismo sitio y con la misma base de datos que los anteriores (\cod{https://sistema-obrasinc.onrender.com}), así que usa las mismas cuentas, obras, reportes, estimaciones y e.firmas. Los archivos se guardan en Supabase Storage, en el bucket privado \cod{evidencias}, que ya usaban los documentos de soporte de las estimaciones. El código vive en la rama \cod{incremento-3} del repositorio \cod{xsuik33/sistema-obras}; las ramas \cod{incremento-1} e \cod{incremento-2} se conservan tal como se entregaron.\par}
 
+{\sloppy Durante el incremento el equipo pidió tres cambios más, que también se incluyen. El primero es un catálogo de personal y otro de maquinaria de la institución, que administra el Administrador. El segundo es registrar en cada reporte diario qué personas estuvieron en la obra y qué maquinaria se usó, tomándolas de esos catálogos. El tercero es que cada concepto del catálogo tenga un tipo (del contrato, adicional o extraordinario) y que cada estimación solo lleve conceptos de su mismo tipo: las normales, los del contrato; las adicionales, los adicionales; y las extraordinarias, los extraordinarios. Cuando el catálogo ya está en uso, los conceptos del contrato quedan fijos, pero se pueden agregar adicionales y extraordinarios conforme aparecen en la obra. Por último, el \cref{cap:bd} incluye el diagrama completo de la base de datos.\par}
+
 \begin{table}[h]
 \centering\small
 \caption{Casos de uso del tercer incremento}\label{tab:cu-inc3}
@@ -13,6 +15,8 @@ El tercer incremento completa el expediente de cada obra. Con los dos primeros e
 \sffamily\bfseries Caso de uso & \sffamily\bfseries Nombre & \sffamily\bfseries Actor\\\midrule
 CU-11 & Subir documentos al repositorio & Superintendente, Supervisor, Residente\\
 CU-12 & Consultar información del proyecto & Todos los roles\\
+CU-18 & Administrar el catálogo de personal y maquinaria & Administrador, Supervisor\\
+CU-19 & Registrar conceptos adicionales y extraordinarios & Superintendente\\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -21,7 +25,7 @@ Además de los dos casos de uso, el incremento agrega dos funciones que los comp
 
 \section{Plan de incrementos}
 
-La \cref{fig:incrementos3} muestra el plan completo. El tercer incremento se apoya en los dos anteriores porque el expediente reúne lo que ellos registran: sin reportes, bitácora y estimaciones no habría nada que consultar, y las evidencias se cuelgan de registros que ya existen. Con él se cubren los diecisiete casos de uso del sistema.
+La \cref{fig:incrementos3} muestra el plan completo. El tercer incremento se apoya en los dos anteriores porque el expediente reúne lo que ellos registran: sin reportes, bitácora y estimaciones no habría nada que consultar, y las evidencias se cuelgan de registros que ya existen. Con él se cubren los diecisiete casos de uso originales y dos más que pidió el equipo: el catálogo de personal y maquinaria de la institución, que se registra en los reportes diarios (CU-18), y los conceptos adicionales y extraordinarios del catálogo, que cada estimación usa según su tipo (CU-19); en total, diecinueve casos de uso.
 
 \begin{figure}[h]
 \centering
@@ -45,7 +49,7 @@ La \cref{fig:incrementos3} muestra el plan completo. El tercer incremento se apo
   \node[inc=verdeok,line width=1.4pt] (i3) at (9.8,-0.3) {};
   \node[tit=verdeok,anchor=north] at ([yshift=-6pt]i3.north) {Incremento 3};
   \node[sub,anchor=north] at ([yshift=-22pt]i3.north) {Expediente y consulta · actual};
-  \foreach \t [count=\k] in {CU-11 Repositorio de documentos,Evidencias de reportes y bitácora,CU-12 Expediente de la obra,PDF del expediente,Historial de la obra}
+  \foreach \t [count=\k] in {CU-11 Repositorio de documentos,Evidencias de reportes y bitácora,CU-12 Expediente de la obra,PDF del expediente,Historial de la obra,CU-18 Personal y maquinaria,CU-19 Conceptos adicionales}
     \node[modact] at (9.8,2.0-0.6*\k) {\t};
   \draw[flecha] (i1.east) -- (i2.west);
   \draw[flecha] (i2.east) -- (i3.west);
@@ -96,7 +100,7 @@ El usuario de consulta (\cod{admin} con contraseña \cod{admin}) ve el expedient
 
 \chapter{Casos de uso}\label{cap:casos}
 
-Las fichas siguientes describen los casos de uso del tercer incremento tal como quedaron implementados: primero la carga de documentos y después la consulta del expediente, que reúne todo lo que registran los tres incrementos.
+Las fichas siguientes describen los casos de uso del tercer incremento tal como quedaron implementados: primero la carga de documentos y después la consulta del expediente, que reúne todo lo que registran los tres incrementos; al final, los dos casos de uso que pidió el equipo durante el incremento: el catálogo de personal y maquinaria y los conceptos adicionales y extraordinarios.
 
 \input{secciones/formato_casos}
 \input{secciones/casos_uso}

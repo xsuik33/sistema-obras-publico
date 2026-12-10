@@ -1,17 +1,3 @@
-"""
-Núcleo de la e.firma del Sistema de Obras (no es la del SAT y no usa RFC, CURP ni datos fiscales).
-
-El servicio funciona como la autoridad certificadora (AC) del sistema:
-  * emitir():   genera para un usuario un par de llaves Ed25519 y un certificado X.509 firmado por la AC,
-                que solo lleva su nombre y su correo. La llave privada se devuelve cifrada con el PIN que eligió
-                el usuario (PKCS#8 cifrado); el PIN no se guarda en ningún lado.
-  * firmar():   descifra la llave con el PIN, comprueba que el certificado sea de la AC del sistema, que esté
-                vigente y que la llave le corresponda, y sella la cadena original con Ed25519.
-  * verificar(): comprueba que el sello corresponda a la cadena y a un certificado emitido por la AC.
-
-La llave de la AC se deriva de EFIRMA_SEMILLA (un secreto compartido entre el sistema y el servicio), así que no
-hay archivos de llaves que guardar: con la misma semilla, la AC es la misma en cualquier servidor.
-"""
 import base64
 import hashlib
 import os
@@ -24,6 +10,8 @@ from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import ed25519
 from cryptography.x509.oid import NameOID
 
+# Núcleo de la e.firma del sistema (no es la del SAT y no usa RFC, CURP ni datos fiscales).
+# Vigencia del certificado, largo mínimo del PIN y nombre de la autoridad certificadora (AC).
 VIGENCIA_DIAS = 2 * 365
 PIN_MINIMO = 6
 NOMBRE_AC = "AC del Sistema de Obras"
@@ -33,6 +21,7 @@ class ErrorEfirma(Exception):
     """Error que se le puede mostrar al usuario (sin datos sensibles)."""
 
 
+# Datos legibles de un certificado, para mostrarlos al usuario.
 @dataclass
 class DatosCertificado:
     numero: str
@@ -47,6 +36,7 @@ class DatosCertificado:
 # Autoridad certificadora
 # ---------------------------------------------------------------------------
 
+# Secreto compartido entre el sistema y el servicio (EFIRMA_SEMILLA).
 def _semilla(semilla=None):
     semilla = semilla if semilla is not None else os.environ.get("EFIRMA_SEMILLA", "")
     if not semilla:
@@ -54,10 +44,13 @@ def _semilla(semilla=None):
     return semilla
 
 
+# La llave de la AC se deriva de la semilla, así que no hay archivos de llaves que guardar: con la misma semilla,
+# la AC es la misma en cualquier servidor.
 def llave_ac(semilla=None) -> ed25519.Ed25519PrivateKey:
     return ed25519.Ed25519PrivateKey.from_private_bytes(hashlib.sha256(("ac-obras|" + _semilla(semilla)).encode()).digest())
 
 
+# Nombre X.509 de la autoridad certificadora (emisor de todos los certificados).
 def nombre_ac():
     return x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, NOMBRE_AC)])
 
@@ -67,7 +60,11 @@ def nombre_ac():
 # ---------------------------------------------------------------------------
 
 def emitir(nombre: str, correo: str, pin: str, semilla=None, ahora=None, dias=VIGENCIA_DIAS) -> dict:
-    """Crea la e.firma de un usuario. Devuelve el certificado y la llave cifrada con el PIN (ambos en base64)."""
+    """
+    Crea la e.firma de un usuario: un par de llaves Ed25519 y un certificado X.509 firmado por la AC que solo lleva
+    su nombre y su correo. Devuelve el certificado y la llave privada cifrada con el PIN (PKCS#8), ambos en base64.
+    El PIN no se guarda en ningún lado.
+    """
     if len(pin or "") < PIN_MINIMO:
         raise ErrorEfirma(f"El PIN de la e.firma debe tener al menos {PIN_MINIMO} caracteres.")
     ac = llave_ac(semilla)
@@ -99,6 +96,7 @@ def emitir(nombre: str, correo: str, pin: str, semilla=None, ahora=None, dias=VI
 # Lectura y validación
 # ---------------------------------------------------------------------------
 
+# Lee un certificado guardado en base64 (formato DER); si no es válido lanza ErrorEfirma.
 def cargar_certificado(certificado_b64: str) -> x509.Certificate:
     try:
         return x509.load_der_x509_certificate(base64.b64decode(certificado_b64))
@@ -106,11 +104,13 @@ def cargar_certificado(certificado_b64: str) -> x509.Certificate:
         raise ErrorEfirma("El certificado de la e.firma no es válido.") from None
 
 
+# Primer valor de un atributo (nombre, correo) de un nombre X.509.
 def _atributo(nombre, oid):
     valores = nombre.get_attributes_for_oid(oid)
     return valores[0].value if valores else ""
 
 
+# Datos legibles del certificado: número, titular, correo, emisor y vigencia.
 def datos_certificado(cert: x509.Certificate) -> DatosCertificado:
     return DatosCertificado(
         numero=format(cert.serial_number, "X")[-16:].zfill(16),
@@ -122,6 +122,7 @@ def datos_certificado(cert: x509.Certificate) -> DatosCertificado:
     )
 
 
+# ¿La firma del certificado es de la AC de este sistema?
 def emitido_por_ac(cert: x509.Certificate, semilla=None) -> bool:
     try:
         llave_ac(semilla).public_key().verify(cert.signature, cert.tbs_certificate_bytes)
@@ -130,6 +131,7 @@ def emitido_por_ac(cert: x509.Certificate, semilla=None) -> bool:
         return False
 
 
+# Lanza ErrorEfirma si el certificado no es de la AC o no está vigente.
 def validar_certificado(cert: x509.Certificate, semilla=None, ahora=None):
     if not emitido_por_ac(cert, semilla):
         raise ErrorEfirma("El certificado no fue emitido por la e.firma del sistema.")
@@ -140,6 +142,7 @@ def validar_certificado(cert: x509.Certificate, semilla=None, ahora=None):
         raise ErrorEfirma("Tu e.firma está vencida; renuévala en «Mi e.firma».")
 
 
+# Descifra la llave privada con el PIN; un PIN incorrecto da un ErrorEfirma claro.
 def abrir_llave(llave_cifrada_b64: str, pin: str):
     try:
         llave = serialization.load_der_private_key(base64.b64decode(llave_cifrada_b64), password=(pin or "").encode() or None)
@@ -155,7 +158,11 @@ def abrir_llave(llave_cifrada_b64: str, pin: str):
 # ---------------------------------------------------------------------------
 
 def firmar(cadena: str, certificado_b64: str, llave_cifrada_b64: str, pin: str, semilla=None) -> dict:
-    """Sella la cadena original con la e.firma del usuario. Devuelve el sello en base64 y los datos del certificado."""
+    """
+    Sella la cadena original con la e.firma del usuario. Antes descifra la llave con el PIN y comprueba que el
+    certificado sea de la AC del sistema, que esté vigente y que la llave le corresponda.
+    Devuelve el sello en base64 y los datos del certificado.
+    """
     cert = cargar_certificado(certificado_b64)
     validar_certificado(cert, semilla)
     llave = abrir_llave(llave_cifrada_b64, pin)

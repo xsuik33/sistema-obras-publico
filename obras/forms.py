@@ -13,18 +13,21 @@ from . import reportes
 from .cuentas import ROLES_CUENTA
 from .mensuales import MESES
 from .models import (
-    Anticipo, CatalogoEstatusValidacion, CatalogoTipoNota, Contrato, Estimacion, NotaBitacora, Obra, ReporteDiario,
+    Anticipo, CatalogoConcepto, CatalogoEstatusValidacion, CatalogoTipoNota, Contrato, Estimacion, Maquinaria, NotaBitacora,
+    Obra, Personal, ReporteDiario,
     ReporteMensual, Rol, Usuario, UsuarioProyectoRol,
 )
 
 
+# Reporte diario (CU-03): datos del día, avance, personal y maquinaria, y causa del atraso si lo hay.
 class ReporteDiarioForm(forms.ModelForm):
     class Meta:
         model = ReporteDiario
         fields = (
             "fecha_reporte", "jornada_inicio", "jornada_fin", "clima", "temperatura_c",
             "actividades_realizadas", "incidencias", "incidentes_seguridad",
-            "avance_fisico_real_porcentaje", "observaciones", "notas", "atraso_causa", "atraso_solicitud",
+            "avance_fisico_real_porcentaje", "observaciones", "notas", "personal", "maquinaria",
+            "atraso_causa", "atraso_solicitud",
         )
         labels = {
             "fecha_reporte": "Fecha del reporte",
@@ -38,6 +41,8 @@ class ReporteDiarioForm(forms.ModelForm):
             "avance_fisico_real_porcentaje": "Avance físico real (%)",
             "observaciones": "Observaciones y acciones correctivas",
             "notas": "Notas de bitácora del día",
+            "personal": "Personal presente",
+            "maquinaria": "Maquinaria utilizada",
             "atraso_causa": "Causa del atraso",
             "atraso_solicitud": "Solicitud",
         }
@@ -55,6 +60,8 @@ class ReporteDiarioForm(forms.ModelForm):
             "observaciones": forms.Textarea(attrs={"rows": 3}),
             "atraso_causa": forms.Textarea(attrs={"rows": 3}),
             "notas": forms.CheckboxSelectMultiple,
+            "personal": forms.CheckboxSelectMultiple,
+            "maquinaria": forms.CheckboxSelectMultiple,
             "avance_fisico_real_porcentaje": forms.NumberInput(attrs={"min": 0, "max": 100, "step": "0.01"}),
         }
 
@@ -87,8 +94,16 @@ class ReporteDiarioForm(forms.ModelForm):
             lambda n: f"Nota {n.folio:03d} · {n.tipo.nombre} · {timezone.localtime(n.fecha_nota):%d/%m/%Y} · "
                       f"{n.descripcion[:70]}{'…' if len(n.descripcion) > 70 else ''}"
         )
+        # Catálogos de la institución: los activos y, al editar, los que ya estaban marcados aunque se hayan dado de baja.
+        for campo, modelo, orden in (("personal", Personal, ("categoria", "nombre")),
+                                     ("maquinaria", Maquinaria, ("descripcion", "numero_economico"))):
+            consulta = modelo.objects.filter(activo=True)
+            if self.instance.pk:
+                consulta = consulta | modelo.objects.filter(pk__in=getattr(self.instance, campo).values("pk"))
+            self.fields[campo].queryset = consulta.distinct().order_by(*orden)
         self.dias_atraso = None
 
+    # No se reporta un día futuro ni dos reportes del mismo día en la obra.
     def clean_fecha_reporte(self):
         fecha = self.cleaned_data["fecha_reporte"]
         if fecha > timezone.localdate():
@@ -105,12 +120,14 @@ class ReporteDiarioForm(forms.ModelForm):
             )
         return fecha
 
+    # Las actividades son obligatorias y con un mínimo de texto.
     def clean_actividades_realizadas(self):
         texto = (self.cleaned_data.get("actividades_realizadas") or "").strip()
         if len(texto) < 10:
             raise forms.ValidationError("Describe las actividades realizadas (al menos 10 caracteres).")
         return texto
 
+    # Limpia los textos opcionales y revisa que la jornada termine después de empezar.
     def clean(self):
         datos = super().clean()
         for campo in ("incidencias", "incidentes_seguridad", "observaciones"):
@@ -169,6 +186,7 @@ class ValidacionForm(forms.Form):
             self.fields["comentarios"].label = "Motivo del cambio"
             self.fields["comentarios"].required = True
 
+    # El Administrador siempre deja motivo (flujo 4a de CU-14 y CU-15); un rechazo siempre lleva explicación.
     def clean(self):
         datos = super().clean()
         estatus, comentarios = datos.get("estatus"), (datos.get("comentarios") or "").strip()
@@ -180,6 +198,7 @@ class ValidacionForm(forms.Form):
         return datos
 
 
+# Un punto del programa de obra: fecha y % de avance acumulado.
 class ProgramaForm(forms.Form):
     fecha = forms.DateField(label="Fecha", widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"))
     avance = forms.DecimalField(
@@ -189,6 +208,7 @@ class ProgramaForm(forms.Form):
     )
 
 
+# Todo el programa: sin fechas repetidas y con avance que nunca baja.
 class BaseProgramaFormSet(forms.BaseFormSet):
     def clean(self):
         if any(self.errors):
@@ -210,6 +230,7 @@ class BaseProgramaFormSet(forms.BaseFormSet):
 # Reporte mensual (CU-04)
 # ---------------------------------------------------------------------------
 
+# Datos del reporte mensual: año, mes, fecha de corte y resumen del Supervisor.
 class ReporteMensualForm(forms.ModelForm):
     mes = forms.TypedChoiceField(label="Mes", coerce=int, choices=[(i + 1, m) for i, m in enumerate(MESES)])
 
@@ -245,6 +266,7 @@ class ReporteMensualForm(forms.ModelForm):
             anterior = hoy.replace(day=1) - timedelta(days=1)  # por omisión, el mes anterior
             self.fields["anio"].initial, self.fields["mes"].initial = anterior.year, anterior.month
 
+    # Año en rango, mes ya iniciado, fechas de corte dentro del mes y un solo mensual por mes en la obra.
     def clean(self):
         datos = super().clean()
         anio, mes = datos.get("anio"), datos.get("mes")
@@ -278,6 +300,7 @@ class ReporteMensualForm(forms.ModelForm):
 # Bitácora de obra (CU-09)
 # ---------------------------------------------------------------------------
 
+# Nota de bitácora: tipo, contenido y nota relacionada.
 class NotaBitacoraForm(forms.ModelForm):
     class Meta:
         model = NotaBitacora
@@ -307,6 +330,7 @@ class NotaBitacoraForm(forms.ModelForm):
         return texto
 
 
+# Crear o renovar la e.firma: pide la contraseña de la cuenta y el PIN dos veces.
 class EfirmaCrearForm(forms.Form):
     """Crear o renovar la e.firma del sistema: el usuario elige su PIN y confirma con su contraseña."""
     pin1 = forms.CharField(label="PIN de tu e.firma", strip=False, min_length=6,
@@ -321,11 +345,13 @@ class EfirmaCrearForm(forms.Form):
         super().__init__(*args, **kwargs)
         self.usuario = usuario
 
+    # Confirma que quien crea la e.firma es el dueño de la cuenta.
     def clean_password(self):
         if not self.usuario.check_password(self.cleaned_data["password"]):
             raise ValidationError("La contraseña de tu cuenta no es correcta.")
         return self.cleaned_data["password"]
 
+    # Los PIN deben coincidir y no ser iguales a la contraseña.
     def clean(self):
         datos = super().clean()
         if datos.get("pin1") and datos.get("pin2") and datos["pin1"] != datos["pin2"]:
@@ -350,6 +376,7 @@ class FirmaEfirmaForm(forms.Form):
         etiquetas = {"Superintendente Contratista": "Superintendente"}
         self.fields["rol"].choices = [(r, etiquetas.get(r, r)) for r in roles]
 
+    # Rechazar exige motivo y firmar exige el PIN.
     def clean(self):
         datos = super().clean()
         datos["comentarios"] = (datos.get("comentarios") or "").strip()
@@ -388,6 +415,7 @@ class FirmaNotaForm(forms.Form):
 # Cuentas de usuario (CU-13)
 # ---------------------------------------------------------------------------
 
+# Las dos contraseñas deben coincidir y cumplir las reglas de seguridad de Django.
 def _validar_passwords(form, usuario=None):
     p1, p2 = form.cleaned_data.get("password1"), form.cleaned_data.get("password2")
     if p1 and p2:
@@ -400,6 +428,7 @@ def _validar_passwords(form, usuario=None):
                 form.add_error("password1", error)
 
 
+# Alta de cuenta (CU-13, flujo principal): datos, contraseña inicial y, opcionalmente, rol y obras.
 class CuentaNuevaForm(forms.Form):
     nombre = forms.CharField(label="Nombre", max_length=100)
     apellidos = forms.CharField(label="Apellidos", max_length=100)
@@ -423,6 +452,7 @@ class CuentaNuevaForm(forms.Form):
             raise ValidationError("Ya existe una cuenta con ese correo.")
         return correo
 
+    # Flujo 3a: contraseñas inválidas o un rol que ya tiene otra persona en alguna de las obras elegidas.
     def clean(self):
         datos = super().clean()
         _validar_passwords(self)
@@ -435,6 +465,7 @@ class CuentaNuevaForm(forms.Form):
         return datos
 
 
+# Modificar o desactivar una cuenta (flujo alternativo de CU-13).
 class CuentaEdicionForm(forms.Form):
     nombre = forms.CharField(label="Nombre", max_length=100)
     apellidos = forms.CharField(label="Apellidos", max_length=100)
@@ -455,6 +486,7 @@ class CuentaEdicionForm(forms.Form):
         return correo
 
 
+# Restablecer la contraseña de una cuenta.
 class CuentaPasswordForm(forms.Form):
     password1 = forms.CharField(label="Nueva contraseña", strip=False, widget=forms.PasswordInput)
     password2 = forms.CharField(label="Confirmar contraseña", strip=False, widget=forms.PasswordInput)
@@ -469,6 +501,7 @@ class CuentaPasswordForm(forms.Form):
         return datos
 
 
+# Agregar un rol a una cuenta en una obra.
 class AsignacionForm(forms.Form):
     obra = forms.ModelChoiceField(label="Obra", queryset=Obra.objects.none(), empty_label="— elegir —")
     rol = forms.ModelChoiceField(label="Rol", queryset=Rol.objects.none(), empty_label="— elegir —")
@@ -483,6 +516,7 @@ class AsignacionForm(forms.Form):
 # Catálogo de conceptos (CU-01)
 # ---------------------------------------------------------------------------
 
+# Un renglón del catálogo de conceptos.
 class ConceptoForm(forms.Form):
     id = forms.UUIDField(required=False, widget=forms.HiddenInput)
     capitulo = forms.CharField(label="Capítulo", max_length=100, required=False)
@@ -497,6 +531,11 @@ class ConceptoForm(forms.Form):
         label="Precio unitario", max_digits=15, decimal_places=2, min_value=Decimal("0.01"),
         widget=forms.NumberInput(attrs={"step": "0.01", "min": "0"}),
     )
+    tipo = forms.ChoiceField(label="Tipo", choices=CatalogoConcepto.TIPOS, initial="Normal", required=False)
+
+    # Si no se elige tipo, el concepto es del contrato (Normal).
+    def clean_tipo(self):
+        return self.cleaned_data.get("tipo") or "Normal"
 
     def clean_clave(self):
         return self.cleaned_data["clave"].strip()
@@ -525,6 +564,53 @@ class BaseConceptoFormSet(forms.BaseFormSet):
             if clave in vistas:
                 form.add_error("clave", f"La clave «{datos['clave']}» ya existe en el catálogo. Usa otra.")
             vistas.add(clave)
+
+
+class ConceptoExtraForm(ConceptoForm):
+    """Concepto adicional o extraordinario que se agrega cuando el catálogo ya está en uso."""
+    def __init__(self, *args, obra=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.obra = obra
+        self.fields["tipo"].choices = [t for t in CatalogoConcepto.TIPOS if t[0] != "Normal"]
+        self.fields["tipo"].initial = "Adicional"
+        del self.fields["id"]
+
+    def clean_clave(self):
+        clave = super().clean_clave()
+        if CatalogoConcepto.objects.filter(obra=self.obra, clave__iexact=clave).exists():
+            raise forms.ValidationError(f"La clave «{clave}» ya existe en el catálogo. Usa otra.")
+        return clave
+
+
+# ---------------------------------------------------------------------------
+# Catálogos de personal y maquinaria de la institución
+# ---------------------------------------------------------------------------
+
+# Alta o edición de una persona del catálogo de la institución.
+class PersonalForm(forms.ModelForm):
+    class Meta:
+        model = Personal
+        fields = ("nombre", "categoria", "area", "activo")
+        labels = {"nombre": "Nombre completo", "categoria": "Puesto u oficio", "area": "Área o dependencia",
+                  "activo": "Disponible para los reportes"}
+        help_texts = {"activo": "Desmárcalo cuando la persona ya no trabaje en las obras; sus reportes anteriores la conservan."}
+
+    def clean_nombre(self):
+        return self.cleaned_data["nombre"].strip()
+
+
+# Alta o edición de una máquina del catálogo de la institución.
+class MaquinariaForm(forms.ModelForm):
+    class Meta:
+        model = Maquinaria
+        fields = ("descripcion", "numero_economico", "marca_modelo", "activo")
+        labels = {"descripcion": "Máquina o equipo", "numero_economico": "Número económico",
+                  "marca_modelo": "Marca y modelo", "activo": "Disponible para los reportes"}
+        help_texts = {"numero_economico": "Identificador interno del equipo. No se puede repetir."}
+
+    # Vacío se guarda como NULL, para que el índice único permita varias máquinas sin número.
+    def clean_numero_economico(self):
+        return (self.cleaned_data.get("numero_economico") or "").strip() or None
 
 
 # ---------------------------------------------------------------------------
@@ -575,6 +661,8 @@ class EstimacionForm(forms.ModelForm):
                 self.fields["fecha_corte"].initial = min(
                     inicio + timedelta(days=calendar.monthrange(inicio.year, inicio.month)[1] - 1), timezone.localdate())
 
+    # Periodo válido (corte después del inicio y máximo un mes), sin traslape entre normales y amortización que no
+    # rebase el saldo del anticipo.
     def clean(self):
         from . import estimaciones
         datos = super().clean()
@@ -630,6 +718,7 @@ class DecisionEstimacionForm(forms.Form):
                                                                  "Pendiente": "Regresar a Pendiente"}[e.nombre]
         self.orden = orden
 
+    # «Con observaciones» solo la da el Supervisor; el Administrador siempre deja motivo (flujo 4a de CU-16 y CU-17).
     def clean(self):
         from . import estimaciones
         datos = super().clean()
@@ -645,6 +734,7 @@ class DecisionEstimacionForm(forms.Form):
         return datos
 
 
+# Subir un documento al repositorio de la obra (CU-11).
 class DocumentoForm(forms.Form):
     archivo = forms.FileField(label="Archivo")
     categoria = forms.ChoiceField(label="Tipo de documento")
@@ -660,6 +750,7 @@ class DocumentoForm(forms.Form):
         self.fields["archivo"].widget.attrs["accept"] = ACEPTA
         self.fields["archivo"].help_text = f"{FORMATOS_LEGIBLES}; hasta {max_mb()} MB."
 
+    # Formato y tamaño permitidos (flujo 3a de CU-11).
     def clean_archivo(self):
         from .documentos import validar
         archivo = self.cleaned_data["archivo"]
@@ -674,6 +765,7 @@ class DocumentoForm(forms.Form):
 _FECHA = {"type": "date"}
 
 
+# Alta o edición de la obra con su ubicación en el mapa.
 class ObraForm(forms.ModelForm):
     class Meta:
         model = Obra
@@ -699,6 +791,7 @@ class ObraForm(forms.ModelForm):
         return datos
 
 
+# Datos del contrato de la obra.
 class ContratoForm(forms.ModelForm):
     BLOQUEABLES = ("monto_total_contratado", "porcentaje_iva", "porcentaje_retencion", "porcentaje_anticipo",
                    "porcentaje_retencion_atraso")
@@ -728,6 +821,7 @@ class ContratoForm(forms.ModelForm):
         }
         widgets = {c: forms.DateInput(attrs=_FECHA, format="%Y-%m-%d") for c in ("fecha_firma", "fecha_inicio", "fecha_fin")}
 
+    # RFC del contratista (empresa), con el formato del SAT; es opcional.
     def clean_contratista_rfc(self):
         rfc = (self.cleaned_data.get("contratista_rfc") or "").strip().upper().replace(" ", "").replace("-", "")
         if rfc and not re.fullmatch(r"[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}", rfc):
@@ -763,6 +857,7 @@ class ContratoForm(forms.ModelForm):
         return datos
 
 
+# Ministración del anticipo; entre todas no pueden pasar del anticipo autorizado.
 class AnticipoForm(forms.ModelForm):
     class Meta:
         model = Anticipo

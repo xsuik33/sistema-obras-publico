@@ -1,4 +1,3 @@
-"""Pruebas de la versión HTML de los avisos por correo (no tocan la base de datos)."""
 from django.core import mail
 from django.test import SimpleTestCase
 
@@ -13,6 +12,7 @@ RECHAZO = (
 )
 
 
+# Pruebas de la versión HTML de los avisos por correo (no tocan la base de datos).
 class AvisoHtmlTests(SimpleTestCase):
     def test_bloques(self):
         bloques, enlace = _bloques(RECHAZO)

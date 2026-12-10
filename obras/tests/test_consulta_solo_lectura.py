@@ -1,4 +1,3 @@
-"""Acceso de solo consulta (admin / admin sin crear cuenta): ve todas las obras y registros, no modifica nada."""
 from django.test import override_settings
 from django.urls import reverse
 
@@ -6,6 +5,7 @@ from obras.models import NotaBitacora, Obra, Usuario
 from obras.tests.test_bitacora import BaseBitacora
 
 
+# Acceso de solo consulta (admin / admin sin crear cuenta): ve todas las obras y registros, no modifica nada.
 @override_settings(CONSULTA_USUARIO="admin", CONSULTA_PASSWORD="admin", CONSULTA_USUARIOS=["admin"],
                    ADMIN_EMAILS=["admin@obras.test"])
 class SoloConsultaTests(BaseBitacora):
